@@ -1,0 +1,9 @@
+.vs
+bin
+obj
+
+*.tmp
+*.temp
+*~
+*.swp
+*.bak
