@@ -2,8 +2,8 @@
 {
     public class Card
     {
-        Guid TermId { get; set; }
-        Guid DefinitionId { get; set; }
+        public Guid TermId { get; set; }
+        public Guid DefinitionId { get; set; }
 
         public Card(Guid termId, Guid definitionId)
         {
