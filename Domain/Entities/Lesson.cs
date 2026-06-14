@@ -60,5 +60,18 @@ namespace Domain.Entities
             this.CreatedAt = DateTime.UtcNow;
             this.UpdatedAt = DateTime.UtcNow;
         }
+
+        public Lesson(Guid id, Guid userId, string title, string description, string topic, LanguageDirection? languageDirection, IReadOnlyCollection<Card> cards, DateTime createdAt, DateTime updatedAt)
+        {
+            this.Id = id;
+            this.UserId = userId;
+            this.Title = title;
+            this.Description = description;
+            this.Topic = topic;
+            this.LanguageDirection = languageDirection;
+            this.Cards = cards;
+            this.CreatedAt = createdAt;
+            this.UpdatedAt = updatedAt;
+        }
     }
 }
