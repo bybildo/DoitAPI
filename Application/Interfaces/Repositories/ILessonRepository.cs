@@ -5,7 +5,7 @@ namespace Application.Interfaces.Repositories
 {
     public interface ILessonRepository
     {
-        Task AddLessonAsync(AddLessonRequest);
-        Task<List<Lesson>> GetLesson    sAsync();
+        Task<Guid> AddAsync(Lesson lesson);
+        Task<List<Lesson>> GetAsync();
     }
 }

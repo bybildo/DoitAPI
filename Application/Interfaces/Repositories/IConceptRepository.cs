@@ -2,6 +2,6 @@
 {
     public interface IConceptRepository
     {
-        Task<Guid> getConceptIdAsync(string concept);
+        Task<Guid> GetIdAsync(string concept);
     }
 }
