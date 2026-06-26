@@ -2,9 +2,9 @@
 
 namespace Infrastructure.Persistence.Repositories
 {
-    public class ConceptRepository : IConceptRepository
+    public class CollocationRepository : ICollocationRepository
     {
-        public Task<Guid> getConceptIdAsync(string concept)
+        public Task<Guid> GetIdAsync(string concept)
         {
             throw new NotImplementedException();
         }

@@ -12,14 +12,18 @@ namespace Domain.Entities
         public string Title { get; private set; }
         public string Description { get; private set; }
         public LanguageDirection? LanguageDirection { get; private set; }
-        public IReadOnlyCollection<Card> Cards { get; private set; }
+        private List<Card> _cards { get; set; } = new List<Card>();
+        public IReadOnlyCollection<Card> Cards => _cards.AsReadOnly();
         public DateTime CreatedAt { get; private set; }
         public DateTime UpdatedAt { get; private set; }
 
-        public Lesson() { }
+        private Lesson() { }
 
-        public Lesson(Guid userId, string title, string description, int topicId, List<Card> cards, string? fromLanguage = null, string? toLanguage = null)
+        public Lesson(Guid lessonId, Guid userId, string title, string description, int topicId, List<Card> cards, string? fromLanguage = null, string? toLanguage = null)
         {
+            if (lessonId == Guid.Empty)
+                throw new InternalServerException("Lesson ID is empty");
+
             if (userId == Guid.Empty)
                 throw new EntityCreationException(DomainErrors.EmptyUserId);
 
@@ -46,27 +50,14 @@ namespace Domain.Entities
             else
                 this.LanguageDirection = null;
 
-            this.Id = Guid.NewGuid();
+            this.Id = lessonId;
             this.UserId = userId;
             this.Title = title.Trim();
             this.Description = description.Trim();
             this.TopicId = topicId;
-            this.Cards = cards;
+            _cards.AddRange(cards);
             this.CreatedAt = DateTime.UtcNow;
             this.UpdatedAt = DateTime.UtcNow;
-        }
-
-        public Lesson(Guid id, Guid userId, int topicId, string title, string description, LanguageDirection? languageDirection, IReadOnlyCollection<Card> cards, DateTime createdAt, DateTime updatedAt)
-        {
-            Id = id;
-            UserId = userId;
-            TopicId = topicId;
-            Title = title;
-            Description = description;
-            LanguageDirection = languageDirection;
-            Cards = cards;
-            CreatedAt = createdAt;
-            UpdatedAt = updatedAt;
         }
     }
 }

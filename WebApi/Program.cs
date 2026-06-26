@@ -22,7 +22,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();
-builder.Services.AddScoped<IConceptRepository, ConceptRepository>();
+builder.Services.AddScoped<ICollocationRepository, CollocationRepository>();
 
 var app = builder.Build();
 

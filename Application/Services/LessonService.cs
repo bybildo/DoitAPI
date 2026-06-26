@@ -4,26 +4,26 @@ using Application.Interfaces.Services;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Exceptions;
-using Domain.ValueObjects;
 
 namespace Application.Services
 {
     public class LessonService : ILessonService
     {
         ILessonRepository _lessonRepository;
-        IConceptRepository _conceptRepository;
+        ICollocationRepository _collocationRepository;
         ITopicRepository _topicRepository;
 
-        public LessonService(ILessonRepository lessonRepository, IConceptRepository conceptRepository, ITopicRepository topicRepository)
+        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicRepository topicRepository)
         {
             _lessonRepository = lessonRepository;
-            _conceptRepository = conceptRepository;
+            _collocationRepository = conceptRepository;
             _topicRepository = topicRepository;
         }
 
         public async Task<Guid> AddAsync(AddLessonRequest lessonRequest)
         {
             Guid userId = Guid.NewGuid();
+            Guid lessonId = Guid.NewGuid();
 
             int? topicId = await _topicRepository.GetTopicIdAsync(lessonRequest.Topic);
             if (topicId == null)
@@ -35,13 +35,14 @@ namespace Application.Services
             var cards = new List<Card>();
             foreach (var cardDto in lessonRequest.Cards)
             {
-                Guid termId = await _conceptRepository.GetIdAsync(cardDto.Term);
-                Guid definitionId = await _conceptRepository.GetIdAsync(cardDto.Definition);
+                Guid termId = await _collocationRepository.GetIdAsync(cardDto.Term);
+                Guid definitionId = await _collocationRepository.GetIdAsync(cardDto.Definition);
 
-                cards.Add(new Card(termId, definitionId));
+                cards.Add(new Card(lessonId, termId, definitionId));
             }
 
             var lesson = new Lesson(
+                lessonId,
                 userId,
                 lessonRequest.Title,
                 lessonRequest.Description,

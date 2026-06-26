@@ -1,0 +1,15 @@
+﻿using Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Infrastructure.Persistence.Configurations
+{
+    public class TopicConfiguration : IEntityTypeConfiguration<Topic>
+    {
+        public void Configure(EntityTypeBuilder<Topic> builder)
+        {
+            builder.HasKey(x => x.Id);
+            builder.HasIndex(x => x.Name).IsUnique();
+        }
+    }
+}

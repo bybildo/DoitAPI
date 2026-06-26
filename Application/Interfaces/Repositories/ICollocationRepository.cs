@@ -1,6 +1,6 @@
 ﻿namespace Application.Interfaces.Repositories
 {
-    public interface IConceptRepository
+    public interface ICollocationRepository
     {
         Task<Guid> GetIdAsync(string concept);
     }

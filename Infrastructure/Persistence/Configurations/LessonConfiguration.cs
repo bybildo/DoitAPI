@@ -1,0 +1,52 @@
+﻿using Domain.Constants;
+using Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Infrastructure.Persistence.Configurations
+{
+    public class LessonConfiguration : IEntityTypeConfiguration<Lesson>
+    {
+        public void Configure(EntityTypeBuilder<Lesson> builder)
+        {
+            builder.HasKey(x => x.Id);
+
+            builder.HasOne<User>()
+                 .WithMany()
+                 .HasForeignKey(x => x.UserId)
+                 .OnDelete(DeleteBehavior.SetNull);
+
+            builder.HasOne<Topic>()
+                 .WithMany()
+                 .HasForeignKey(x => x.TopicId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Property(x => x.Title)
+                .IsRequired()
+                .HasMaxLength(LessonConstants.MaxTitleLength);
+
+            builder.Property(x => x.Description)
+                .HasMaxLength(LessonConstants.MaxDescriptionLength);
+
+            builder.HasMany(x => x.Cards)
+              .WithOne()
+              .HasForeignKey(x => x.LessonId)
+              .OnDelete(DeleteBehavior.Cascade);
+
+            builder.OwnsOne(x => x.LanguageDirection, ld =>
+            {
+                ld.Property(p => p.FromLanguage).HasColumnName("FromLanguage");
+                ld.Property(p => p.ToLanguage).HasColumnName("ToLanguage");
+            });
+
+            builder.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .ValueGeneratedOnAdd();
+
+            builder.Property(x => x.UpdatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
+        }
+    }
+}
