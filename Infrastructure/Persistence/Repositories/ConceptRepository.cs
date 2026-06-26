@@ -1,6 +1,6 @@
 ﻿using Application.Interfaces.Repositories;
 
-namespace Infrastructure.Repositories
+namespace Infrastructure.Persistence.Repositories
 {
     public class ConceptRepository : IConceptRepository
     {
