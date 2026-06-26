@@ -12,7 +12,7 @@ namespace Domain.Entities
         public string Title { get; private set; }
         public string Description { get; private set; }
         public LanguageDirection? LanguageDirection { get; private set; }
-        private List<Card> _cards { get; set; } = new List<Card>();
+        private readonly List<Card> _cards = new();
         public IReadOnlyCollection<Card> Cards => _cards.AsReadOnly();
         public DateTime CreatedAt { get; private set; }
         public DateTime UpdatedAt { get; private set; }

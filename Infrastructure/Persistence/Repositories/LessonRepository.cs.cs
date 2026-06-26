@@ -5,12 +5,12 @@ namespace Infrastructure.Persistence.Repositories
 {
     public class LessonRepository : ILessonRepository
     {
-        public Task AddLessonAsync(Lesson lesson)
+        public Task<Guid> AddAsync(Lesson lesson)
         {
             throw new NotImplementedException();
         }
 
-        public Task<List<Lesson>> GetLessonsAsync()
+        public Task<List<Lesson>> GetAsync()
         {
             throw new NotImplementedException();
         }

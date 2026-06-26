@@ -1,11 +1,22 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
 namespace Infrastructure.Persistence
 {
+    /*
+    dotnet ef migrations update Name --project Infrastructure --startup-project WebApi -o Migrations
+    dotnet ef database update --project Infrastructure --startup-project WebApi
+    */
     public class AppDbContext : DbContext
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+        public DbSet<User> Users { get; set; }
+        public DbSet<Topic> Topics { get; set; }
+        public DbSet<Lesson> Lessons { get; set; }
+        public DbSet<Card> Cards { get; set; }
+        public DbSet<Collocation> Collocations { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         { 

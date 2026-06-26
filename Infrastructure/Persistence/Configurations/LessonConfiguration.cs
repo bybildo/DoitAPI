@@ -33,6 +33,10 @@ namespace Infrastructure.Persistence.Configurations
               .HasForeignKey(x => x.LessonId)
               .OnDelete(DeleteBehavior.Cascade);
 
+            builder.Navigation(x => x.Cards)
+              .HasField("_cards")
+              .UsePropertyAccessMode(PropertyAccessMode.Field);
+
             builder.OwnsOne(x => x.LanguageDirection, ld =>
             {
                 ld.Property(p => p.FromLanguage).HasColumnName("FromLanguage");
