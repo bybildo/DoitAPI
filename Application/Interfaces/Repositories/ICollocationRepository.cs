@@ -2,6 +2,6 @@
 {
     public interface ICollocationRepository
     {
-        Task<Guid> GetIdAsync(string concept);
+        Task<long> GetIdAsync(string concept);
     }
 }

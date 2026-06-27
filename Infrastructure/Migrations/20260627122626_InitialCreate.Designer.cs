@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260626144256_InitialCreate")]
+    [Migration("20260627122626_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -27,18 +27,20 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Card", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("bigint");
 
-                    b.Property<Guid>("DefinitionId")
-                        .HasColumnType("uuid");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("DefinitionId")
+                        .HasColumnType("bigint");
 
                     b.Property<Guid>("LessonId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("TermId")
-                        .HasColumnType("uuid");
+                    b.Property<long>("TermId")
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
@@ -53,9 +55,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Collocation", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Text")
                         .IsRequired()

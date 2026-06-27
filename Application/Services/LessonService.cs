@@ -35,8 +35,8 @@ namespace Application.Services
             var cards = new List<Card>();
             foreach (var cardDto in lessonRequest.Cards)
             {
-                Guid termId = await _collocationRepository.GetIdAsync(cardDto.Term);
-                Guid definitionId = await _collocationRepository.GetIdAsync(cardDto.Definition);
+                var termId = await _collocationRepository.GetIdAsync(cardDto.Term);
+                var definitionId = await _collocationRepository.GetIdAsync(cardDto.Definition);
 
                 cards.Add(new Card(lessonId, termId, definitionId));
             }
