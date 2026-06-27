@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers
 {
+    [Route("api/[controller]")]
     public class LessonController : ControllerBase
     {
         ILessonService _lessonService;
@@ -16,7 +17,7 @@ namespace WebApi.Controllers
         public async Task<IActionResult> Add(AddLessonRequest lesson)
         {
             Guid lessonId = await _lessonService.AddAsync(lesson);
-            return Ok();
+            return Ok(lessonId);
         }
     }
 }

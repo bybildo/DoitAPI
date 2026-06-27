@@ -1,13 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Application.Interfaces.Repositories
+﻿namespace Application.Interfaces.Repositories
 {
     public interface ITopicRepository
     {
-        Task<int?> GetTopicIdAsync(string code);
+        Task<int?> GetIdAsync(string text);
+        Task AddAsync(string text);
     }
 }

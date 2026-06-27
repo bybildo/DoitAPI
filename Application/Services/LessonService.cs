@@ -11,35 +11,37 @@ namespace Application.Services
     {
         ILessonRepository _lessonRepository;
         ICollocationRepository _collocationRepository;
-        ITopicRepository _topicRepository;
+        ITopicService _topicService;
 
-        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicRepository topicRepository)
+        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService)
         {
             _lessonRepository = lessonRepository;
             _collocationRepository = conceptRepository;
-            _topicRepository = topicRepository;
+            _topicService = topicService;
         }
 
         public async Task<Guid> AddAsync(AddLessonRequest lessonRequest)
         {
-            Guid userId = Guid.NewGuid();
+            Guid userId = Guid.Parse("123e4567-e89b-12d3-a456-426614174000");
             Guid lessonId = Guid.NewGuid();
 
-            int? topicId = await _topicRepository.GetTopicIdAsync(lessonRequest.Topic);
+            int? topicId = await _topicService.GetTopicIdAsync(lessonRequest.Topic);
             if (topicId == null)
                 throw new EntityCreationException(DomainErrors.TopicDoesNotExist);
 
             if (topicId == SystemTopicIds.Language && (!SupportedLanguages.IsSupported(lessonRequest.FromLanguage) || !SupportedLanguages.IsSupported(lessonRequest.ToLanguage)))
                 throw new EntityCreationException(DomainErrors.LanguageNotSupported);
 
-            var cards = new List<Card>();
-            foreach (var cardDto in lessonRequest.Cards)
-            {
-                var termId = await _collocationRepository.GetIdAsync(cardDto.Term);
-                var definitionId = await _collocationRepository.GetIdAsync(cardDto.Definition);
+            var allUniqueTexts = lessonRequest.Cards
+                .SelectMany(x => new[] { x.Term, x.Definition })
+                .Distinct()
+                .ToList();
 
-                cards.Add(new Card(lessonId, termId, definitionId));
-            }
+            var idMap = await _collocationRepository.GetOrCreateMapIdsAsync(allUniqueTexts);
+
+            var cards = lessonRequest.Cards.Select(c =>
+                new Card(lessonId, idMap[c.Term], idMap[c.Definition]))
+                .ToList();
 
             var lesson = new Lesson(
                 lessonId,

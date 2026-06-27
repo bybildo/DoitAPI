@@ -8,7 +8,7 @@ namespace Application.DTOs.Lessons.Requests
         [Required, MaxLength(LessonConstants.MaxTitleLength)]
         public string Title { get; init; }
 
-        [Required, MaxLength(LessonConstants.MaxDescriptionLength)]
+        [MaxLength(LessonConstants.MaxDescriptionLength)]
         public string Description { get; init; }
 
         [Required]

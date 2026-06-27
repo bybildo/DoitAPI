@@ -1,12 +1,65 @@
-﻿using Application.Interfaces.Repositories;
+﻿using Application.DTOs.Lessons.Requests;
+using Application.Interfaces.Repositories;
+using Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories
 {
     public class CollocationRepository : ICollocationRepository
     {
-        public Task<long> GetIdAsync(string concept)
+        private readonly AppDbContext _dbContext;
+
+        public CollocationRepository(AppDbContext dbContext)
         {
-            throw new NotImplementedException();
+            _dbContext = dbContext;
+        }
+
+        public async Task<long> GetOrCreateIdAsync(string text)
+        {
+            var existingCollocation = await _dbContext.Collocations
+                .FirstOrDefaultAsync(x => x.Text == text);
+
+            if (existingCollocation != null)
+                return existingCollocation.Id;
+
+            Collocation collocation = new Collocation(text);
+            _dbContext.Collocations.Add(collocation);
+            await _dbContext.SaveChangesAsync();
+
+            return collocation.Id;
+        }
+
+        public async Task<List<long>> GetOrCreateIdsAsync(List<string> texts)
+        {
+            var idMap = await GetOrCreateMapIdsAsync(texts);
+            return texts.Select(t => idMap[t]).ToList();
+        }
+
+        public async Task<Dictionary<string, long>> GetOrCreateMapIdsAsync(List<string> texts)
+        {
+            var distinctTexts = texts.Distinct().ToList();
+
+            var existingCollocations = await _dbContext.Collocations
+                .Where(x => distinctTexts.Contains(x.Text))
+                .ToListAsync();
+
+            var idMap = existingCollocations.ToDictionary(x => x.Text, x => x.Id);
+
+            var missingTexts = distinctTexts.Where(t => !idMap.ContainsKey(t)).ToList();
+
+            if (missingTexts.Any())
+            {
+                var newCollocations = missingTexts.Select(t => new Collocation(t)).ToList();
+                _dbContext.Collocations.AddRange(newCollocations);
+                await _dbContext.SaveChangesAsync();
+
+                foreach (var col in newCollocations)
+                {
+                    idMap[col.Text] = col.Id;
+                }
+            }
+
+            return idMap;
         }
     }
 }

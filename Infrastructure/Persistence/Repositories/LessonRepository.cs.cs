@@ -5,9 +5,18 @@ namespace Infrastructure.Persistence.Repositories
 {
     public class LessonRepository : ILessonRepository
     {
-        public Task<Guid> AddAsync(Lesson lesson)
+        private readonly AppDbContext _dbContext;
+
+        public LessonRepository(AppDbContext dbContext)
         {
-            throw new NotImplementedException();
+            _dbContext = dbContext;
+        }
+
+        public async Task<Guid> AddAsync(Lesson lesson)
+        {
+            _dbContext.Add(lesson);
+            await _dbContext.SaveChangesAsync();
+            return lesson.Id;
         }
 
         public Task<List<Lesson>> GetAsync()
