@@ -29,9 +29,6 @@ namespace Application.Services
             if (topicId == null)
                 throw new EntityCreationException(DomainErrors.TopicDoesNotExist);
 
-            if (topicId == SystemTopicIds.Language && (!SupportedLanguages.IsSupported(lessonRequest.FromLanguage) || !SupportedLanguages.IsSupported(lessonRequest.ToLanguage)))
-                throw new EntityCreationException(DomainErrors.LanguageNotSupported);
-
             var allUniqueTexts = lessonRequest.Cards
                 .SelectMany(x => new[] { x.Term, x.Definition })
                 .Distinct()

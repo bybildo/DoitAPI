@@ -27,10 +27,13 @@ namespace Domain.Entities
             if (userId == Guid.Empty)
                 throw new EntityCreationException(DomainErrors.EmptyUserId);
 
-            if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > LessonConstants.MaxTitleLength)
+            if (string.IsNullOrWhiteSpace(title))
+                throw new EntityCreationException(DomainErrors.TitleEmpty);
+
+            if (title.Trim().Length > LessonConstants.MaxTitleLength)
                 throw new EntityCreationException(DomainErrors.TitleLengthOutOfRange, LessonConstants.MaxTitleLength);
 
-            if (string.IsNullOrWhiteSpace(description) || description.Trim().Length > LessonConstants.MaxDescriptionLength)
+            if (!string.IsNullOrWhiteSpace(description) && description.Trim().Length > LessonConstants.MaxDescriptionLength)
                 throw new EntityCreationException(DomainErrors.DescriptionLengthOutOfRange, LessonConstants.MaxDescriptionLength);
 
             if (topicId != SystemTopicIds.Language && (fromLanguage != null || toLanguage != null))
@@ -38,6 +41,9 @@ namespace Domain.Entities
 
             if (topicId == SystemTopicIds.Language && (fromLanguage == null || toLanguage == null))
                 throw new EntityCreationException(DomainErrors.LanguagesRequiredForLanguageTopic);
+
+            if (topicId == SystemTopicIds.Language && (!SupportedLanguages.IsSupported(fromLanguage) || !SupportedLanguages.IsSupported(toLanguage)))
+                throw new EntityCreationException(DomainErrors.LanguageNotSupported);
 
             if (cards == null || cards.Count == 0)
                 throw new EntityCreationException(DomainErrors.EmptyCards);

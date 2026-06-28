@@ -14,7 +14,7 @@ namespace WebApi.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Add(AddLessonRequest lesson)
+        public async Task<IActionResult> Add([FromBody]AddLessonRequest lesson)
         {
             Guid lessonId = await _lessonService.AddAsync(lesson);
             return Ok(lessonId);

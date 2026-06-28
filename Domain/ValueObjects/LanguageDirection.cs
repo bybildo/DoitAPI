@@ -10,10 +10,10 @@ namespace Domain.ValueObjects
 
         public LanguageDirection(string fromLanguage, string toLanguage)
         {
-            if (!SupportedLanguages.IsSupported(FromLanguage))
+            if (!SupportedLanguages.IsSupported(fromLanguage))
                 throw new EntityCreationException(DomainErrors.LanguageNotSupported);
 
-            if (!SupportedLanguages.IsSupported(ToLanguage))
+            if (!SupportedLanguages.IsSupported(toLanguage))
                 throw new EntityCreationException(DomainErrors.LanguageNotSupported);
 
             FromLanguage = fromLanguage;
