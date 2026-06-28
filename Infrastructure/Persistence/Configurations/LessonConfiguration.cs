@@ -16,7 +16,7 @@ namespace Infrastructure.Persistence.Configurations
                  .HasForeignKey(x => x.UserId)
                  .OnDelete(DeleteBehavior.SetNull);
 
-            builder.HasOne<Topic>()
+            builder.HasOne(x => x.Topic)
                  .WithMany()
                  .HasForeignKey(x => x.TopicId)
                  .OnDelete(DeleteBehavior.Restrict);

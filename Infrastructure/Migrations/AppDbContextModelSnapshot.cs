@@ -170,7 +170,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Lesson", b =>
                 {
-                    b.HasOne("Domain.Entities.Topic", null)
+                    b.HasOne("Domain.Entities.Topic", "Topic")
                         .WithMany()
                         .HasForeignKey("TopicId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -206,6 +206,8 @@ namespace Infrastructure.Migrations
                         });
 
                     b.Navigation("LanguageDirection");
+
+                    b.Navigation("Topic");
                 });
 
             modelBuilder.Entity("Domain.Entities.Lesson", b =>

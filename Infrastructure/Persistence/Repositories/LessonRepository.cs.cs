@@ -1,5 +1,6 @@
 ﻿using Application.Interfaces.Repositories;
 using Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories
 {
@@ -19,9 +20,13 @@ namespace Infrastructure.Persistence.Repositories
             return lesson.Id;
         }
 
-        public Task<List<Lesson>> GetAsync()
+        public async Task<List<Lesson>> GetListByUserIdAsync(Guid userId)
         {
-            throw new NotImplementedException();
+            return await _dbContext.Lessons
+                .Include(x => x.Topic)
+                .Include(x => x.Cards)
+                .Where(x => x.UserId == userId)
+                .ToListAsync();
         }
     }
 }

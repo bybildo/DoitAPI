@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Lessons.Requests;
+using Application.DTOs.Lessons.Responses;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Domain.Constants;
@@ -52,6 +53,25 @@ namespace Application.Services
             );
 
             return await _lessonRepository.AddAsync(lesson);
+        }
+
+        public async Task<List<LessonsShortResponse>> GetLessonsShortListByUserIdAsync(Guid userId)
+        {
+            var lessons = await _lessonRepository.GetListByUserIdAsync(userId);
+
+            if (lessons.Count == 0)
+                return new List<LessonsShortResponse>();
+
+            List<LessonsShortResponse> lessonsShortResponses = lessons.Select(x => new LessonsShortResponse()
+            {
+                Id = x.Id,
+                Title = x.Title,
+                Description = x.Description,
+                Topic = x.Topic.Name,
+                CardsCount = x.Cards.Count
+            }).ToList();
+
+            return lessonsShortResponses;
         }
     }
 }

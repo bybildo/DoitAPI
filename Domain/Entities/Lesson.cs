@@ -8,12 +8,18 @@ namespace Domain.Entities
     {
         public Guid Id { get; private set; }
         public Guid UserId { get; private set; }
+
         public int TopicId { get; private set; }
+        public Topic Topic { get; private set; }
+
         public string Title { get; private set; }
         public string Description { get; private set; }
+
         public LanguageDirection? LanguageDirection { get; private set; }
+
         private readonly List<Card> _cards = new();
         public IReadOnlyCollection<Card> Cards => _cards.AsReadOnly();
+
         public DateTime CreatedAt { get; private set; }
         public DateTime UpdatedAt { get; private set; }
 
