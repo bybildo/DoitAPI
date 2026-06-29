@@ -6,6 +6,6 @@ namespace Application.Interfaces.Repositories
     public interface ILessonRepository
     {
         Task<Guid> AddAsync(Lesson lesson);
-        Task<List<Lesson>> GetListByUserIdAsync(Guid userId);
+        Task<List<Lesson>> GetListByUserIdAsync(Guid userId, int? limit);
     }
 }

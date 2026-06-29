@@ -55,14 +55,14 @@ namespace Application.Services
             return await _lessonRepository.AddAsync(lesson);
         }
 
-        public async Task<List<LessonsShortResponse>> GetLessonsShortListByUserIdAsync(Guid userId)
+        public async Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(Guid userId, int? limit)
         {
-            var lessons = await _lessonRepository.GetListByUserIdAsync(userId);
+            var lessons = await _lessonRepository.GetListByUserIdAsync(userId, limit);
 
             if (lessons.Count == 0)
-                return new List<LessonsShortResponse>();
+                return new List<LessonsShortListResponse>();
 
-            List<LessonsShortResponse> lessonsShortResponses = lessons.Select(x => new LessonsShortResponse()
+            List<LessonsShortListResponse> lessonsShortResponses = lessons.Select(x => new LessonsShortListResponse()
             {
                 Id = x.Id,
                 Title = x.Title,

@@ -1,6 +1,6 @@
 ﻿namespace Application.DTOs.Lessons.Responses
 {
-    public record LessonsShortResponse
+    public record LessonsShortListResponse
     {
         public Guid Id { get; init; }
         public string Title { get; init; }

@@ -12,6 +12,6 @@ namespace Application.Interfaces.Services
     public interface ILessonService
     {
         Task<Guid> AddAsync(AddLessonRequest lessonRequest);
-        Task<List<LessonsShortResponse>> GetLessonsShortListByUserIdAsync(Guid userId);
+        Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(Guid userId, int? limit);
     }
 }

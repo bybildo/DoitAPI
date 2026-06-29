@@ -20,13 +20,18 @@ namespace Infrastructure.Persistence.Repositories
             return lesson.Id;
         }
 
-        public async Task<List<Lesson>> GetListByUserIdAsync(Guid userId)
+        public async Task<List<Lesson>> GetListByUserIdAsync(Guid userId, int? limit)
         {
-            return await _dbContext.Lessons
+            IQueryable<Lesson> query = _dbContext.Lessons
                 .Include(x => x.Topic)
                 .Include(x => x.Cards)
                 .Where(x => x.UserId == userId)
-                .ToListAsync();
+                .OrderByDescending(x => x.CreatedAt);
+
+            if (limit.HasValue && limit.Value > 0)
+                query = query.Take(limit.Value);
+
+            return await query.ToListAsync();
         }
     }
 }
