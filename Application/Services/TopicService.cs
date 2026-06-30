@@ -14,19 +14,21 @@ namespace Application.Services
             _topicRepository = topicRepository;
         }
 
-        public async Task CreateTopicAsync(AddTopicRequest request)
+        public async Task CreateTopicAsync(AddTopicRequest request, CancellationToken ct)
         {
-            var existingTopicId = await _topicRepository.GetIdAsync(request.Name);
-
-            if (existingTopicId != null)
-                throw new EntityAlreadyExistsException($"Topic with this name already exists.");
-
-            await _topicRepository.AddAsync(request.Name);
+            try
+            {
+                await _topicRepository.AddAsync(request.Name, ct);
+            }
+            catch (Exception)
+            {
+                throw new EntityAlreadyExistsException("Topic with this name already exists.");
+            }
         }
 
-        public async Task<int?> GetTopicIdAsync(string name)
+        public async Task<int?> GetTopicIdAsync(string name, CancellationToken ct)
         {
-            return await _topicRepository.GetIdAsync(name);
+            return await _topicRepository.GetIdAsync(name, ct);
         }
     }
 }

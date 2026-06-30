@@ -4,7 +4,7 @@ namespace Application.Interfaces.Services
 {
     public interface ITopicService
     {
-        Task<int?> GetTopicIdAsync(string name);
-        Task CreateTopicAsync(AddTopicRequest request);
+        Task<int?> GetTopicIdAsync(string name, CancellationToken ct);
+        Task CreateTopicAsync(AddTopicRequest request, CancellationToken ct);
     }
 }

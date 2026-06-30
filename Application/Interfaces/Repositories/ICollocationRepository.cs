@@ -2,8 +2,8 @@
 {
     public interface ICollocationRepository
     {
-        Task<long> GetOrCreateIdAsync(string text);
-        Task<List<long>> GetOrCreateIdsAsync(List<string> texts);
-        Task<Dictionary<string, long>> GetOrCreateMapIdsAsync(List<string> texts);
+        Task<long> GetOrCreateIdAsync(string text, CancellationToken ct);
+        Task<List<long>> GetOrCreateIdsAsync(List<string> texts, CancellationToken ct);
+        Task<Dictionary<string, long>> GetOrCreateMapIdsAsync(List<string> texts, CancellationToken ct);
     }
 }

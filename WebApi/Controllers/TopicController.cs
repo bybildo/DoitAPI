@@ -15,9 +15,9 @@ namespace WebApi.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Add([FromBody]AddTopicRequest request)
+        public async Task<IActionResult> Add([FromBody]AddTopicRequest request, CancellationToken ct)
         {
-            await _topicService.CreateTopicAsync(request);
+            await _topicService.CreateTopicAsync(request, ct);
             return Ok();
         }
     }

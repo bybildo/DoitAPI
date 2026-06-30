@@ -15,17 +15,17 @@ namespace WebApi.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Add([FromBody]AddLessonRequest lesson)
+        public async Task<IActionResult> Add([FromBody]AddLessonRequest lesson, CancellationToken ct)
         {
-            Guid lessonId = await _lessonService.AddAsync(lesson);
+            Guid lessonId = await _lessonService.AddAsync(lesson, ct);
             return Ok(lessonId);
         }
 
         [HttpGet("myLessonsShortList")]
-        public async Task<List<LessonsShortListResponse>> GetShortList([FromQuery] int? limit)
+        public async Task<List<LessonsShortListResponse>> GetShortList([FromQuery] int? limit, CancellationToken ct)
         {
             Guid userId = Guid.Parse("123e4567-e89b-12d3-a456-426614174000");
-            return await _lessonService.GetLessonsShortListByUserIdAsync(userId, limit);
+            return await _lessonService.GetLessonsShortListByUserIdAsync(userId, limit, ct);
         }
     }
 }

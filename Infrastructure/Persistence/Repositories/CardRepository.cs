@@ -13,16 +13,16 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext = dbContext;
         }
 
-        public async Task<long> CreateAsync(Card card)
+        public async Task<long> CreateAsync(Card card, CancellationToken ct)
         {
             _dbContext.Add(card);
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync(ct);
             return card.Id;
         }
 
-        public async Task<Card?> GetByIdAsync(long id)
+        public async Task<Card?> GetByIdAsync(long id, CancellationToken ct)
         {
-            return await _dbContext.Cards.FindAsync(id);
+            return await _dbContext.Cards.FindAsync(id, ct);
         }
     }
 }

@@ -5,7 +5,7 @@ namespace Application.Interfaces.Repositories
 {
     public interface ILessonRepository
     {
-        Task<Guid> AddAsync(Lesson lesson);
-        Task<List<Lesson>> GetListByUserIdAsync(Guid userId, int? limit);
+        Task<Guid> AddAsync(Lesson lesson, CancellationToken ct);
+        Task<List<Lesson>> GetListByUserIdAsync(Guid userId, int? limit, CancellationToken ct);
     }
 }

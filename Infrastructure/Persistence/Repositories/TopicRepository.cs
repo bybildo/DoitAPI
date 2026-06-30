@@ -13,16 +13,16 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext = dbContext;
         }
 
-        public async Task AddAsync(string text)
+        public async Task AddAsync(string text, CancellationToken ct)
         {
             var topic = new Topic(text);
             _dbContext.Topics.Add(topic);
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync(ct);
         }
 
-        public async Task<int?> GetIdAsync(string text)
+        public async Task<int?> GetIdAsync(string text, CancellationToken ct)
         {
-            var topic = await _dbContext.Topics.FirstOrDefaultAsync(x => x.Name == text);
+            var topic = await _dbContext.Topics.FirstOrDefaultAsync(x => x.Name == text, ct);
             return topic?.Id;
         }
     }

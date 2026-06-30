@@ -13,14 +13,14 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext = dbContext;
         }
 
-        public async Task<Guid> AddAsync(Lesson lesson)
+        public async Task<Guid> AddAsync(Lesson lesson, CancellationToken ct)
         {
             _dbContext.Add(lesson);
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync(ct);
             return lesson.Id;
         }
 
-        public async Task<List<Lesson>> GetListByUserIdAsync(Guid userId, int? limit)
+        public async Task<List<Lesson>> GetListByUserIdAsync(Guid userId, int? limit, CancellationToken ct)
         {
             IQueryable<Lesson> query = _dbContext.Lessons
                 .Include(x => x.Topic)
@@ -31,7 +31,7 @@ namespace Infrastructure.Persistence.Repositories
             if (limit.HasValue && limit.Value > 0)
                 query = query.Take(limit.Value);
 
-            return await query.ToListAsync();
+            return await query.ToListAsync(ct);
         }
     }
 }

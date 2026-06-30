@@ -4,7 +4,7 @@ namespace Application.Interfaces.Repositories
 {
     public interface ICardRepository
     {
-        Task<long> CreateAsync(Card card);
-        Task<Card?> GetByIdAsync(long id);
+        Task<long> CreateAsync(Card card, CancellationToken ct);
+        Task<Card?> GetByIdAsync(long id, CancellationToken ct);
     }
 }

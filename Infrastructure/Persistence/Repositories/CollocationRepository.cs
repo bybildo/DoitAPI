@@ -14,7 +14,7 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext = dbContext;
         }
 
-        public async Task<long> GetOrCreateIdAsync(string text)
+        public async Task<long> GetOrCreateIdAsync(string text, CancellationToken ct)
         {
             var existingCollocation = await _dbContext.Collocations
                 .FirstOrDefaultAsync(x => x.Text == text);
@@ -24,18 +24,18 @@ namespace Infrastructure.Persistence.Repositories
 
             Collocation collocation = new Collocation(text);
             _dbContext.Collocations.Add(collocation);
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync(ct);
 
             return collocation.Id;
         }
 
-        public async Task<List<long>> GetOrCreateIdsAsync(List<string> texts)
+        public async Task<List<long>> GetOrCreateIdsAsync(List<string> texts, CancellationToken ct)
         {
-            var idMap = await GetOrCreateMapIdsAsync(texts);
+            var idMap = await GetOrCreateMapIdsAsync(texts, ct);
             return texts.Select(t => idMap[t]).ToList();
         }
 
-        public async Task<Dictionary<string, long>> GetOrCreateMapIdsAsync(List<string> texts)
+        public async Task<Dictionary<string, long>> GetOrCreateMapIdsAsync(List<string> texts, CancellationToken ct)
         {
             var distinctTexts = texts.Distinct().ToList();
 
@@ -51,7 +51,7 @@ namespace Infrastructure.Persistence.Repositories
             {
                 var newCollocations = missingTexts.Select(t => new Collocation(t)).ToList();
                 _dbContext.Collocations.AddRange(newCollocations);
-                await _dbContext.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync(ct);
 
                 foreach (var col in newCollocations)
                 {

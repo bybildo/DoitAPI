@@ -1,9 +1,10 @@
 ﻿using Application.DTOs.Internal;
+using Application.Interfaces.External;
 using Domain.Exceptions;
 
 namespace DoitAPI.Infrastructure.External.Google
 {
-    public class GoogleAuthService
+    public class GoogleAuthService : IGoogleAuthService
     {
         public async Task<GoogleUserInfoDTO> GetGoogleUserInfoAsync(string accessToken, CancellationToken ct)
         {
