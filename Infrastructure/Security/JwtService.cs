@@ -35,12 +35,9 @@ namespace Infrastructure.Security
         {
             var claims = new List<Claim>
             {
-                // Саме цей клейм ASP.NET шукатиме для User.GetUserId()
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                
-                // Коли з'явиться роль додати це:
-                //new Claim(ClaimTypes.Role, user.Role),
-                new Claim(JwtRegisteredClaimNames.Name, user.Name ?? ""),
+                new Claim(ClaimTypes.Name, user.Name ?? ""),
+                new Claim("pictureUrl", user.PictureUrl ?? ""),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 

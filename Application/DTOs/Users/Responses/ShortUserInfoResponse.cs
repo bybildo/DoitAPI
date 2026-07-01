@@ -1,4 +1,4 @@
 ﻿namespace Application.DTOs.Users.Responses
 {
-    public record ShortUserInfoResponse(Guid Id, string Name);
+    public record ShortUserInfoResponse(string Id, string Name, string PictureUrl);
 }

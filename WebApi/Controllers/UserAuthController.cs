@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Users.Responses;
+﻿using Application.DTOs.Users.Requests;
+using Application.DTOs.Users.Responses;
 using Application.Interfaces.Services;
 using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
@@ -23,17 +24,18 @@ namespace WebApi.Controllers
         {
             var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var userName = User.FindFirstValue(ClaimTypes.Name);
+            var picture = User.FindFirstValue("pictureUrl");
 
             if (string.IsNullOrEmpty(userIdString))
                 throw new InternalServerException("JWT token error: The token does not contain a user ID");
 
-            return Ok(new ShortUserInfoResponse(Guid.Parse(userIdString), userName ?? ""));
+            return Ok(new ShortUserInfoResponse(userIdString, userName ?? "", picture ?? ""));
         }
 
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] string googleToken, CancellationToken ct)
+        public async Task<IActionResult> Login([FromBody] LoginUserRequest request, CancellationToken ct)
         {
-            var token = await _userService.LoginOrCreateUserAsync(googleToken, ct);
+            var token = await _userService.LoginOrCreateUserAsync(request.GoogleToken, ct);
 
             var cookieOptions = new CookieOptions
             {
