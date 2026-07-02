@@ -13,18 +13,20 @@ namespace Application.Services
         ILessonRepository _lessonRepository;
         ICollocationRepository _collocationRepository;
         ITopicService _topicService;
+        IUserRepository _userRepository;
 
-        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService)
+        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository)
         {
             _lessonRepository = lessonRepository;
             _collocationRepository = conceptRepository;
             _topicService = topicService;
+            _userRepository = userRepository;
         }
 
-        public async Task<Guid> AddAsync(AddLessonRequest lessonRequest, CancellationToken ct)
+        public async Task<Guid> AddAsync(Guid userId, AddLessonRequest lessonRequest, CancellationToken ct)
         {
-            Guid userId = Guid.Parse("123e4567-e89b-12d3-a456-426614174000");
-            Guid lessonId = Guid.NewGuid();
+            if (!await _userRepository.IsExistByIdAsync(userId, ct))
+                throw new EntityCreationException(DomainErrors.UserDoesNotExist);
 
             int? topicId = await _topicService.GetTopicIdAsync(lessonRequest.Topic, ct);
             if (topicId == null)
@@ -35,6 +37,7 @@ namespace Application.Services
                 .Distinct()
                 .ToList();
 
+            Guid lessonId = Guid.NewGuid();
             var idMap = await _collocationRepository.GetOrCreateMapIdsAsync(allUniqueTexts, ct);
 
             var cards = lessonRequest.Cards.Select(c =>

@@ -5,7 +5,7 @@ namespace Application.Interfaces.Services
 {
     public interface ILessonService
     {
-        Task<Guid> AddAsync(AddLessonRequest lessonRequest, CancellationToken ct);
+        Task<Guid> AddAsync(Guid userId, AddLessonRequest lessonRequest, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(Guid userId, int? limit, CancellationToken ct);
     }
 }

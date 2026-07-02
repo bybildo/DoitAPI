@@ -9,7 +9,7 @@ using System.Security.Claims;
 namespace WebApi.Controllers
 {
     [Route("api/auth")]
-    public class UserAuthController : ControllerBase
+    public class UserAuthController : BaseController
     {
         private readonly IUserAuthService _userService;
 
@@ -22,12 +22,9 @@ namespace WebApi.Controllers
         [Authorize]
         public ActionResult<ShortUserInfoResponse> Get()
         {
-            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userIdString = GetUserId().ToString();
             var userName = User.FindFirstValue(ClaimTypes.Name);
             var picture = User.FindFirstValue("pictureUrl");
-
-            if (string.IsNullOrEmpty(userIdString))
-                throw new InternalServerException("JWT token error: The token does not contain a user ID");
 
             return Ok(new ShortUserInfoResponse(userIdString, userName ?? "", picture ?? ""));
         }

@@ -3,6 +3,7 @@
     public static class DomainErrors
     {
         public const string EmptyUserId = "AddLesson.EmptyUserId";
+        public const string UserDoesNotExist = "AddLesson.EmptyDoesNotExist";
         public const string TitleEmpty = "AddLesson.TitleEmpty";
         public const string TitleLengthOutOfRange = "AddLesson.TitleLengthOutOfRange";
         public const string DescriptionLengthOutOfRange = "AddLesson.DescriptionLengthOutOfRange";

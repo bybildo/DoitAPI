@@ -1,12 +1,14 @@
 ﻿using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.Interfaces.Services;
+using Domain.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace WebApi.Controllers
 {
-    [Route("api/[controller]")]
-    public class LessonsController : ControllerBase
+    public class LessonsController : BaseController
     {
         ILessonService _lessonService;
         public LessonsController(ILessonService lessonService)
@@ -15,16 +17,20 @@ namespace WebApi.Controllers
         }
 
         [HttpPost]
+        [Authorize]
         public async Task<IActionResult> Add([FromBody]AddLessonRequest lesson, CancellationToken ct)
         {
-            Guid lessonId = await _lessonService.AddAsync(lesson, ct);
+            var userId = GetUserId();
+
+            Guid lessonId = await _lessonService.AddAsync(userId, lesson, ct);
             return Ok(lessonId);
         }
 
         [HttpGet("myLessonsShortList")]
+        [Authorize]
         public async Task<List<LessonsShortListResponse>> GetShortList([FromQuery] int? limit, CancellationToken ct)
         {
-            Guid userId = Guid.Parse("123e4567-e89b-12d3-a456-426614174000");
+            var userId = GetUserId();
             return await _lessonService.GetLessonsShortListByUserIdAsync(userId, limit, ct);
         }
     }

@@ -22,6 +22,7 @@ namespace WebApi.Middlewares
             catch (Exception ex)
             {
                 await HandleExceptionAsync(context, ex);
+                throw ex;
             }
         }
 
