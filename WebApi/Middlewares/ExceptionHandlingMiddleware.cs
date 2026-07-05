@@ -33,7 +33,7 @@ namespace WebApi.Middlewares
             context.Response.StatusCode = exception switch
             {
                 EntityCreationException => (int)HttpStatusCode.BadRequest,
-                EntityAlreadyExistsException => (int)HttpStatusCode.Conflict,
+                EntityNotFoundException => (int)HttpStatusCode.Conflict,
                 _ => (int)HttpStatusCode.InternalServerError
             };
 
@@ -43,7 +43,7 @@ namespace WebApi.Middlewares
                 Title = exception switch
                 {
                     EntityCreationException => "Validation Error",
-                    EntityAlreadyExistsException => "Entity Already Exists",
+                    EntityNotFoundException => "Entity Already Exists",
                     _ => "Server Error"
                 },
                 Detail = exception.Message

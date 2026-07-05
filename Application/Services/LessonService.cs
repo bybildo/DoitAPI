@@ -4,6 +4,7 @@ using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Domain.Constants;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Exceptions;
 
 namespace Application.Services
@@ -75,6 +76,42 @@ namespace Application.Services
             }).ToList();
 
             return lessonsShortResponses;
+        }
+
+        public async Task<LessonResponse> GetLessonByIdAsync(Guid userId, Guid lessonId, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByIdAsync(lessonId, ct);
+
+            if (lesson == null)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FLAS_CARDS };
+
+            List<string> tags = new() { lesson.Topic.Name, };
+
+            var lessonResponse = new LessonResponse()
+            {
+                Id = lesson.Id,
+                AuthorId = lesson.UserId,
+                Title = lesson.Title,
+                Description = lesson.Description,
+                AuthorName = lesson.User.Id == userId ? "You" : lesson.User.Name,
+                AuthorAvatar = lesson.User.PictureUrl,
+                TeachingMethods = teachingMethods,
+                CreatedAt = lesson.CreatedAt,
+                LastRepetitionAt = null,
+
+                Privacy = PrivacyType.Public,
+                Progress = 0,
+                Tags = tags,
+                Cards = lesson.Cards.Select(c => new CardResponse()
+                {
+                    Term = c.Term.Text,
+                    Definition = c.Definition.Text
+                }).ToArray(),
+            };
+
+            return lessonResponse;
         }
     }
 }

@@ -11,10 +11,10 @@ namespace Infrastructure.Persistence.Configurations
         {
             builder.HasKey(x => x.Id);
 
-            builder.HasOne<User>()
-                 .WithMany()
-                 .HasForeignKey(x => x.UserId)
-                 .OnDelete(DeleteBehavior.SetNull);
+            builder.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             builder.HasOne(x => x.Topic)
                  .WithMany()

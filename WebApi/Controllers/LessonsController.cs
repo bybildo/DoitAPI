@@ -33,5 +33,13 @@ namespace WebApi.Controllers
             var userId = GetUserId();
             return await _lessonService.GetLessonsShortListByUserIdAsync(userId, limit, ct);
         }
+
+        [HttpGet("{lessonId:guid}")]
+        [AllowAnonymous]
+        public async Task<LessonResponse> Get([FromRoute] Guid lessonId, CancellationToken ct)
+        {
+            var userId = GetUserId(true);
+            return await _lessonService.GetLessonByIdAsync(userId, lessonId, ct);
+        }
     }
 }

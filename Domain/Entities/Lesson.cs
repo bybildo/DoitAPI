@@ -7,7 +7,9 @@ namespace Domain.Entities
     public class Lesson
     {
         public Guid Id { get; private set; }
+
         public Guid UserId { get; private set; }
+        public User User { get; private set; }
 
         public int TopicId { get; private set; }
         public Topic Topic { get; private set; }

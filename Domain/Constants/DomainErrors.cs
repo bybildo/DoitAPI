@@ -13,5 +13,6 @@
         public const string LanguageNotSupported = "AddLesson.LanguageNotSupported";
         public const string EmptyCards = "AddLesson.EmptyCards";
         public const string MaxCardsCountExceeded = "AddLesson.MaxCardsCountExceeded";
+        public const string LessonDoesNotExist = "Lesson.LessonDoesNotExist";
     }
 }
