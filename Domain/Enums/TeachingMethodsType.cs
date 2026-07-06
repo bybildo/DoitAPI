@@ -2,11 +2,11 @@
 {
     public enum TeachingMethodsType
     {
-        FLAS_CARDS,
-        CHOOSING,
-        WRITING,
-        AUDITION,
-        MIXED,
-        FSRS
+        FlashCards,
+        Choosing,
+        Writing,
+        Audition,
+        Mixed,
+        Fsrs
     }
 }

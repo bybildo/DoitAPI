@@ -85,7 +85,7 @@ namespace Application.Services
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
-            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FLAS_CARDS };
+            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards };
 
             List<string> tags = new() { lesson.Topic.Name, };
 
