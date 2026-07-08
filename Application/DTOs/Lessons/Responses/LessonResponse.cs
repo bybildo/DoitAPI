@@ -1,5 +1,5 @@
-﻿using Domain.Enums;
-using System.ComponentModel.DataAnnotations;
+﻿using Application.DTOs.Cards.Responses;
+using Domain.Enums;
 
 namespace Application.DTOs.Lessons.Responses
 {
@@ -15,7 +15,7 @@ namespace Application.DTOs.Lessons.Responses
         public required List<TeachingMethodsType> TeachingMethods { get; init; }
         public required DateTime CreatedAt { get; init; }
         public required DateTime? LastRepetitionAt { get; init; }
-        public required CardResponse[] Cards { get; init; }
+        public required CardWithProgressResponse[] Cards { get; init; }
         public required int Progress { get; init; }
         public required List<string> Tags { get; init; }
     }

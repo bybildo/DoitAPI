@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Lessons.Requests;
+﻿using Application.DTOs.Cards.Responses;
+using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.Interfaces.Services;
 using Domain.Exceptions;
@@ -40,6 +41,15 @@ namespace WebApi.Controllers
         {
             var userId = GetUserId(true);
             return await _lessonService.GetLessonByIdAsync(userId, lessonId, ct);
+        }
+
+
+        [HttpGet("{lessonId:guid}/cards")]
+        [AllowAnonymous]
+        public async Task<List<CardResponse>> GetCards([FromRoute] Guid lessonId, CancellationToken ct)
+        {
+            var userId = GetUserId(true);
+            return await _lessonService.GetCardsByLessonIdAsync(userId, lessonId, ct);
         }
     }
 }

@@ -45,5 +45,15 @@ namespace Infrastructure.Persistence.Repositories
                     .ThenInclude(x => x.Definition)
                 .FirstOrDefaultAsync(x => x.Id == lessonId, ct);
         }
+
+        public async Task<Lesson?> GetByIdAsyncWithCards(Guid lessonId, CancellationToken ct)
+        {
+            return await _dbContext.Lessons
+                .Include(x => x.Cards)
+                    .ThenInclude(x => x.Term)
+                .Include(x => x.Cards)
+                    .ThenInclude(x => x.Definition)
+                .FirstOrDefaultAsync(x => x.Id == lessonId, ct);
+        }
     }
 }

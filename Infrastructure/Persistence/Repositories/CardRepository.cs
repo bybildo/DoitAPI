@@ -24,5 +24,10 @@ namespace Infrastructure.Persistence.Repositories
         {
             return await _dbContext.Cards.FindAsync(id, ct);
         }
+
+        public async Task<List<Card>> GetByLessonIdAsync(Guid lessonId, CancellationToken ct)
+        {
+            return await _dbContext.Cards.Where(x => x.LessonId == lessonId).ToListAsync(ct);
+        }
     }
 }

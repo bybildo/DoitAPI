@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Lessons.Requests;
+﻿using Application.DTOs.Cards.Responses;
+using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
@@ -15,13 +16,15 @@ namespace Application.Services
         ICollocationRepository _collocationRepository;
         ITopicService _topicService;
         IUserRepository _userRepository;
+        ICardRepository _cardRepository;
 
-        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository)
+        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository, ICardRepository cardRepository)
         {
             _lessonRepository = lessonRepository;
             _collocationRepository = conceptRepository;
             _topicService = topicService;
             _userRepository = userRepository;
+            _cardRepository = cardRepository;
         }
 
         public async Task<Guid> AddAsync(Guid userId, AddLessonRequest lessonRequest, CancellationToken ct)
@@ -104,14 +107,38 @@ namespace Application.Services
                 Privacy = PrivacyType.Public,
                 Progress = 0,
                 Tags = tags,
-                Cards = lesson.Cards.Select(c => new CardResponse()
+                Cards = lesson.Cards.Select((c, index) => new CardWithProgressResponse()
                 {
-                    Term = c.Term.Text,
-                    Definition = c.Definition.Text
+                    Index = index,
+                    Card = new CardResponse()
+                    {
+                        Id = c.Id,
+                        Term = c.Term.Text,
+                        Definition = c.Definition.Text
+                    }
                 }).ToArray(),
             };
 
             return lessonResponse;
+        }
+
+        public async Task<List<CardResponse>> GetCardsByLessonIdAsync(Guid userId, Guid lessonId, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByIdAsyncWithCards(lessonId, ct);
+
+            if (lesson == null)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var cards = lesson.Cards
+                .Select(card => new CardResponse()
+                {
+                    Id = card.Id,
+                    Term = card.Term.Text,
+                    Definition = card.Definition.Text
+                })
+               .ToList();
+
+            return cards;
         }
     }
 }
