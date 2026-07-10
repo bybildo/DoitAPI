@@ -17,6 +17,9 @@ namespace Infrastructure.Persistence
         public DbSet<Lesson> Lessons { get; set; }
         public DbSet<Card> Cards { get; set; }
         public DbSet<Collocation> Collocations { get; set; }
+        public DbSet<CardStatistics> CardStatistics { get; set; }
+        public DbSet<ReviewLog> ReviewLogs { get; set; }
+        public DbSet<TopicFsrsWeights> TopicFsrsWeights { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         { 

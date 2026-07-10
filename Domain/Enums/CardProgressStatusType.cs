@@ -4,6 +4,7 @@
     {
         New,
         Learning,
-        Learned
+        Review,
+        Relearning
     }
 }
