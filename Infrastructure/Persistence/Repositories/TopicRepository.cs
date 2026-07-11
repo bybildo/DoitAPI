@@ -20,9 +20,12 @@ namespace Infrastructure.Persistence.Repositories
             await _dbContext.SaveChangesAsync(ct);
         }
 
-        public Task<Topic> GetByCardIdAsync(long cardId, CancellationToken ct)
+        public async Task<Topic?> GetByCardIdAsync(long cardId, CancellationToken ct)
         {
-            throw new NotImplementedException();
+           return await _dbContext.Lessons
+                .Where(l => l.Cards.Any(c => c.Id == cardId))
+                .Select(l => l.Topic)
+                .FirstOrDefaultAsync(ct);
         }
 
         public async Task<int?> GetIdAsync(string text, CancellationToken ct)
