@@ -17,8 +17,8 @@ namespace Domain.Entities
         public CardProgressStatusType Status { get; init; }
         public double Stability { get; init; }
         public double Difficulty { get; init; }
-        public int Reps { get; init; }
-        public int Lapses { get; init; }
+        public int CorrectAnswer { get; set; }
+        public int IncorrectAnswer { get; set; }
         public int Step { get; init; }
 
         public CardStatistics() { }
@@ -33,9 +33,17 @@ namespace Domain.Entities
             Status = CardProgressStatusType.New;
             Stability = 0;
             Difficulty = 0;
-            Reps = 0;
-            Lapses = 0;
+            CorrectAnswer = 0;
+            IncorrectAnswer = 0;
             Step = 0;
+        }
+
+        public void AddAnswer(bool isCorrect)
+        {
+            if (isCorrect)
+                CorrectAnswer++;
+            else
+                IncorrectAnswer++;
         }
     }
 }

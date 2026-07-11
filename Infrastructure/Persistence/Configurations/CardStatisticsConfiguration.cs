@@ -41,8 +41,8 @@ namespace Infrastructure.Persistence.Configurations
 
             builder.Property(c => c.Stability).IsRequired();
             builder.Property(c => c.Difficulty).IsRequired();
-            builder.Property(c => c.Reps).IsRequired();
-            builder.Property(c => c.Lapses).IsRequired();
+            builder.Property(c => c.CorrectAnswer).IsRequired();
+            builder.Property(c => c.IncorrectAnswer).IsRequired();
 
             builder.HasIndex(c => new { c.UserId, c.Due })
                    .HasDatabaseName("IX_CardStatistics_UserId_Due");

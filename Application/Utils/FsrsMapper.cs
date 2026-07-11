@@ -19,7 +19,7 @@ namespace Application.Utils
             };
         }
 
-        public static CardStatistics ToServerCard(FSRS.Core.Models.Card fsrsCard, CardStatistics stats)
+        public static CardStatistics UpdateStatistics(this CardStatistics stats, FSRS.Core.Models.Card fsrsCard)
         {
             return new CardStatistics
             {
@@ -35,11 +35,11 @@ namespace Application.Utils
                 Stability = fsrsCard.Stability ?? 0,
                 Difficulty = fsrsCard.Difficulty ?? 0,
                 Step = fsrsCard.Step ?? 0,
+                LastReview = DateTime.UtcNow,
 
-                // 3. Сервіс потім оновить
-                LastReview = stats.LastReview,
-                Reps = stats.Reps,
-                Lapses = stats.Lapses
+                // 3. Сервіс оновляє самостійно
+                CorrectAnswer = stats.CorrectAnswer,
+                IncorrectAnswer = stats.IncorrectAnswer
             };
         }
     }

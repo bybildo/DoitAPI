@@ -20,17 +20,17 @@ namespace Domain.Entities
 
         private ReviewLog() { }
 
-        public ReviewLog(long cardStatisticsId, Rating rating, CardProgressStatusType state, double durationMs, double stability, double difficulty, int scheduledDays, int step    )
+        public ReviewLog(CardStatistics cardStatistics, Rating rating, double durationMs, int scheduledDays)
         {
-            CardStatisticsId = cardStatisticsId;
+            CardStatistics = cardStatistics;
             Rating = rating;
-            State = state;
+            State = cardStatistics.Status;
             DurationMs = durationMs;
-            Stability = stability;
-            Difficulty = difficulty;
+            Stability = cardStatistics.Stability;
+            Difficulty = cardStatistics.Difficulty;
             ScheduledDays = scheduledDays;
             ReviewDate = DateTime.UtcNow;
-            Step = step;
+            Step = cardStatistics.Step;
         }
     }
 }

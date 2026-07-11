@@ -2,7 +2,7 @@
 using FSRS.Core.Models;
 using FSRS.Core.Services;
 
-public class FsrsService
+public class FsrsService : IFsrsService
 {
     public Card Review(Card card, Rating rating, double[] parameters, double desiredRetention = 0.9)
     {

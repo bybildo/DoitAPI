@@ -61,6 +61,9 @@ namespace Infrastructure.Migrations
                     b.Property<long>("CardId")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("CorrectAnswer")
+                        .HasColumnType("integer");
+
                     b.Property<double>("Difficulty")
                         .HasColumnType("double precision");
 
@@ -70,19 +73,19 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime>("FirstReview")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Lapses")
+                    b.Property<int>("IncorrectAnswer")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("LastReview")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Reps")
-                        .HasColumnType("integer");
-
                     b.Property<double>("Stability")
                         .HasColumnType("double precision");
 
                     b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Step")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("UserId")
@@ -190,6 +193,9 @@ namespace Infrastructure.Migrations
                         .HasColumnType("double precision");
 
                     b.Property<int>("State")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Step")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
