@@ -5,23 +5,23 @@ namespace Domain.Entities
 {
     public class CardStatistics
     {
-        public long Id { get; private set; }
-        public Guid UserId { get; private set; }
-        public User User { get; private set; }
-        public long CardId { get; private set; }
-        public Card Card { get; private set; }
+        public long Id { get; init; }
+        public Guid UserId { get; init; }
+        public User User { get; init; }
+        public long CardId { get; init; }
+        public Card Card { get; init; }
 
-        public DateTime FirstReview { get; private set; }
-        public DateTime LastReview { get; private set; }
-        public DateTime Due { get; private set; }
-        public CardProgressStatusType  Status { get; private set; }
-        public double Stability { get; private set; }
-        public double Difficulty { get; private set; }
-        public int Reps { get; private set; }
-        public int Lapses { get; private set; }
+        public DateTime FirstReview { get; init; }
+        public DateTime LastReview { get; init; }
+        public DateTime Due { get; init; }
+        public CardProgressStatusType Status { get; init; }
+        public double Stability { get; init; }
+        public double Difficulty { get; init; }
+        public int Reps { get; init; }
+        public int Lapses { get; init; }
+        public int Step { get; init; }
 
-
-        private CardStatistics() { }
+        public CardStatistics() { }
 
         public CardStatistics(Guid userId, long cardId)
         {
@@ -35,6 +35,7 @@ namespace Domain.Entities
             Difficulty = 0;
             Reps = 0;
             Lapses = 0;
+            Step = 0;
         }
     }
 }

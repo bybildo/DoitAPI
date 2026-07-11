@@ -16,10 +16,11 @@ namespace Domain.Entities
         public double Stability { get; private set; }
         public double Difficulty { get; private set; }
         public int ScheduledDays { get; private set; }
+        public int Step { get; private set; }
 
         private ReviewLog() { }
 
-        public ReviewLog(long cardStatisticsId, Rating rating, CardProgressStatusType state, double durationMs, double stability, double difficulty, int scheduledDays)
+        public ReviewLog(long cardStatisticsId, Rating rating, CardProgressStatusType state, double durationMs, double stability, double difficulty, int scheduledDays, int step    )
         {
             CardStatisticsId = cardStatisticsId;
             Rating = rating;
@@ -29,6 +30,7 @@ namespace Domain.Entities
             Difficulty = difficulty;
             ScheduledDays = scheduledDays;
             ReviewDate = DateTime.UtcNow;
+            Step = step;
         }
     }
 }
