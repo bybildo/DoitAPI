@@ -16,7 +16,6 @@ namespace Infrastructure.Persistence.Repositories
         public async Task AddAsync(TopicFsrsWeights topicFsrsWeights, CancellationToken cancellationToken)
         {
             _dbContext.Add(topicFsrsWeights);
-            await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
         public async Task<TopicFsrsWeights?> GetByCardIdAsync(Guid userId, long cardId, CancellationToken ct)

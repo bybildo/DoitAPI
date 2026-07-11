@@ -1,9 +1,11 @@
-﻿namespace Application.Interfaces.Repositories
+﻿using Domain.Entities;
+
+namespace Application.Interfaces.Repositories
 {
     public interface ICollocationRepository
     {
-        Task<long> GetOrCreateIdAsync(string text, CancellationToken ct);
-        Task<List<long>> GetOrCreateIdsAsync(List<string> texts, CancellationToken ct);
-        Task<Dictionary<string, long>> GetOrCreateMapIdsAsync(List<string> texts, CancellationToken ct);
+        Task<Collocation> GetOrCreateIdAsync(string text, CancellationToken ct);
+        Task<List<Collocation>> GetOrCreateIdsAsync(List<string> texts, CancellationToken ct);
+        Task<Dictionary<string, Collocation>> GetOrCreateMapIdsAsync(List<string> texts, CancellationToken ct);
     }
 }

@@ -13,11 +13,9 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext = dbContext;
         }
 
-        public async Task<Guid> AddAsync(Lesson lesson, CancellationToken ct)
+        public async Task AddAsync(Lesson lesson, CancellationToken ct)
         {
-            _dbContext.Add(lesson);
-            await _dbContext.SaveChangesAsync(ct);
-            return lesson.Id;
+                _dbContext.Add(lesson);
         }
 
         public async Task<List<Lesson>> GetListByUserIdAsync(Guid userId, int? limit, CancellationToken ct)

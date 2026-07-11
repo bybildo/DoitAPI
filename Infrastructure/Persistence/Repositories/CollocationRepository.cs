@@ -14,52 +14,51 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext = dbContext;
         }
 
-        public async Task<long> GetOrCreateIdAsync(string text, CancellationToken ct)
+        public async Task<Collocation> GetOrCreateIdAsync(string text, CancellationToken ct)
         {
             var existingCollocation = await _dbContext.Collocations
                 .FirstOrDefaultAsync(x => x.Text == text);
 
             if (existingCollocation != null)
-                return existingCollocation.Id;
+                return existingCollocation;
 
             Collocation collocation = new Collocation(text);
             _dbContext.Collocations.Add(collocation);
             await _dbContext.SaveChangesAsync(ct);
 
-            return collocation.Id;
+            return collocation;
         }
 
-        public async Task<List<long>> GetOrCreateIdsAsync(List<string> texts, CancellationToken ct)
+        public async Task<List<Collocation>> GetOrCreateIdsAsync(List<string> texts, CancellationToken ct)
         {
-            var idMap = await GetOrCreateMapIdsAsync(texts, ct);
-            return texts.Select(t => idMap[t]).ToList();
+            var collocationMap = await GetOrCreateMapIdsAsync(texts, ct);
+            return texts.Select(t => collocationMap[t]).ToList();
         }
 
-        public async Task<Dictionary<string, long>> GetOrCreateMapIdsAsync(List<string> texts, CancellationToken ct)
+        public async Task<Dictionary<string, Collocation>> GetOrCreateMapIdsAsync(List<string> texts, CancellationToken ct)
         {
             var distinctTexts = texts.Distinct().ToList();
 
             var existingCollocations = await _dbContext.Collocations
                 .Where(x => distinctTexts.Contains(x.Text))
-                .ToListAsync();
+                .ToListAsync(ct);
 
-            var idMap = existingCollocations.ToDictionary(x => x.Text, x => x.Id);
+            var collocationMap = existingCollocations.ToDictionary(x => x.Text, x => x);
 
-            var missingTexts = distinctTexts.Where(t => !idMap.ContainsKey(t)).ToList();
+            var missingTexts = distinctTexts.Where(t => !collocationMap.ContainsKey(t)).ToList();
 
             if (missingTexts.Any())
             {
                 var newCollocations = missingTexts.Select(t => new Collocation(t)).ToList();
                 _dbContext.Collocations.AddRange(newCollocations);
-                await _dbContext.SaveChangesAsync(ct);
 
                 foreach (var col in newCollocations)
                 {
-                    idMap[col.Text] = col.Id;
+                    collocationMap[col.Text] = col;
                 }
             }
 
-            return idMap;
+            return collocationMap;
         }
     }
 }

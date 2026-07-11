@@ -17,7 +17,6 @@ namespace Infrastructure.Persistence.Repositories
         {
             var topic = new Topic(text);
             _dbContext.Topics.Add(topic);
-            await _dbContext.SaveChangesAsync(ct);
         }
 
         public async Task<Topic?> GetByCardIdAsync(long cardId, CancellationToken ct)

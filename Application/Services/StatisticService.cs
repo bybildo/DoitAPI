@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Statistics.Requests;
+using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
@@ -13,14 +14,17 @@ namespace Application.Services
         private ITopicFsrsWeightsRepository _topicFsrsWeightsRepository;
         private IReviewLogRepository _reviewLogRepository;
         private ICardStatisticsRepository _cardStatisticsRepository;
+        private IUnitOfWork _unitOfWork;
         private IFsrsService _fsrsService;
 
-        public StatisticService(ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService)
+        public StatisticService(ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,
+            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService)
         {
             _topicRepository = topicRepository;
             _topicFsrsWeightsRepository = topicFsrsWeightsRepository;
             _reviewLogRepository = reviewLogRepository;
             _cardStatisticsRepository = cardStatisticsRepository;
+            _unitOfWork = unitOfWork;
             _fsrsService = fsrsService;
         }
 
@@ -72,6 +76,8 @@ namespace Application.Services
                 await _cardStatisticsRepository.UpdateAsync(cardStatistic, ct);
 
             await _reviewLogRepository.AddAsync(reviewLog, ct);
+
+            await _unitOfWork.SaveChangesAsync(ct);
         }
 
         public Rating CalculateRating(TeachingMethodsType teachingMethod, bool isCorrect, double durationMs, int? mistakesCount)

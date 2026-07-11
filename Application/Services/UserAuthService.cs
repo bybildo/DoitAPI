@@ -2,39 +2,42 @@
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
-    using Domain.Entities;
+using Domain.Entities;
 
-    namespace Application.Services
+namespace Application.Services
+{
+    public class UserAuthService : IUserAuthService
     {
-        public class UserAuthService : IUserAuthService
+        private readonly IGoogleAuthService _googleAuthService;
+        private readonly IJwtService _jwtService;
+        private readonly IUserRepository _userRepository;
+        private readonly IUnitOfWork _unitOfWork;
+
+        public UserAuthService(IGoogleAuthService googleAuthService, IJwtService jwtService, IUserRepository userRepository, IUnitOfWork unitOfWork)
         {
-            private readonly IGoogleAuthService _googleAuthService;
-            private readonly IJwtService _jwtService;
-            private readonly IUserRepository _userRepository;
+            _googleAuthService = googleAuthService;
+            _jwtService = jwtService;
+            _userRepository = userRepository;
+            _unitOfWork = unitOfWork;
+        }
 
-            public UserAuthService(IGoogleAuthService googleAuthService, IJwtService jwtService, IUserRepository userRepository)
+        public async Task<string> LoginOrCreateUserAsync(string googleToken, CancellationToken ct)
+        {
+            var googleUser = await _googleAuthService.GetGoogleUserInfoAsync(googleToken, ct);
+
+            var userExists = await _userRepository.GetByEmailAsync(googleUser.Email, ct);
+
+            if (userExists != null)
             {
-                _googleAuthService = googleAuthService;
-                _jwtService = jwtService;
-                _userRepository = userRepository;
+                return _jwtService.GenerateToken(new JwtUserClaimsDto(userExists.Id, userExists.Name, userExists.PictureUrl));
             }
 
-            public async Task<string> LoginOrCreateUserAsync(string googleToken, CancellationToken ct)
-            {
-                var googleUser = await _googleAuthService.GetGoogleUserInfoAsync(googleToken, ct);
+            var user = new User(googleUser.Email, googleUser.Name, googleUser.PictureUrl);
+            await _userRepository.AddAsync(user, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
 
-                var userExists = await _userRepository.GetByEmailAsync(googleUser.Email, ct);
-
-                if (userExists != null)
-                {
-                    return _jwtService.GenerateToken(new JwtUserClaimsDto(userExists.Id, userExists.Name, userExists.PictureUrl));
-                }
-
-                var user = new User(googleUser.Email, googleUser.Name, googleUser.PictureUrl);
-                await _userRepository.AddAsync(user, ct);
-
-                var token = _jwtService.GenerateToken(new JwtUserClaimsDto(user.Id, user.Name, user.PictureUrl));
-                return token;
-            }
+            var token = _jwtService.GenerateToken(new JwtUserClaimsDto(user.Id, user.Name, user.PictureUrl));
+            return token;
         }
     }
+}

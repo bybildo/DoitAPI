@@ -15,7 +15,6 @@ namespace Infrastructure.Persistence.Repositories
         public async Task AddAsync(ReviewLog reviewLog, CancellationToken ct)
         {
             _dbContext.Add(reviewLog);
-            await _dbContext.SaveChangesAsync(ct);
         }
     }
 }

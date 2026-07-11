@@ -1,6 +1,7 @@
 ﻿using Application.DTOs.Cards.Responses;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
+using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Domain.Constants;
@@ -16,15 +17,15 @@ namespace Application.Services
         ICollocationRepository _collocationRepository;
         ITopicService _topicService;
         IUserRepository _userRepository;
-        ICardRepository _cardRepository;
+        IUnitOfWork _unitOfWork;
 
-        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository, ICardRepository cardRepository)
+        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository, IUnitOfWork unitOfWork)
         {
             _lessonRepository = lessonRepository;
             _collocationRepository = conceptRepository;
             _topicService = topicService;
             _userRepository = userRepository;
-            _cardRepository = cardRepository;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<Guid> AddAsync(Guid userId, AddLessonRequest lessonRequest, CancellationToken ct)
@@ -41,12 +42,16 @@ namespace Application.Services
                 .Distinct()
                 .ToList();
 
-            Guid lessonId = Guid.NewGuid();
-            var idMap = await _collocationRepository.GetOrCreateMapIdsAsync(allUniqueTexts, ct);
+            var collocationMap = await _collocationRepository.GetOrCreateMapIdsAsync(allUniqueTexts, ct);
 
-            var cards = lessonRequest.Cards.Select(c =>
-                new Card(lessonId, idMap[c.Term], idMap[c.Definition]))
-                .ToList();
+            if (collocationMap.Values.Any(c => c.Id == 0))
+            {
+                await _unitOfWork.SaveChangesAsync(ct);
+            }
+
+            Guid lessonId = Guid.NewGuid();
+
+            var cards = lessonRequest.Cards.Select(c => new Card(lessonId, collocationMap[c.Term].Id, collocationMap[c.Definition].Id)).ToList();
 
             var lesson = new Lesson(
                 lessonId,
@@ -59,7 +64,10 @@ namespace Application.Services
                 lessonRequest.ToLanguage
             );
 
-            return await _lessonRepository.AddAsync(lesson, ct);
+            await _lessonRepository.AddAsync(lesson, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+            
+            return lesson.Id;
         }
 
         public async Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(Guid userId, int? limit, CancellationToken ct)

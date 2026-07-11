@@ -13,11 +13,9 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext = dbContext;
         }
 
-        public async Task<Guid> AddAsync(User user, CancellationToken ct)
+        public async Task AddAsync(User user, CancellationToken ct)
         {
             _dbContext.Users.Add(user);
-            await _dbContext.SaveChangesAsync(ct);
-            return user.Id;
         }
 
         public async Task<User?> GetByEmailAsync(string email, CancellationToken ct)
