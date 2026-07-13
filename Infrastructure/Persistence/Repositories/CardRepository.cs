@@ -20,7 +20,10 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<Card?> GetByIdAsync(long id, CancellationToken ct)
         {
-            return await _dbContext.Cards.FindAsync(id, ct);
+            return await _dbContext.Cards
+                .Include(x => x.Term)
+                .Include(x => x.Definition)
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
         public async Task<List<Card>> GetByLessonIdAsync(Guid lessonId, CancellationToken ct)

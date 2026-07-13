@@ -14,5 +14,6 @@ namespace Application.DTOs.Statistics.Requests
         [Required]
         public TeachingMethodsType TeachingMethod { get; init; }
         public int? MistakesCount { get; init; } = 0;
+        public string? UserAnswer { get; init; }
     }
 }

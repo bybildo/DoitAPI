@@ -7,39 +7,42 @@ namespace Application.Utils
     {
         public static FSRS.Core.Models.Card ToFsrsCard(this CardStatistics stats)
         {
+            bool isBrandNew = stats.Stability == 0;
+
             return new FSRS.Core.Models.Card
             {
                 CardId = Guid.NewGuid(),
                 Due = stats.Due,
-                Difficulty = stats.Difficulty,
-                LastReview = stats.LastReview,
-                Stability = stats.Stability,
-                State = (FSRS.Core.Enums.State)stats.Status,
-                Step = stats.Step
+                Difficulty = isBrandNew ? null : stats.Difficulty,
+                Stability = isBrandNew ? null : stats.Stability,
+                Step = isBrandNew ? null : stats.Step,
+                LastReview = isBrandNew ? null : stats.LastReview,
+
+                State = stats.Status switch
+                {
+                    CardProgressStatusType.New => FSRS.Core.Enums.State.Learning,
+                    CardProgressStatusType.Learning => FSRS.Core.Enums.State.Learning,
+                    CardProgressStatusType.Review => FSRS.Core.Enums.State.Review,
+                    CardProgressStatusType.Relearning => FSRS.Core.Enums.State.Relearning,
+                    _ => FSRS.Core.Enums.State.Learning
+                }
             };
         }
 
-        public static CardStatistics UpdateStatistics(this CardStatistics stats, FSRS.Core.Models.Card fsrsCard)
+        public static void UpdateStatistics(this CardStatistics stats, FSRS.Core.Models.Card fsrsCard)
         {
-            return new CardStatistics
+            stats.Due = fsrsCard.Due;
+            stats.Stability = fsrsCard.Stability ?? 0;
+            stats.Difficulty = fsrsCard.Difficulty ?? 0;
+            stats.Step = fsrsCard.Step ?? 0;
+            stats.LastReview = DateTime.UtcNow;
+
+            stats.Status = fsrsCard.State switch
             {
-                // 1. Ідентифікатори та незмінні дані
-                Id = stats.Id,
-                CardId = stats.CardId,
-                UserId = stats.UserId,
-                FirstReview = stats.FirstReview,
-
-                // 2. Нові розраховані дані
-                Due = fsrsCard.Due,
-                Status = (CardProgressStatusType)fsrsCard.State,
-                Stability = fsrsCard.Stability ?? 0,
-                Difficulty = fsrsCard.Difficulty ?? 0,
-                Step = fsrsCard.Step ?? 0,
-                LastReview = DateTime.UtcNow,
-
-                // 3. Сервіс оновляє самостійно
-                CorrectAnswer = stats.CorrectAnswer,
-                IncorrectAnswer = stats.IncorrectAnswer
+                FSRS.Core.Enums.State.Learning => CardProgressStatusType.Learning,
+                FSRS.Core.Enums.State.Review => CardProgressStatusType.Review,
+                FSRS.Core.Enums.State.Relearning => CardProgressStatusType.Relearning,
+                _ => CardProgressStatusType.Learning
             };
         }
     }

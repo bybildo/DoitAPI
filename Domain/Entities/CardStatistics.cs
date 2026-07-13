@@ -5,21 +5,21 @@ namespace Domain.Entities
 {
     public class CardStatistics
     {
-        public long Id { get; init; }
-        public Guid UserId { get; init; }
-        public User User { get; init; }
-        public long CardId { get; init; }
-        public Card Card { get; init; }
+        public long Id { get; set; }
+        public Guid UserId { get; set; }
+        public User User { get; set; }
+        public long CardId { get; set; }
+        public Card Card { get; set; }
 
-        public DateTime FirstReview { get; init; }
-        public DateTime LastReview { get; init; }
-        public DateTime Due { get; init; }
-        public CardProgressStatusType Status { get; init; }
-        public double Stability { get; init; }
-        public double Difficulty { get; init; }
+        public DateTime FirstReview { get; set; }
+        public DateTime LastReview { get; set; }
+        public DateTime Due { get; set; }
+        public CardProgressStatusType Status { get; set; }
+        public double Stability { get; set; }
+        public double Difficulty { get; set; }
         public int CorrectAnswer { get; set; }
         public int IncorrectAnswer { get; set; }
-        public int Step { get; init; }
+        public int Step { get; set; }
 
         public CardStatistics() { }
 
@@ -30,7 +30,7 @@ namespace Domain.Entities
             FirstReview = DateTime.UtcNow;
             LastReview = DateTime.UtcNow;
             Due = DateTime.UtcNow;
-            Status = CardProgressStatusType.New;
+            Status = CardProgressStatusType.Learning;
             Stability = 0;
             Difficulty = 0;
             CorrectAnswer = 0;

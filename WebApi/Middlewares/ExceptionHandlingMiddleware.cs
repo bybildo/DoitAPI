@@ -15,15 +15,16 @@ namespace WebApi.Middlewares
 
         public async Task InvokeAsync(HttpContext context)
         {
-            try
-            {
-                await _next(context);
-            }
-            catch (Exception ex)
-            {
-                await HandleExceptionAsync(context, ex);
-                throw ex;
-            }
+            await _next(context);
+            //try
+            //{
+            //    await _next(context);
+            //}
+            //catch (Exception ex)
+            //{
+            //    await HandleExceptionAsync(context, ex);
+            //    throw ex;
+            //}
         }
 
         private static async Task HandleExceptionAsync(HttpContext context, Exception exception)

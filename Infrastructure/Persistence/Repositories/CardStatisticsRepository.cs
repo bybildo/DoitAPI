@@ -18,9 +18,12 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext.Add(cardStatistics);
         }
 
-        public async Task<CardStatistics> GetByCardIdAsync(Guid userId, long cardId, CancellationToken ct)
+        public async Task<CardStatistics?> GetByCardIdAsync(Guid userId, long cardId, CancellationToken ct)
         {
-            return await _dbContext.CardStatistics.FirstOrDefaultAsync(x => x.UserId == userId && x.CardId == cardId, ct);
+            return await _dbContext.CardStatistics
+                .Include(x => x.Card).ThenInclude(x => x.Term)
+                .Include(x => x.Card).ThenInclude(x => x.Definition)
+                .FirstOrDefaultAsync(x => x.UserId == userId && x.CardId == cardId, ct);
         }
 
         public async Task UpdateAsync(CardStatistics cardStatistics, CancellationToken ct)

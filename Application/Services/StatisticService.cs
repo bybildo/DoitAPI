@@ -3,8 +3,10 @@ using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
+using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Exceptions;
 
 namespace Application.Services
 {
@@ -15,28 +17,39 @@ namespace Application.Services
         private IReviewLogRepository _reviewLogRepository;
         private ICardStatisticsRepository _cardStatisticsRepository;
         private IUnitOfWork _unitOfWork;
+        private ICardRepository _cardRepository;
         private IFsrsService _fsrsService;
 
         public StatisticService(ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,
-            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService)
+            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository)
         {
             _topicRepository = topicRepository;
             _topicFsrsWeightsRepository = topicFsrsWeightsRepository;
             _reviewLogRepository = reviewLogRepository;
             _cardStatisticsRepository = cardStatisticsRepository;
             _unitOfWork = unitOfWork;
+            _cardRepository = cardRepository;
             _fsrsService = fsrsService;
         }
 
         public async Task UpdateStatisticsAsync(Guid userId, UpdateCardStatisticRequest request, CancellationToken ct)
         {
-            var parametersTask = _topicFsrsWeightsRepository.GetByCardIdAsync(userId, request.CardId, ct);
-            var cardStatisticTask = _cardStatisticsRepository.GetByCardIdAsync(userId, request.CardId, ct);
+            var parameters = await _topicFsrsWeightsRepository.GetByCardIdAsync(userId, request.CardId, ct);
+            var cardStatistic = await _cardStatisticsRepository.GetByCardIdAsync(userId, request.CardId, ct);
 
-            await Task.WhenAll(parametersTask, cardStatisticTask);
+            bool isNewCard = cardStatistic == null;
+            Card? card = null;
 
-            var parameters = parametersTask.Result;
-            var cardStatistic = cardStatisticTask.Result;
+            if (!isNewCard)
+                card = cardStatistic?.Card;
+            else
+                card = await _cardRepository.GetByIdAsync(request.CardId, ct);
+
+            if (card == null)
+                throw new EntityNotFoundException(DomainErrors.CardDoesNotExist);
+
+            var rating = CalculateRating(request.TeachingMethod, request.IsCorrect, request.DurationMs, request.MistakesCount, card, request.UserAnswer);
+            if (rating == null) return;
 
             if (parameters == null)
             {
@@ -45,12 +58,9 @@ namespace Application.Services
                 await _topicFsrsWeightsRepository.AddAsync(parameters, ct);
             }
 
-            bool isNewCard = cardStatistic == null;
-
             if (isNewCard)
                 cardStatistic = new CardStatistics(userId, request.CardId);
 
-            Rating rating = CalculateRating(request.TeachingMethod, request.IsCorrect, request.DurationMs, request.MistakesCount);
             cardStatistic.AddAnswer(rating != Rating.Again);
 
             var updatedCard = _fsrsService.Review(
@@ -63,7 +73,7 @@ namespace Application.Services
 
             var reviewLog = new ReviewLog(
                 cardStatistic,
-                rating,
+                rating.Value,
                 request.DurationMs,
                 scheduledDays
             );
@@ -80,11 +90,63 @@ namespace Application.Services
             await _unitOfWork.SaveChangesAsync(ct);
         }
 
-        public Rating CalculateRating(TeachingMethodsType teachingMethod, bool isCorrect, double durationMs, int? mistakesCount)
+        private Rating? CalculateRating(TeachingMethodsType teachingMethod, bool isCorrect, double durationMs, int? mistakesCount, Card expectedCard, string? userAnswer)
         {
-            if (!isCorrect) return Rating.Again;
+            switch (teachingMethod)
+            {
+                case TeachingMethodsType.FlashCards:
+                    return null;
+                case TeachingMethodsType.Choosing:
+                    {
+                        if (!isCorrect) return Rating.Again;
 
-            return Rating.Again;
+                        if (mistakesCount is > 0)
+                        {
+                            return mistakesCount > 1 ? Rating.Again : Rating.Hard;
+                        }
+
+                        if (durationMs < 1500) return Rating.Easy;
+                        if (durationMs < 3500) return Rating.Good;
+                        return Rating.Hard;
+                    }
+                case TeachingMethodsType.Writing:
+                    {
+                        if (userAnswer == null) return null;
+                        (isCorrect, bool isTypo) = isTypingPermissible(expectedCard.Definition.Text, userAnswer);
+
+                        if (!isCorrect) return Rating.Again;
+
+                        double baseReactionTimeMs = 2000;
+                        double timePerCharacterMs = 500;
+
+                        double easyThresholdMs = baseReactionTimeMs + (expectedCard.Definition.Text.Length * timePerCharacterMs);
+                        double goodThresholdMs = easyThresholdMs * 1.5;
+
+                        if (durationMs < easyThresholdMs)
+                            return isTypo ? Rating.Good : Rating.Easy;
+                        if (durationMs < goodThresholdMs)
+                            return isTypo ? Rating.Hard : Rating.Good;
+
+                        return Rating.Hard;
+                    }
+                default:
+                    return null;
+            }
+        }
+
+        private (bool isCorrect, bool isTypo) isTypingPermissible(string expectedAnswer, string userAnswer)
+        {
+            int typoDistance = StringMetrics.GetLevenshteinDistance(expectedAnswer.ToLower(), userAnswer.ToLower());
+
+            int allowedTypos = expectedAnswer.Length > 6 ? 2 : 1;
+
+            if (typoDistance == 0)
+                return (isCorrect: true, isTypo: false);
+
+            if (typoDistance <= allowedTypos)
+                return (isCorrect: true, isTypo: true);
+
+            return (isCorrect: false, isTypo: false);
         }
     }
 }
