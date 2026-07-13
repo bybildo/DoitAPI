@@ -36,6 +36,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(r => r.Stability).IsRequired();
             builder.Property(r => r.Difficulty).IsRequired();
             builder.Property(r => r.ScheduledDays).IsRequired();
+            builder.Property(r => r.Progress).IsRequired();
 
             builder.HasIndex(r => new { r.CardStatisticsId, r.ReviewDate })
                    .HasDatabaseName("IX_ReviewLogs_CardStatisticsId_ReviewDate");
