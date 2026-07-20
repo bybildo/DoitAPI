@@ -20,7 +20,6 @@ namespace Domain.Entities
         public int CorrectAnswer { get; set; }
         public int IncorrectAnswer { get; set; }
         public int Step { get; set; }
-        public int Progress { get; set; }
 
         public CardStatistics() { }
 
@@ -37,7 +36,6 @@ namespace Domain.Entities
             CorrectAnswer = 0;
             IncorrectAnswer = 0;
             Step = 0;
-            Progress = 0;
         }
 
         public void AddAnswer(bool isCorrect)

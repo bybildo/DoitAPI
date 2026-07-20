@@ -17,7 +17,6 @@ namespace Domain.Entities
         public double Difficulty { get; private set; }
         public int ScheduledDays { get; private set; }
         public int Step { get; private set; }
-        public int Progress { get; private set; }
 
 
         private ReviewLog() { }
@@ -30,7 +29,6 @@ namespace Domain.Entities
             DurationMs = durationMs;
             Stability = cardStatistics.Stability;
             Difficulty = cardStatistics.Difficulty;
-            Progress = cardStatistics.Progress;
             ScheduledDays = scheduledDays;
             ReviewDate = DateTime.UtcNow;
             Step = cardStatistics.Step;

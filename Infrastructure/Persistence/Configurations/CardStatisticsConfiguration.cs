@@ -42,7 +42,6 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(c => c.Stability).IsRequired();
             builder.Property(c => c.Difficulty).IsRequired();
             builder.Property(c => c.CorrectAnswer).IsRequired();
-            builder.Property(c => c.Progress).IsRequired();
             builder.Property(c => c.IncorrectAnswer).IsRequired();
 
             builder.HasIndex(c => new { c.UserId, c.Due })

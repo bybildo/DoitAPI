@@ -29,7 +29,7 @@ namespace Application.Utils
             };
         }
 
-        public static void UpdateStatistics(this CardStatistics stats, FSRS.Core.Models.Card fsrsCard, LearningMemorizationType memorization = LearningMemorizationType.Standard)
+        public static void UpdateStatistics(this CardStatistics stats, FSRS.Core.Models.Card fsrsCard)
         {
             stats.Due = fsrsCard.Due;
             stats.Stability = fsrsCard.Stability ?? 0;
@@ -44,8 +44,6 @@ namespace Application.Utils
                 FSRS.Core.Enums.State.Relearning => CardProgressStatusType.Relearning,
                 _ => CardProgressStatusType.Learning
             };
-
-            stats.Progress = CalculateProgressValue(stats.Stability, stats.Status, memorization);
         }
 
         private static int CalculateProgressValue(double stability, CardProgressStatusType status, LearningMemorizationType memorization)

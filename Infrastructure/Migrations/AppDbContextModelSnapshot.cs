@@ -79,9 +79,6 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime>("LastReview")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Progress")
-                        .HasColumnType("integer");
-
                     b.Property<double>("Stability")
                         .HasColumnType("double precision");
 
@@ -182,9 +179,6 @@ namespace Infrastructure.Migrations
 
                     b.Property<double>("DurationMs")
                         .HasColumnType("double precision");
-
-                    b.Property<int>("Progress")
-                        .HasColumnType("integer");
 
                     b.Property<int>("Rating")
                         .HasColumnType("integer");
