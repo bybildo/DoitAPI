@@ -18,6 +18,13 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext.Add(cardStatistics);
         }
 
+        public async Task<Dictionary<long, CardStatistics>> GetDictionaryByCardsIdsAsync(Guid userId, List<long> cardsIds, CancellationToken ct)
+        {
+            return await _dbContext.CardStatistics
+                .Where(x => x.UserId == userId && cardsIds.Contains(x.CardId))
+                .ToDictionaryAsync(x => x.CardId, ct);
+        }
+
         public async Task<CardStatistics?> GetByCardIdAsync(Guid userId, long cardId, CancellationToken ct)
         {
             return await _dbContext.CardStatistics

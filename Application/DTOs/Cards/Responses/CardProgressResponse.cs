@@ -8,14 +8,14 @@ namespace Application.DTOs.Cards.Responses
         [Required]
         public CardProgressStatusType Status { get; init; }
         [Required]
-        public int Percentage { get; init; }
+        public double Stability { get; init; }
         [Required]
         public DateTime? NextRepetitionAt { get; init; }
 
         public CardProgressResponse()
         {
             Status = CardProgressStatusType.New;
-            Percentage = 0;
+            Stability = 0;
             NextRepetitionAt = null;
         }
     }

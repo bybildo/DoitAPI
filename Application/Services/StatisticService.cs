@@ -105,8 +105,8 @@ namespace Application.Services
                             return mistakesCount > 1 ? Rating.Again : Rating.Hard;
                         }
 
-                        if (durationMs < 1500) return Rating.Easy;
-                        if (durationMs < 3500) return Rating.Good;
+                        if (durationMs < 4000) return Rating.Easy;
+                        if (durationMs < 10000) return Rating.Good;
                         return Rating.Hard;
                     }
                 case TeachingMethodsType.Writing:

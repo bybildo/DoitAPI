@@ -16,16 +16,18 @@ namespace Application.Services
         ILessonRepository _lessonRepository;
         ICollocationRepository _collocationRepository;
         ITopicService _topicService;
+        ICardStatisticsRepository _cardStatisticsRepository;
         IUserRepository _userRepository;
         IUnitOfWork _unitOfWork;
 
-        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository, IUnitOfWork unitOfWork)
+        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository, ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork)
         {
             _lessonRepository = lessonRepository;
             _collocationRepository = conceptRepository;
             _topicService = topicService;
             _userRepository = userRepository;
             _unitOfWork = unitOfWork;
+            _cardStatisticsRepository = cardStatisticsRepository;
         }
 
         public async Task<Guid> AddAsync(Guid userId, AddLessonRequest lessonRequest, CancellationToken ct)
@@ -66,7 +68,7 @@ namespace Application.Services
 
             await _lessonRepository.AddAsync(lesson, ct);
             await _unitOfWork.SaveChangesAsync(ct);
-            
+
             return lesson.Id;
         }
 
@@ -96,7 +98,10 @@ namespace Application.Services
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
-            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards };
+            var cardsIds = lesson.Cards.Select(x => x.Id).ToList();
+            var cardsStatisticsDict = await _cardStatisticsRepository.GetDictionaryByCardsIdsAsync(userId, cardsIds, ct);
+
+            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing };
 
             List<string> tags = new() { lesson.Topic.Name, };
 
@@ -123,7 +128,13 @@ namespace Application.Services
                         Id = c.Id,
                         Term = c.Term.Text,
                         Definition = c.Definition.Text
-                    }
+                    },
+                    Progress = cardsStatisticsDict.ContainsKey(c.Id) ? new()
+                    {
+                        Status = cardsStatisticsDict[c.Id].Status,
+                        NextRepetitionAt = cardsStatisticsDict[c.Id].Due,
+                        Stability = cardsStatisticsDict[c.Id].Stability
+                    } : new()
                 }).ToArray(),
             };
 
