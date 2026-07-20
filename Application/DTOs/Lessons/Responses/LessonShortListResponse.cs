@@ -1,11 +1,13 @@
-﻿namespace Application.DTOs.Lessons.Responses
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Application.DTOs.Lessons.Responses
 {
     public record LessonsShortListResponse
     {
-        public Guid Id { get; init; }
-        public string Title { get; init; }
-        public string Description { get; init; }
-        public string Topic { get; init; }
-        public int CardsCount { get; init; }
+        [Required] public Guid Id { get; init; }
+        [Required] public string Title { get; init; }
+        [Required] public string Description { get; init; }
+        [Required] public string Topic { get; init; }
+        [Required] public int CardsCount { get; init; }
     }
 }

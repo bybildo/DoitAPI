@@ -17,7 +17,7 @@ namespace WebApi.Controllers
 
         [HttpPatch]
         [Authorize]
-        public async Task<IActionResult> UpdateCardStatistic([FromBody] UpdateCardStatisticRequest request, CancellationToken ct)
+        public async Task<IActionResult> UpdateCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct)
         {
             await _statisticService.UpdateStatisticsAsync(GetUserId(), request, ct);
             return Ok();

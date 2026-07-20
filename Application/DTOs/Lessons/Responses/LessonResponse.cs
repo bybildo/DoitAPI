@@ -1,22 +1,23 @@
 ﻿using Application.DTOs.Cards.Responses;
 using Domain.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Lessons.Responses
 {
     public record LessonResponse
     {
-        public required Guid Id { get; init; }
-        public required Guid AuthorId { get; init; }
-        public required string Title { get; init; }
-        public required string Description { get; init; }
-        public required string AuthorName { get; init; }
-        public required string AuthorAvatar { get; init; }
-        public required PrivacyType Privacy { get; init; }
-        public required List<TeachingMethodsType> TeachingMethods { get; init; }
-        public required DateTime CreatedAt { get; init; }
+        [Required] public required Guid Id { get; init; }
+        [Required] public required Guid AuthorId { get; init; }
+        [Required] public required string Title { get; init; }
+        [Required] public required string Description { get; init; }
+        [Required] public required string AuthorName { get; init; }
+        [Required] public required string AuthorAvatar { get; init; }
+        [Required] public required PrivacyType Privacy { get; init; }
+        [Required] public required List<TeachingMethodsType> TeachingMethods { get; init; }
+        [Required] public required DateTime CreatedAt { get; init; }
         public required DateTime? LastRepetitionAt { get; init; }
-        public required CardWithProgressResponse[] Cards { get; init; }
-        public required int Progress { get; init; }
-        public required List<string> Tags { get; init; }
+        [Required] public required CardWithProgressResponse[] Cards { get; init; }
+        [Required] public required int Progress { get; init; }
+        [Required] public required List<string> Tags { get; init; }
     }
 }

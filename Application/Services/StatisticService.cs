@@ -32,7 +32,7 @@ namespace Application.Services
             _fsrsService = fsrsService;
         }
 
-        public async Task UpdateStatisticsAsync(Guid userId, UpdateCardStatisticRequest request, CancellationToken ct)
+        public async Task UpdateStatisticsAsync(Guid userId, UpdateCardStatisticsRequest request, CancellationToken ct)
         {
             var parameters = await _topicFsrsWeightsRepository.GetByCardIdAsync(userId, request.CardId, ct);
             var cardStatistic = await _cardStatisticsRepository.GetByCardIdAsync(userId, request.CardId, ct);

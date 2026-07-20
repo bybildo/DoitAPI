@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Statistics.Requests
 {
-    public record UpdateCardStatisticRequest
+    public record UpdateCardStatisticsRequest
     {
         [Required]
         public long CardId { get; init; }
