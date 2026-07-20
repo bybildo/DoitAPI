@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers
 {
+    [Route("api/topics")]
     public class TopicController : BaseController
     {
         private readonly ITopicService _topicService;

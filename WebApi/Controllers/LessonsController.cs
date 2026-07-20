@@ -9,6 +9,8 @@ using System.Security.Claims;
 
 namespace WebApi.Controllers
 {
+
+    [Route("api/lessons")]
     public class LessonsController : BaseController
     {
         ILessonService _lessonService;

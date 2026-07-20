@@ -5,11 +5,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers
 {
-    public class StatisticController : BaseController
+    [Route("api/statistics")]
+    public class StatisticsController : BaseController
     {
         IStatisticService _statisticService;
 
-        public StatisticController(IStatisticService statisticService)
+        public StatisticsController(IStatisticService statisticService)
         {
             _statisticService = statisticService;
         }
