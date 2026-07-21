@@ -4,6 +4,7 @@ using Application.DTOs.Lessons.Responses;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
+using Application.Utils;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
@@ -100,8 +101,10 @@ namespace Application.Services
 
             var cardsIds = lesson.Cards.Select(x => x.Id).ToList();
             var cardsStatisticsDict = await _cardStatisticsRepository.GetDictionaryByCardsIdsAsync(userId, cardsIds, ct);
+            
+            var progress = LearningMemorizationTypeHelper.CalculateProgressValue(cardsStatisticsDict.Values.Select(x => x.Stability).ToList(), LearningMemorizationType.Quick);
 
-            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing };
+            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing };
 
             List<string> tags = new() { lesson.Topic.Name, };
 
@@ -116,9 +119,8 @@ namespace Application.Services
                 TeachingMethods = teachingMethods,
                 CreatedAt = lesson.CreatedAt,
                 LastRepetitionAt = null,
-
                 Privacy = PrivacyType.Public,
-                Progress = 0,
+                Progress = progress,
                 Tags = tags,
                 Cards = lesson.Cards.Select((c, index) => new CardWithProgressResponse()
                 {

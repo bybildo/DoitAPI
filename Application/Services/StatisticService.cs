@@ -32,7 +32,7 @@ namespace Application.Services
             _fsrsService = fsrsService;
         }
 
-        public async Task UpdateStatisticsAsync(Guid userId, UpdateCardStatisticsRequest request, CancellationToken ct)
+        public async Task<bool> UpdateStatisticsAsync(Guid userId, UpdateCardStatisticsRequest request, CancellationToken ct)
         {
             var parameters = await _topicFsrsWeightsRepository.GetByCardIdAsync(userId, request.CardId, ct);
             var cardStatistic = await _cardStatisticsRepository.GetByCardIdAsync(userId, request.CardId, ct);
@@ -49,7 +49,7 @@ namespace Application.Services
                 throw new EntityNotFoundException(DomainErrors.CardDoesNotExist);
 
             var rating = CalculateRating(request.TeachingMethod, request.IsCorrect, request.DurationMs, request.MistakesCount, card, request.UserAnswer);
-            if (rating == null) return;
+            if (rating == null) return false;
 
             if (parameters == null)
             {
@@ -88,6 +88,8 @@ namespace Application.Services
             await _reviewLogRepository.AddAsync(reviewLog, ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            return rating != Rating.Again;
         }
 
         private Rating? CalculateRating(TeachingMethodsType teachingMethod, bool isCorrect, double durationMs, int? mistakesCount, Card expectedCard, string? userAnswer)

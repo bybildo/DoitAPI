@@ -17,10 +17,10 @@ namespace WebApi.Controllers
 
         [HttpPatch]
         [Authorize]
-        public async Task<IActionResult> UpdateCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct)
+        public async Task<bool> UpdateCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct)
         {
-            await _statisticService.UpdateStatisticsAsync(GetUserId(), request, ct);
-            return Ok();
+            bool isCorrect = await _statisticService.UpdateStatisticsAsync(GetUserId(), request, ct);
+            return isCorrect;
         }
     }
 }

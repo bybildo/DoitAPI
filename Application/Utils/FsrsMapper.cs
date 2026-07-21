@@ -45,16 +45,5 @@ namespace Application.Utils
                 _ => CardProgressStatusType.Learning
             };
         }
-
-        private static int CalculateProgressValue(double stability, CardProgressStatusType status, LearningMemorizationType memorization)
-        {
-            if (status == CardProgressStatusType.New || stability == 0)
-                return 0;
-
-            double targetStabilityDays = LearningMemorizationTypeComparer.CompareStabilityDaysValue(memorization);
-            double progress = (stability / targetStabilityDays) * 100;
-
-            return Math.Clamp((int)progress, 0, 100);
-        }
     }
 }
