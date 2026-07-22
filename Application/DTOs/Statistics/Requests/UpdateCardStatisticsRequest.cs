@@ -15,5 +15,6 @@ namespace Application.DTOs.Statistics.Requests
         public TeachingMethodsType TeachingMethod { get; init; }
         public int? MistakesCount { get; init; } = 0;
         public string? UserAnswer { get; init; }
+        public CardSideType? CardSide { get; init; } = CardSideType.Term;
     }
 }

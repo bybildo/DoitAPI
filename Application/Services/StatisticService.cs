@@ -48,7 +48,7 @@ namespace Application.Services
             if (card == null)
                 throw new EntityNotFoundException(DomainErrors.CardDoesNotExist);
 
-            var rating = CalculateRating(request.TeachingMethod, request.IsCorrect, request.DurationMs, request.MistakesCount, card, request.UserAnswer);
+            var rating = CalculateRating(request.TeachingMethod, request.IsCorrect, request.DurationMs, request.MistakesCount, card, request.UserAnswer, request.CardSide.Value);
             if (rating == null) return false;
 
             if (parameters == null)
@@ -92,7 +92,7 @@ namespace Application.Services
             return rating != Rating.Again;
         }
 
-        private Rating? CalculateRating(TeachingMethodsType teachingMethod, bool isCorrect, double durationMs, int? mistakesCount, Card expectedCard, string? userAnswer)
+        private Rating? CalculateRating(TeachingMethodsType teachingMethod, bool isCorrect, double durationMs, int? mistakesCount, Card expectedCard, string? userAnswer, CardSideType cardSide)
         {
             switch (teachingMethod)
             {
@@ -114,7 +114,7 @@ namespace Application.Services
                 case TeachingMethodsType.Writing:
                     {
                         if (userAnswer == null) return null;
-                        (isCorrect, bool isTypo) = isTypingPermissible(expectedCard.Definition.Text, userAnswer);
+                        (isCorrect, bool isTypo) = isTypingPermissible(expectedCard, userAnswer, cardSide);
 
                         if (!isCorrect) return Rating.Again;
 
@@ -136,8 +136,15 @@ namespace Application.Services
             }
         }
 
-        private (bool isCorrect, bool isTypo) isTypingPermissible(string expectedAnswer, string userAnswer)
+        private (bool isCorrect, bool isTypo) isTypingPermissible(Card card, string userAnswer, CardSideType side)
         {
+            string expectedAnswer;
+
+            if (side == CardSideType.Term)
+                expectedAnswer = card.Definition.Text;
+            else
+                expectedAnswer = card.Term.Text;
+
             int typoDistance = StringMetrics.GetLevenshteinDistance(expectedAnswer.ToLower(), userAnswer.ToLower());
 
             int allowedTypos = expectedAnswer.Length > 6 ? 2 : 1;
