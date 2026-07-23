@@ -1,4 +1,5 @@
 ﻿using Domain.Constants;
+using Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Lessons.Requests
@@ -13,6 +14,8 @@ namespace Application.DTOs.Lessons.Requests
 
         [Required]
         public string Topic { get; init; }
+
+        public PrivacyType Privacy { get; init; } = PrivacyType.Private;
 
         public string? FromLanguage { get; init; }
         public string? ToLanguage { get; init; }

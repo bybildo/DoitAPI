@@ -1,4 +1,5 @@
 ﻿using Domain.Constants;
+using Domain.Enums;
 using Domain.Exceptions;
 using Domain.ValueObjects;
 
@@ -24,6 +25,8 @@ namespace Domain.Entities
 
         public DateTime CreatedAt { get; private set; }
         public DateTime UpdatedAt { get; private set; }
+
+        public PrivacyType Privacy { get; init; } = PrivacyType.Private;
 
         private Lesson() { }
 

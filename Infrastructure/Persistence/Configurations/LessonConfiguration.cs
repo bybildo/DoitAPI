@@ -1,5 +1,6 @@
 ﻿using Domain.Constants;
 using Domain.Entities;
+using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -49,6 +50,8 @@ namespace Infrastructure.Persistence.Configurations
 
             builder.Property(x => x.UpdatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            builder.Property(x => x.Privacy).HasConversion<byte>().IsRequired();
 
             builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
         }

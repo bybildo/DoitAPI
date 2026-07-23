@@ -65,7 +65,13 @@ namespace Application.Services
                 cards,
                 lessonRequest.FromLanguage,
                 lessonRequest.ToLanguage
-            );
+            )
+            { 
+                Privacy = lessonRequest.Privacy
+            };
+
+            Console.WriteLine(lessonRequest.Privacy);
+            Console.WriteLine(lesson.Privacy);
 
             await _lessonRepository.AddAsync(lesson, ct);
             await _unitOfWork.SaveChangesAsync(ct);
