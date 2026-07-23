@@ -27,10 +27,12 @@ namespace Domain.Entities
         public DateTime UpdatedAt { get; private set; }
 
         public PrivacyType Privacy { get; init; } = PrivacyType.Private;
+        public ICollection<LessonTag> LessonTags { get; init; } = [];
 
         private Lesson() { }
 
-        public Lesson(Guid lessonId, Guid userId, string title, string description, int topicId, List<Card> cards, string? fromLanguage = null, string? toLanguage = null)
+        public Lesson(Guid lessonId, Guid userId, string title, string description, int topicId, List<Card> cards,
+            string? fromLanguage = null, string? toLanguage = null, List<LessonTag> lessonTags = null)
         {
             if (lessonId == Guid.Empty)
                 throw new InternalServerException("Lesson ID is empty");
@@ -62,6 +64,9 @@ namespace Domain.Entities
             if (cards.Count > LessonConstants.MaxCardsLength)
                 throw new EntityCreationException(DomainErrors.MaxCardsCountExceeded, LessonConstants.MaxCardsLength);
 
+            if (lessonTags != null && lessonTags.Count > LessonConstants.MaxTagsLength)
+                throw new EntityCreationException(DomainErrors.MaxTagCount);
+
             if (topicId == SystemTopicIds.Language)
                 this.LanguageDirection = new LanguageDirection(fromLanguage, toLanguage);
             else
@@ -75,6 +80,7 @@ namespace Domain.Entities
             _cards.AddRange(cards);
             this.CreatedAt = DateTime.UtcNow;
             this.UpdatedAt = DateTime.UtcNow;
+            this.LessonTags = lessonTags;
         }
     }
 }

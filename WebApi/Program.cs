@@ -53,6 +53,7 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ICardStatisticsRepository, CardStatisticsRepository>();
 builder.Services.AddScoped<IReviewLogRepository, ReviewLogRepository>();
 builder.Services.AddScoped<ITopicFsrsWeightsRepository, TopicFsrsWeightsRepository>();
+builder.Services.AddScoped<ITagRepository, TagRepository>();
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();

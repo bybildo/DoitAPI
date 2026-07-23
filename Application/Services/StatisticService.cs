@@ -145,7 +145,7 @@ namespace Application.Services
             else
                 expectedAnswer = card.Term.Text;
 
-            int typoDistance = StringMetrics.GetLevenshteinDistance(expectedAnswer.ToLower(), userAnswer.ToLower());
+            int typoDistance = StringUtils.GetLevenshteinDistance(expectedAnswer.ToLower(), userAnswer.ToLower());
 
             int allowedTypos = expectedAnswer.Length > 6 ? 2 : 1;
 

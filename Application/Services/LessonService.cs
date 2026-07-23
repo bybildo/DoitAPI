@@ -9,6 +9,7 @@ using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
+using Infrastructure.Persistence.Repositories;
 
 namespace Application.Services
 {
@@ -20,8 +21,10 @@ namespace Application.Services
         ICardStatisticsRepository _cardStatisticsRepository;
         IUserRepository _userRepository;
         IUnitOfWork _unitOfWork;
+        ITagRepository _tagRepository;
 
-        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository, ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork)
+        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository,
+            ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository)
         {
             _lessonRepository = lessonRepository;
             _collocationRepository = conceptRepository;
@@ -29,6 +32,8 @@ namespace Application.Services
             _userRepository = userRepository;
             _unitOfWork = unitOfWork;
             _cardStatisticsRepository = cardStatisticsRepository;
+            _userRepository = userRepository;
+            _tagRepository = tagRepository;
         }
 
         public async Task<Guid> AddAsync(Guid userId, AddLessonRequest lessonRequest, CancellationToken ct)
@@ -52,9 +57,13 @@ namespace Application.Services
                 await _unitOfWork.SaveChangesAsync(ct);
             }
 
+            var normalizedTags = lessonRequest.Tags.Select(x => StringUtils.GetNormilizedTag(x)).Where(x => x.Length >= LessonConstants.MinTagTextLength).ToList();
+            var tags = await _tagRepository.GetOrCreateIdsAsync(normalizedTags, ct);
+
             Guid lessonId = Guid.NewGuid();
 
             var cards = lessonRequest.Cards.Select(c => new Card(lessonId, collocationMap[c.Term].Id, collocationMap[c.Definition].Id)).ToList();
+            var lessonTags = tags.Select(t => new LessonTag(lessonId, t)).ToList();
 
             var lesson = new Lesson(
                 lessonId,
@@ -64,10 +73,11 @@ namespace Application.Services
                 topicId.Value,
                 cards,
                 lessonRequest.FromLanguage,
-                lessonRequest.ToLanguage
+                lessonRequest.ToLanguage,
+                lessonTags
             )
-            { 
-                Privacy = lessonRequest.Privacy
+            {
+                Privacy = lessonRequest.Privacy,
             };
 
             Console.WriteLine(lessonRequest.Privacy);
@@ -107,12 +117,13 @@ namespace Application.Services
 
             var cardsIds = lesson.Cards.Select(x => x.Id).ToList();
             var cardsStatisticsDict = await _cardStatisticsRepository.GetDictionaryByCardsIdsAsync(userId, cardsIds, ct);
-            
+
             var progress = LearningMemorizationTypeHelper.CalculateProgressValue(cardsStatisticsDict.Values.Select(x => x.Stability).ToList(), LearningMemorizationType.Quick);
 
             List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing };
 
-            List<string> tags = new() { lesson.Topic.Name, };
+            List<string> tags = new() { lesson.Topic.Name };
+            tags.AddRange(lesson.LessonTags.Select(x => x.Tag.Text).ToList());
 
             var lessonResponse = new LessonResponse()
             {

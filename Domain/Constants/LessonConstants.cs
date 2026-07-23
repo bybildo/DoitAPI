@@ -6,6 +6,7 @@
         public const int MaxDescriptionLength = 500;
         public const int MaxLetterInCardLength = 300;
         public const int MaxCardsLength = 300;
-
+        public const int MaxTagsLength = 5;
+        public const int MinTagTextLength = 3;
     }
 }

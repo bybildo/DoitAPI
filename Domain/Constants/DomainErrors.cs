@@ -15,5 +15,6 @@
         public const string MaxCardsCountExceeded = "AddLesson.MaxCardsCountExceeded";
         public const string LessonDoesNotExist = "Lesson.LessonDoesNotExist";
         public const string CardDoesNotExist = "Card.CardDoesNotExist";
+        public const string MaxTagCount = "Card.MaxTagCount";
     }
 }

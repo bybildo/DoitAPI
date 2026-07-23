@@ -1,6 +1,9 @@
-﻿namespace Application.Utils
+﻿using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Application.Utils
 {
-    public static class StringMetrics
+    public static class StringUtils
     {
         public static int GetLevenshteinDistance(string source, string target)
         {
@@ -25,6 +28,42 @@
                 }
             }
             return d[n, m];
+        }
+
+        public static string GetNormilizedTag(string tag)
+        {
+            const string AllowedSymbols = "#+.,-_";
+
+            if (string.IsNullOrWhiteSpace(tag))
+                return string.Empty;
+
+            var sb = new StringBuilder();
+
+            foreach (var c in tag)
+            {
+                if (char.IsControl(c))
+                    continue;
+
+                if (char.IsLetterOrDigit(c) ||
+                    char.IsWhiteSpace(c) ||
+                    AllowedSymbols.Contains(c))
+                {
+                    sb.Append(c);
+                }
+            }
+
+            var result = Regex.Replace(sb.ToString(), @"\s+", " ").Trim();
+
+            if (string.IsNullOrEmpty(result))
+                return string.Empty;
+
+            if (!result.Any(char.IsLetter))
+                return string.Empty;
+
+            result = char.ToUpperInvariant(result[0]) +
+                     result[1..].ToLowerInvariant();
+
+            return result;
         }
     }
 }

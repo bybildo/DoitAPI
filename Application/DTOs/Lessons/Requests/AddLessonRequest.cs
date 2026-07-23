@@ -22,5 +22,8 @@ namespace Application.DTOs.Lessons.Requests
 
         [Required, MaxLength(LessonConstants.MaxCardsLength)]
         public List<CardRequest> Cards { get; init; } = new();
+
+        [MaxLength(LessonConstants.MaxTagsLength)] 
+        public List<string>? Tags { get; init; } = new();
     }
 }
