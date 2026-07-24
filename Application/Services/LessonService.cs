@@ -57,7 +57,7 @@ namespace Application.Services
                 await _unitOfWork.SaveChangesAsync(ct);
             }
 
-            var normalizedTags = lessonRequest.Tags.Select(x => StringUtils.GetNormilizedTag(x)).Where(x => x.Length >= LessonConstants.MinTagTextLength).ToList();
+            var normalizedTags = lessonRequest.Tags.Select(x => StringUtils.GetNormilizedTag(x)).Where(x => x.Length >= LessonConstants.MinTagTextLength && x.Length <= LessonConstants.MaxTagTextLength).ToList();
             var tags = await _tagRepository.GetOrCreateIdsAsync(normalizedTags, ct);
 
             Guid lessonId = Guid.NewGuid();

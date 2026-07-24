@@ -7,6 +7,7 @@
         public const int MaxLetterInCardLength = 300;
         public const int MaxCardsLength = 300;
         public const int MaxTagsLength = 5;
-        public const int MinTagTextLength = 3;
+        public const int MaxTagTextLength = 30;
+        public const int MinTagTextLength = 2;
     }
 }

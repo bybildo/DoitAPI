@@ -5,11 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace WebApi.Controllers
 {
     [Route("api/topics")]
-    public class TopicController : BaseController
+    public class TopicsController : BaseController
     {
         private readonly ITopicService _topicService;
 
-        public TopicController(ITopicService topicService)
+        public TopicsController(ITopicService topicService)
         {
             _topicService = topicService;
         }

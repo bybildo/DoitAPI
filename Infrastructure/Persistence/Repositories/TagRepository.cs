@@ -6,10 +6,22 @@ namespace Infrastructure.Persistence.Repositories
     public class TagRepository : ITagRepository
     {
         private readonly AppDbContext _dbContext;
-        
+
         public TagRepository(AppDbContext dbContext)
         {
             _dbContext = dbContext;
+        }
+
+        public async Task<List<Tag>?> GetListByTextAsync(string text, CancellationToken ct, int limit = 1)
+        {
+            if (limit < 1) return null;
+
+            return await _dbContext.Tags
+                .Where(x => EF.Functions.ILike(x.Text, $"%{text}%"))
+                .OrderByDescending(x => EF.Functions.ILike(x.Text, text))
+                .ThenBy(x => x.Text)
+                .Take(limit)
+                .ToListAsync(ct);
         }
 
         public async Task<Tag> GetOrCreateIdAsync(string text, CancellationToken ct)
@@ -18,7 +30,7 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.Text == text);
 
             if (existingTag != null)
-                return existingTag;            
+                return existingTag;
 
             Tag tag = new Tag(text);
             _dbContext.Tags.Add(tag);

@@ -9,11 +9,11 @@ using System.Security.Claims;
 namespace WebApi.Controllers
 {
     [Route("api/auth")]
-    public class UserAuthController : BaseController
+    public class UsersAuthController : BaseController
     {
         private readonly IUserAuthService _userService;
 
-        public UserAuthController(IUserAuthService userService)
+        public UsersAuthController(IUserAuthService userService)
         {
             _userService = userService;
         }
