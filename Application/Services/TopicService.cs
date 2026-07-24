@@ -1,4 +1,6 @@
 ﻿using Application.DTOs.Topics.Reqests;
+using Application.DTOs.Topics.Request;
+using Application.DTOs.Topics.Responses;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
@@ -33,6 +35,12 @@ namespace Application.Services
         public async Task<int?> GetTopicIdAsync(string name, CancellationToken ct)
         {
             return await _topicRepository.GetIdAsync(name, ct);
+        }
+
+        public async Task<List<TopicResponse>?> GetTopicListByStringAsync(SearchTopicRequest request, CancellationToken ct)
+        {
+            var searchTags = await _topicRepository.GetListByTextAsync(request.Text, ct, request.Limit);
+            return searchTags.Select(x => new TopicResponse() { Text = x.Name }).ToList();
         }
     }
 }

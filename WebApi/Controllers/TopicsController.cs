@@ -1,4 +1,6 @@
 ﻿using Application.DTOs.Topics.Reqests;
+using Application.DTOs.Topics.Request;
+using Application.DTOs.Topics.Responses;
 using Application.Interfaces.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,6 +21,12 @@ namespace WebApi.Controllers
         {
             await _topicService.CreateTopicAsync(request, ct);
             return Ok();
+        }
+
+        [HttpGet("search")]
+        public async Task<List<TopicResponse>?> Search([FromQuery] SearchTopicRequest searchTopicsRequest, CancellationToken ct)
+        {
+            return await _topicService.GetTopicListByStringAsync(searchTopicsRequest, ct);
         }
     }
 }

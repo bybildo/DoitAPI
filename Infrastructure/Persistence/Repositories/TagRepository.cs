@@ -15,11 +15,20 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Tag>?> GetListByTextAsync(string text, CancellationToken ct, int limit = 1)
         {
             if (limit < 1) return null;
+            if (string.IsNullOrEmpty(text)) text = "";
 
-            return await _dbContext.Tags
+            var tags = await _dbContext.Tags
                 .Where(x => EF.Functions.ILike(x.Text, $"%{text}%"))
                 .OrderByDescending(x => EF.Functions.ILike(x.Text, text))
                 .ThenBy(x => x.Text)
+                .Take(limit)
+                .ToListAsync(ct);
+
+            if (tags.Count > 0 || text.Length > 0)
+                return tags;
+
+            return await _dbContext.Tags
+                .OrderBy(x => x.Id)
                 .Take(limit)
                 .ToListAsync(ct);
         }
