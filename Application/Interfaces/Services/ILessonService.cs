@@ -10,5 +10,6 @@ namespace Application.Interfaces.Services
         Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(Guid userId, int? limit, CancellationToken ct);
         Task<LessonResponse> GetLessonByIdAsync(Guid userId, Guid lessonId, CancellationToken ct);
         Task<List<CardResponse>> GetCardsByLessonIdAsync(Guid userId, Guid lessonId, CancellationToken ct);
+        Task AddLessonMemorizationAsync(Guid userId, UpdateLearningMemorizationRequest request, CancellationToken ct);
     }
 }

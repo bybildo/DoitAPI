@@ -9,5 +9,6 @@ namespace Application.Interfaces.Services
         Task<int?> GetTopicIdAsync(string name, CancellationToken ct);
         Task CreateTopicAsync(AddTopicRequest request, CancellationToken ct);
         Task<List<TopicResponse>?> GetTopicListByStringAsync(SearchTopicRequest request, CancellationToken ct);
+        Task<List<string>> GetSupportedLanguageListAsync(CancellationToken ct);
     }
 }

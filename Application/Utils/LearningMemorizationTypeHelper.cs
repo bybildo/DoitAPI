@@ -26,9 +26,9 @@ namespace Application.Utils
             };
         }
 
-        public static int CalculateProgressValue(double stability, CardProgressStatusType status, LearningMemorizationType memorization)
+        public static int CalculateProgressValue(double stability, LearningMemorizationType memorization)
         {
-            if (status == CardProgressStatusType.New || stability == 0)
+            if (stability == 0)
                 return 0;
 
             double targetStabilityDays = LearningMemorizationTypeHelper.GetTargetStabilityDays(memorization);

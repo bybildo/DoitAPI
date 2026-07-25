@@ -27,8 +27,9 @@ namespace Domain.Entities
         public DateTime UpdatedAt { get; private set; }
 
         public PrivacyType Privacy { get; init; } = PrivacyType.Private;
-        public ICollection<LessonTag> LessonTags { get; init; } = [];
 
+        public ICollection<LessonTag> LessonTags { get; init; } = [];
+        public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = [];
         private Lesson() { }
 
         public Lesson(Guid lessonId, Guid userId, string title, string description, int topicId, List<Card> cards,
@@ -48,9 +49,6 @@ namespace Domain.Entities
 
             if (!string.IsNullOrWhiteSpace(description) && description.Trim().Length > LessonConstants.MaxDescriptionLength)
                 throw new EntityCreationException(DomainErrors.DescriptionLengthOutOfRange, LessonConstants.MaxDescriptionLength);
-
-            if (topicId != SystemTopicIds.Language && (fromLanguage != null || toLanguage != null))
-                throw new EntityCreationException(DomainErrors.LanguagesNotAllowedForTopic);
 
             if (topicId == SystemTopicIds.Language && (fromLanguage == null || toLanguage == null))
                 throw new EntityCreationException(DomainErrors.LanguagesRequiredForLanguageTopic);

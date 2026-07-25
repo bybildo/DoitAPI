@@ -53,5 +53,14 @@ namespace WebApi.Controllers
             var userId = GetUserId(true);
             return await _lessonService.GetCardsByLessonIdAsync(userId, lessonId, ct);
         }
+
+        [HttpPost("settings/updateMemorization")]
+        [Authorize]
+        public async Task<IActionResult> AddMemorization([FromBody] UpdateLearningMemorizationRequest request, CancellationToken ct)
+        {
+            var userId = GetUserId();
+            await _lessonService.AddLessonMemorizationAsync(userId, request, ct);
+            return Ok();
+        }
     }
 }

@@ -2,6 +2,7 @@
 using Application.DTOs.Topics.Request;
 using Application.DTOs.Topics.Responses;
 using Application.Interfaces.Services;
+using Domain.Constants;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers
@@ -27,6 +28,12 @@ namespace WebApi.Controllers
         public async Task<List<TopicResponse>?> Search([FromQuery] SearchTopicRequest searchTopicsRequest, CancellationToken ct)
         {
             return await _topicService.GetTopicListByStringAsync(searchTopicsRequest, ct);
+        }
+
+        [HttpGet("languagesList")]
+        public async Task<List<string>> GetMyTopics(CancellationToken ct)
+        {
+            return await _topicService.GetSupportedLanguageListAsync(ct);
         }
     }
 }

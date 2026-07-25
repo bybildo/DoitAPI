@@ -96,13 +96,30 @@ namespace Application.Services
             if (lessons.Count == 0)
                 return new List<LessonsShortListResponse>();
 
-            List<LessonsShortListResponse> lessonsShortResponses = lessons.Select(x => new LessonsShortListResponse()
+            var allCardIds = lessons.SelectMany(l => l.Cards.Select(c => c.Id)).ToList();
+            var cardsStatisticsDict = await _cardStatisticsRepository.GetStabilityDictionaryByCardsIdsAsync(userId, allCardIds, ct);
+
+            List<LessonsShortListResponse> lessonsShortResponses = lessons.Select(x =>
             {
-                Id = x.Id,
-                Title = x.Title,
-                Description = x.Description,
-                Topic = x.Topic.Name,
-                CardsCount = x.Cards.Count
+                var memorizationType = x.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard;
+               
+                var lessonStabilities = new List<double>(x.Cards.Count);
+                foreach (var card in x.Cards)
+                    if (cardsStatisticsDict.TryGetValue(card.Id, out var stability))
+                        lessonStabilities.Add(stability);
+
+                var progress = LearningMemorizationTypeHelper.CalculateProgressValue(lessonStabilities, memorizationType);
+
+                return
+                new LessonsShortListResponse()
+                {
+                    Id = x.Id,
+                    Title = x.Title,
+                    Description = x.Description,
+                    Topic = x.Topic.Name,
+                    CardsCount = x.Cards.Count,
+                    Progress = progress
+                };
             }).ToList();
 
             return lessonsShortResponses;
@@ -110,15 +127,20 @@ namespace Application.Services
 
         public async Task<LessonResponse> GetLessonByIdAsync(Guid userId, Guid lessonId, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GetByIdAsync(lessonId, ct);
+            var lesson = await _lessonRepository.GetByIdAsync(userId, lessonId, ct);
 
             if (lesson == null)
-                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist); 
 
             var cardsIds = lesson.Cards.Select(x => x.Id).ToList();
             var cardsStatisticsDict = await _cardStatisticsRepository.GetDictionaryByCardsIdsAsync(userId, cardsIds, ct);
 
-            var progress = LearningMemorizationTypeHelper.CalculateProgressValue(cardsStatisticsDict.Values.Select(x => x.Stability).ToList(), LearningMemorizationType.Quick);
+            var memorizationType = lesson.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard;
+
+            var cardsProgressDict = new Dictionary<long, int>(lesson.Cards.Count);
+            foreach (var card in lesson.Cards)
+                if (cardsStatisticsDict.TryGetValue(card.Id, out var stats))
+                    cardsProgressDict.Add(card.Id, LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, memorizationType));
 
             List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing };
 
@@ -137,7 +159,7 @@ namespace Application.Services
                 CreatedAt = lesson.CreatedAt,
                 LastRepetitionAt = null,
                 Privacy = PrivacyType.Public,
-                Progress = progress,
+                Progress = (int)cardsProgressDict.Values.Average(),
                 Tags = tags,
                 Cards = lesson.Cards.Select((c, index) => new CardWithProgressResponse()
                 {
@@ -152,7 +174,8 @@ namespace Application.Services
                     {
                         Status = cardsStatisticsDict[c.Id].Status,
                         NextRepetitionAt = cardsStatisticsDict[c.Id].Due,
-                        Stability = cardsStatisticsDict[c.Id].Stability
+                        Stability = cardsStatisticsDict[c.Id].Stability,
+                        Percent = cardsProgressDict[c.Id]
                     } : new()
                 }).ToArray(),
             };
@@ -177,6 +200,18 @@ namespace Application.Services
                .ToList();
 
             return cards;
+        }
+
+        public async Task AddLessonMemorizationAsync(Guid userId, UpdateLearningMemorizationRequest request, CancellationToken ct)
+        { 
+            var userLessonSettings = new UserLessonSettings(userId, request.LessonId, request.MemorizationType);
+
+            if (request.MemorizationType != LearningMemorizationType.Standard)
+                await _lessonRepository.AddOrUpdateMemorizationAsync(userLessonSettings, ct);
+            else
+                await _lessonRepository.RemoveMemorizationAsync(userLessonSettings, ct);
+
+            await _unitOfWork.SaveChangesAsync(ct);
         }
     }
 }

@@ -4,6 +4,7 @@ using Application.DTOs.Topics.Responses;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
+using Domain.Constants;
 using Domain.Exceptions;
 
 namespace Application.Services
@@ -41,6 +42,11 @@ namespace Application.Services
         {
             var searchTags = await _topicRepository.GetListByTextAsync(request.Text, ct, request.Limit);
             return searchTags.Select(x => new TopicResponse() { Text = x.Name }).ToList();
+        }
+
+        public async Task<List<string>> GetSupportedLanguageListAsync(CancellationToken ct)
+        {
+            return SupportedLanguages.GetSupportedCodes();
         }
     }
 }
