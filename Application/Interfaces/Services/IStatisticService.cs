@@ -4,6 +4,6 @@ namespace Application.Interfaces.Services
 {
     public interface IStatisticService
     {
-        Task<bool> UpdateStatisticsAsync(Guid userId, UpdateCardStatisticsRequest request, CancellationToken ct);
+        Task<bool> UpdateStatisticsAsync(long userId, UpdateCardStatisticsRequest request, CancellationToken ct);
     }
 }

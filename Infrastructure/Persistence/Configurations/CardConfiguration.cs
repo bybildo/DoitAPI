@@ -23,6 +23,12 @@ namespace Infrastructure.Persistence.Configurations
                 .OnDelete(DeleteBehavior.Restrict)
                 .IsRequired();
 
+            builder.HasOne(x => x.Lesson)
+                .WithMany(l => l.Cards) 
+                .HasForeignKey(x => x.LessonId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .IsRequired();
+
             builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
         }
     }

@@ -7,9 +7,10 @@ namespace Domain.Entities
 {
     public class Lesson
     {
-        public Guid Id { get; private set; }
+        public long Id { get; private set; }
+        public Guid PublicId { get; private set; }
 
-        public Guid UserId { get; private set; }
+        public long UserId { get; private set; }
         public User User { get; private set; }
 
         public int TopicId { get; private set; }
@@ -32,13 +33,13 @@ namespace Domain.Entities
         public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = [];
         private Lesson() { }
 
-        public Lesson(Guid lessonId, Guid userId, string title, string description, int topicId, List<Card> cards,
+        public Lesson(Guid lessonId, long? userId, string title, string description, int topicId, List<Card> cards,
             string? fromLanguage = null, string? toLanguage = null, List<LessonTag> lessonTags = null)
         {
             if (lessonId == Guid.Empty)
                 throw new InternalServerException("Lesson ID is empty");
 
-            if (userId == Guid.Empty)
+            if (userId == null || userId < 0)
                 throw new EntityCreationException(DomainErrors.EmptyUserId);
 
             if (string.IsNullOrWhiteSpace(title))
@@ -70,8 +71,8 @@ namespace Domain.Entities
             else
                 this.LanguageDirection = null;
 
-            this.Id = lessonId;
-            this.UserId = userId;
+            this.PublicId = lessonId;
+            this.UserId = userId.Value;
             this.Title = title.Trim();
             this.Description = description.Trim();
             this.TopicId = topicId;

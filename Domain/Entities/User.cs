@@ -2,7 +2,8 @@
 {
     public class User
     {
-        public Guid Id { get; private set; }
+        public long Id { get; private set; }
+        public Guid PublicId { get; private set; }
         public string Email { get; private set; }
         public string? Name { get; private set; }
         public string? PictureUrl { get; private set; }
@@ -13,7 +14,7 @@
 
         public User(string email, string? name, string? pictureUrl)
         {
-            Id = Guid.NewGuid();
+            PublicId = Guid.NewGuid();
             Email = email;
             Name = name;
             PictureUrl = pictureUrl;

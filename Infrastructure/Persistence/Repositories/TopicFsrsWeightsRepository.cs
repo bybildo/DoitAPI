@@ -18,7 +18,7 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext.Add(topicFsrsWeights);
         }
 
-        public async Task<TopicFsrsWeights?> GetByCardIdAsync(Guid userId, long cardId, CancellationToken ct)
+        public async Task<TopicFsrsWeights?> GetByCardIdAsync(long userId, long cardId, CancellationToken ct)
         {
             return await _dbContext.TopicFsrsWeights
                 .FirstOrDefaultAsync(w => w.UserId == userId && w.TopicId == _dbContext.Lessons
@@ -27,7 +27,7 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefault(), ct);
         }
 
-        public async Task<TopicFsrsWeights?> GetByTopicIdAsync(Guid userId, int topicId, CancellationToken ct)
+        public async Task<TopicFsrsWeights?> GetByTopicIdAsync(long userId, int topicId, CancellationToken ct)
         {
            return await _dbContext.TopicFsrsWeights.FirstOrDefaultAsync(el => el.TopicId == topicId && el.UserId == userId);
         }

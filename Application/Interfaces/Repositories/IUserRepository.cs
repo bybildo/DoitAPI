@@ -11,6 +11,7 @@ namespace Application.Interfaces.Repositories
     {
         Task AddAsync(User user, CancellationToken ct);
         Task<User?> GetByEmailAsync(string email, CancellationToken ct);
-        Task<bool> IsExistByIdAsync(Guid userId, CancellationToken ct);
+        Task<bool> IsExistByIdAsync(long userId, CancellationToken ct);
+        Task<User?> GetByPublicIdAsync(Guid publicUserId, CancellationToken ct);
     }
 }

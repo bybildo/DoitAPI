@@ -2,23 +2,22 @@
 {
     public class LessonTag
     {
-        public Guid LessonId { get; private set; }
-        public Lesson Lesson { get;  private set; }
+        public long LessonId { get; private set; }
+        public Lesson Lesson { get; set; }
 
         public long TagId { get; private set; }
         public Tag Tag { get; private set; }
 
         private LessonTag() { }
 
-        public LessonTag(Guid lessonId, long tagId)
+        public LessonTag(long lessonId, long tagId)
         {
             LessonId = lessonId;
             TagId = tagId;
         }
 
-        public LessonTag(Guid lessonId, Tag tag)
+        public LessonTag(Tag tag)
         {
-            LessonId = lessonId;
             Tag = tag;
         }
     }

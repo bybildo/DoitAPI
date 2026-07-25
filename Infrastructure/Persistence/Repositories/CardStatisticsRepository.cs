@@ -18,14 +18,14 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext.Add(cardStatistics);
         }
 
-        public async Task<Dictionary<long, CardStatistics>> GetDictionaryByCardsIdsAsync(Guid userId, List<long> cardsIds, CancellationToken ct)
+        public async Task<Dictionary<long, CardStatistics>> GetDictionaryByCardsIdsAsync(long userId, List<long> cardsIds, CancellationToken ct)
         {
             return await _dbContext.CardStatistics
                 .Where(x => x.UserId == userId && cardsIds.Contains(x.CardId))
                 .ToDictionaryAsync(x => x.CardId, ct);
         }
 
-        public async Task<Dictionary<long, double>> GetStabilityDictionaryByCardsIdsAsync(Guid userId, List<long> cardIds, CancellationToken ct)
+        public async Task<Dictionary<long, double>> GetStabilityDictionaryByCardsIdsAsync(long userId, List<long> cardIds, CancellationToken ct)
         {
             return await _dbContext.CardStatistics
                 .Where(cs => cs.UserId == userId && cardIds.Contains(cs.CardId))
@@ -33,7 +33,7 @@ namespace Infrastructure.Persistence.Repositories
                 .ToDictionaryAsync(x => x.CardId, x => x.Stability, ct);
         }
 
-        public async Task<CardStatistics?> GetByCardIdAsync(Guid userId, long cardId, CancellationToken ct)
+        public async Task<CardStatistics?> GetByCardIdAsync(long userId, long cardId, CancellationToken ct)
         {
             return await _dbContext.CardStatistics
                 .Include(x => x.Card).ThenInclude(x => x.Term)

@@ -1,8 +1,6 @@
-﻿using Domain.Constants;
-using Domain.Entities;
+﻿using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System.Text.Json;
 
 namespace Infrastructure.Persistence.Configurations
 {
@@ -11,6 +9,7 @@ namespace Infrastructure.Persistence.Configurations
         public void Configure(EntityTypeBuilder<TopicFsrsWeights> builder)
         {
             builder.HasKey(t => t.Id);
+
             builder.Property(t => t.Id)
                    .ValueGeneratedOnAdd()
                    .IsRequired();
@@ -28,11 +27,7 @@ namespace Infrastructure.Persistence.Configurations
                    .IsRequired();
 
             builder.Property(t => t.FsrsWeight)
-                   .HasConversion(
-                       v => JsonSerializer.Serialize(v, (JsonSerializerOptions)null),
-                       v => JsonSerializer.Deserialize<double[]>(v, (JsonSerializerOptions)null)
-                   )
-                   .HasColumnType("jsonb")
+                   .HasColumnType("double precision[]")
                    .IsRequired();
 
             builder.HasIndex(t => new { t.UserId, t.TopicId })

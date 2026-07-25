@@ -19,7 +19,12 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext.Add(lesson);
         }
 
-        public async Task<List<Lesson>> GetListByUserIdAsync(Guid userId, int? limit, CancellationToken ct)
+        public async Task<Lesson?> GetByPublicIdAsync(Guid publicLessonId, CancellationToken ct)
+        {
+            return await _dbContext.Lessons.FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
+        }
+
+        public async Task<List<Lesson>> GetListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             IQueryable<Lesson> query = _dbContext.Lessons
                 .Include(x => x.Topic)
@@ -34,7 +39,7 @@ namespace Infrastructure.Persistence.Repositories
             return await query.ToListAsync(ct);
         }
 
-        public async Task<Lesson?> GetByIdAsync(Guid currentUserId, Guid lessonId, CancellationToken ct)
+        public async Task<Lesson?> GetByPublicIdAsyncWithDetails(long currentUserId, Guid publicLessonId, CancellationToken ct)
         {
             return await _dbContext.Lessons
                 .Include(x => x.User)
@@ -43,15 +48,15 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.Cards).ThenInclude(x => x.Definition)
                 .Include(x => x.LessonTags).ThenInclude(x => x.Tag)
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == currentUserId))
-                .FirstOrDefaultAsync(x => x.Id == lessonId, ct);
+                .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
-        public async Task<Lesson?> GetByIdAsyncWithCards(Guid lessonId, CancellationToken ct)
+        public async Task<Lesson?> GetByPublicIdAsyncWithCards(Guid publicLessonId, CancellationToken ct)
         {
             return await _dbContext.Lessons
                 .Include(x => x.Cards).ThenInclude(x => x.Term)
                 .Include(x => x.Cards).ThenInclude(x => x.Definition)
-                .FirstOrDefaultAsync(x => x.Id == lessonId, ct);
+                .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
         public async Task AddOrUpdateMemorizationAsync(UserLessonSettings userLessonSettings, CancellationToken ct)

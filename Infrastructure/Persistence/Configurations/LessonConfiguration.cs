@@ -11,6 +11,10 @@ namespace Infrastructure.Persistence.Configurations
         public void Configure(EntityTypeBuilder<Lesson> builder)
         {
             builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).ValueGeneratedOnAdd();
+
+            builder.HasIndex(x => x.PublicId).IsUnique();
+            builder.Property(x => x.PublicId).IsRequired();
 
             builder.HasOne(x => x.User)
                 .WithMany()
@@ -28,11 +32,6 @@ namespace Infrastructure.Persistence.Configurations
 
             builder.Property(x => x.Description)
                 .HasMaxLength(LessonConstants.MaxDescriptionLength);
-
-            builder.HasMany(x => x.Cards)
-              .WithOne()
-              .HasForeignKey(x => x.LessonId)
-              .OnDelete(DeleteBehavior.Cascade);
 
             builder.Navigation(x => x.Cards)
               .HasField("_cards")

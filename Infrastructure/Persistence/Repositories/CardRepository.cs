@@ -26,7 +26,7 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
-        public async Task<List<Card>> GetByLessonIdAsync(Guid lessonId, CancellationToken ct)
+        public async Task<List<Card>> GetByLessonIdAsync(long lessonId, CancellationToken ct)
         {
             return await _dbContext.Cards.Where(x => x.LessonId == lessonId).ToListAsync(ct);
         }

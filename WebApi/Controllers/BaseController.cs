@@ -1,6 +1,6 @@
-﻿using Domain.Exceptions;
+﻿using Application.Interfaces.Services;
+using Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
-using System.Diagnostics.Eventing.Reader;
 using System.Security.Claims;
 
 namespace WebApi.Controllers
@@ -9,22 +9,30 @@ namespace WebApi.Controllers
     [Route("api/[controller]")]
     public class BaseController : ControllerBase
     {
-        protected Guid GetUserId(bool allowAnonymous = false)
+        private IUserIdMapperService? _userIdMapperService;
+        protected IUserIdMapperService UserIdMapper =>
+            _userIdMapperService ??= HttpContext.RequestServices.GetRequiredService<IUserIdMapperService>();
+
+        protected async Task<long> GetUserId(bool allowAnonymous = false, CancellationToken ct = default)
         {
             var stringUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrEmpty(stringUserId))
             {
                 if (allowAnonymous) 
-                    return Guid.Empty;
+                    return -1;
                 else 
-                    throw new InternalServerException("JWT token error: The token does not contain a user ID");
+                    throw new UnauthorizedException("JWT token error: The token does not contain a user ID");
             }
 
             if (!Guid.TryParse(stringUserId, out Guid guidUserId))
-                throw new InternalServerException("JWT token error: The token does not contain a valid user ID");
+                throw new UnauthorizedException("JWT token error: The token does not contain a valid user ID");
 
-            return guidUserId;
+            var userId = await UserIdMapper.GetInternalUserIdAsync(guidUserId, ct);
+            if (userId == null)
+                throw new UnauthorizedException("JWT token error: The user ID does not exist");
+
+            return userId.Value;
         }
     }
 }

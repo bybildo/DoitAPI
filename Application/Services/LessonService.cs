@@ -36,7 +36,7 @@ namespace Application.Services
             _tagRepository = tagRepository;
         }
 
-        public async Task<Guid> AddAsync(Guid userId, AddLessonRequest lessonRequest, CancellationToken ct)
+        public async Task<Guid> AddAsync(long userId, AddLessonRequest lessonRequest, CancellationToken ct)
         {
             if (!await _userRepository.IsExistByIdAsync(userId, ct))
                 throw new EntityCreationException(DomainErrors.UserDoesNotExist);
@@ -62,8 +62,8 @@ namespace Application.Services
 
             Guid lessonId = Guid.NewGuid();
 
-            var cards = lessonRequest.Cards.Select(c => new Card(lessonId, collocationMap[c.Term].Id, collocationMap[c.Definition].Id)).ToList();
-            var lessonTags = tags.Select(t => new LessonTag(lessonId, t)).ToList();
+            var cards = lessonRequest.Cards.Select(c => new Card(collocationMap[c.Term].Id, collocationMap[c.Definition].Id)).ToList();
+            var lessonTags = tags.Select(t => new LessonTag(t)).ToList();
 
             var lesson = new Lesson(
                 lessonId,
@@ -80,16 +80,16 @@ namespace Application.Services
                 Privacy = lessonRequest.Privacy,
             };
 
-            Console.WriteLine(lessonRequest.Privacy);
-            Console.WriteLine(lesson.Privacy);
+            cards.ForEach(c => c.Lesson = lesson);
+            lessonTags.ForEach(t => t.Lesson = lesson);
 
             await _lessonRepository.AddAsync(lesson, ct);
             await _unitOfWork.SaveChangesAsync(ct);
 
-            return lesson.Id;
+            return lesson.PublicId;
         }
 
-        public async Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(Guid userId, int? limit, CancellationToken ct)
+        public async Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             var lessons = await _lessonRepository.GetListByUserIdAsync(userId, limit, ct);
 
@@ -113,7 +113,7 @@ namespace Application.Services
                 return
                 new LessonsShortListResponse()
                 {
-                    Id = x.Id,
+                    Id = x.PublicId,
                     Title = x.Title,
                     Description = x.Description,
                     Topic = x.Topic.Name,
@@ -125,9 +125,9 @@ namespace Application.Services
             return lessonsShortResponses;
         }
 
-        public async Task<LessonResponse> GetLessonByIdAsync(Guid userId, Guid lessonId, CancellationToken ct)
+        public async Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GetByIdAsync(userId, lessonId, ct);
+            var lesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, lessonId, ct);
 
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist); 
@@ -149,8 +149,8 @@ namespace Application.Services
 
             var lessonResponse = new LessonResponse()
             {
-                Id = lesson.Id,
-                AuthorId = lesson.UserId,
+                Id = lesson.PublicId,
+                AuthorId = lesson.User.PublicId,
                 Title = lesson.Title,
                 Description = lesson.Description,
                 AuthorName = lesson.User.Id == userId ? "You" : lesson.User.Name,
@@ -159,7 +159,7 @@ namespace Application.Services
                 CreatedAt = lesson.CreatedAt,
                 LastRepetitionAt = null,
                 Privacy = PrivacyType.Public,
-                Progress = (int)cardsProgressDict.Values.Average(),
+                Progress = lesson.Cards.Count > 0 ? cardsProgressDict.Values.Sum() / lesson.Cards.Count : 0,
                 Tags = tags,
                 Cards = lesson.Cards.Select((c, index) => new CardWithProgressResponse()
                 {
@@ -183,9 +183,9 @@ namespace Application.Services
             return lessonResponse;
         }
 
-        public async Task<List<CardResponse>> GetCardsByLessonIdAsync(Guid userId, Guid lessonId, CancellationToken ct)
+        public async Task<List<CardResponse>> GetCardsByLessonIdAsync(long userId, Guid lessonId, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GetByIdAsyncWithCards(lessonId, ct);
+            var lesson = await _lessonRepository.GetByPublicIdAsyncWithCards(lessonId, ct);
 
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
@@ -202,9 +202,14 @@ namespace Application.Services
             return cards;
         }
 
-        public async Task AddLessonMemorizationAsync(Guid userId, UpdateLearningMemorizationRequest request, CancellationToken ct)
+        public async Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct)
         { 
-            var userLessonSettings = new UserLessonSettings(userId, request.LessonId, request.MemorizationType);
+            var lesson = await _lessonRepository.GetByPublicIdAsync(request.LessonId, ct);
+
+            if (lesson == null)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var userLessonSettings = new UserLessonSettings(userId, lesson.Id, request.MemorizationType);
 
             if (request.MemorizationType != LearningMemorizationType.Standard)
                 await _lessonRepository.AddOrUpdateMemorizationAsync(userLessonSettings, ct);

@@ -29,14 +29,14 @@ namespace Application.Services
 
             if (userExists != null)
             {
-                return _jwtService.GenerateToken(new JwtUserClaimsDto(userExists.Id, userExists.Name, userExists.PictureUrl));
+                return _jwtService.GenerateToken(new JwtUserClaimsDto(userExists.PublicId, userExists.Name, userExists.PictureUrl));
             }
 
             var user = new User(googleUser.Email, googleUser.Name, googleUser.PictureUrl);
             await _userRepository.AddAsync(user, ct);
             await _unitOfWork.SaveChangesAsync(ct);
 
-            var token = _jwtService.GenerateToken(new JwtUserClaimsDto(user.Id, user.Name, user.PictureUrl));
+            var token = _jwtService.GenerateToken(new JwtUserClaimsDto(user.PublicId, user.Name, user.PictureUrl));
             return token;
         }
     }

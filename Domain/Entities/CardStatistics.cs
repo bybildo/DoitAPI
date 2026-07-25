@@ -6,7 +6,7 @@ namespace Domain.Entities
     public class CardStatistics
     {
         public long Id { get; set; }
-        public Guid UserId { get; set; }
+        public long UserId { get; set; }
         public User User { get; set; }
         public long CardId { get; set; }
         public Card Card { get; set; }
@@ -23,7 +23,7 @@ namespace Domain.Entities
 
         public CardStatistics() { }
 
-        public CardStatistics(Guid userId, long cardId)
+        public CardStatistics(long userId, long cardId)
         {
             UserId = userId;
             CardId = cardId;

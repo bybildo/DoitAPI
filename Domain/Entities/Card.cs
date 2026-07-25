@@ -3,7 +3,8 @@
     public class Card
     {
         public long Id { get; private set; }
-        public Guid LessonId { get; private set; }
+        public long LessonId { get; private set; }
+        public Lesson Lesson { get; set; }
 
         public long TermId { get; private set; }
         public Collocation Term { get; private set; }
@@ -13,9 +14,8 @@
 
         private Card() { }
 
-        public Card(Guid lessonId, long termId, long definitionId)
+        public Card(long termId, long definitionId)
         {
-            LessonId = lessonId;
             TermId = termId;
             DefinitionId = definitionId;
         }

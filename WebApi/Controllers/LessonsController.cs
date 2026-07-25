@@ -23,7 +23,7 @@ namespace WebApi.Controllers
         [Authorize]
         public async Task<IActionResult> Add([FromBody]AddLessonRequest lesson, CancellationToken ct)
         {
-            var userId = GetUserId();
+            var userId = await GetUserId();
 
             Guid lessonId = await _lessonService.AddAsync(userId, lesson, ct);
             return Ok(lessonId);
@@ -33,7 +33,7 @@ namespace WebApi.Controllers
         [Authorize]
         public async Task<List<LessonsShortListResponse>> GetShortList([FromQuery] int? limit, CancellationToken ct)
         {
-            var userId = GetUserId();
+            var userId = await GetUserId();
             return await _lessonService.GetLessonsShortListByUserIdAsync(userId, limit, ct);
         }
 
@@ -41,7 +41,7 @@ namespace WebApi.Controllers
         [AllowAnonymous]
         public async Task<LessonResponse> Get([FromRoute] Guid lessonId, CancellationToken ct)
         {
-            var userId = GetUserId(true);
+            var userId = await GetUserId(true);
             return await _lessonService.GetLessonByIdAsync(userId, lessonId, ct);
         }
 
@@ -50,7 +50,7 @@ namespace WebApi.Controllers
         [AllowAnonymous]
         public async Task<List<CardResponse>> GetCards([FromRoute] Guid lessonId, CancellationToken ct)
         {
-            var userId = GetUserId(true);
+            var userId = await GetUserId(true);
             return await _lessonService.GetCardsByLessonIdAsync(userId, lessonId, ct);
         }
 
@@ -58,7 +58,7 @@ namespace WebApi.Controllers
         [Authorize]
         public async Task<IActionResult> AddMemorization([FromBody] UpdateLearningMemorizationRequest request, CancellationToken ct)
         {
-            var userId = GetUserId();
+            var userId = await GetUserId();
             await _lessonService.AddLessonMemorizationAsync(userId, request, ct);
             return Ok();
         }

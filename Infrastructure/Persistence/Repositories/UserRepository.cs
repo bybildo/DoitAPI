@@ -23,9 +23,14 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Users.FirstOrDefaultAsync(x => x.Email == email, ct);
         }
 
-        public async Task<bool> IsExistByIdAsync(Guid userId, CancellationToken ct)
+        public async Task<bool> IsExistByIdAsync(long userId, CancellationToken ct)
         {
             return await _dbContext.Users.AnyAsync(x => x.Id == userId, ct);
+        }
+
+        public async Task<User?> GetByPublicIdAsync(Guid publicUserId, CancellationToken ct)
+        {
+            return await _dbContext.Users.Where(x => x.PublicId == publicUserId).FirstOrDefaultAsync(ct);
         }
     }
 }

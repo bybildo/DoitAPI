@@ -33,8 +33,8 @@ namespace Infrastructure.Migrations
                     b.Property<long>("DefinitionId")
                         .HasColumnType("bigint");
 
-                    b.Property<Guid>("LessonId")
-                        .HasColumnType("uuid");
+                    b.Property<long>("LessonId")
+                        .HasColumnType("bigint");
 
                     b.Property<long>("TermId")
                         .HasColumnType("bigint");
@@ -88,8 +88,8 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Step")
                         .HasColumnType("integer");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
@@ -124,9 +124,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Lesson", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -141,6 +143,9 @@ namespace Infrastructure.Migrations
                     b.Property<byte>("Privacy")
                         .HasColumnType("smallint");
 
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -154,10 +159,13 @@ namespace Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique();
 
                     b.HasIndex("TopicId");
 
@@ -168,8 +176,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.LessonTag", b =>
                 {
-                    b.Property<Guid>("LessonId")
-                        .HasColumnType("uuid");
+                    b.Property<long>("LessonId")
+                        .HasColumnType("bigint");
 
                     b.Property<long>("TagId")
                         .HasColumnType("bigint");
@@ -273,15 +281,15 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
-                    b.Property<string>("FsrsWeight")
+                    b.Property<double[]>("FsrsWeight")
                         .IsRequired()
-                        .HasColumnType("jsonb");
+                        .HasColumnType("double precision[]");
 
                     b.Property<int>("TopicId")
                         .HasColumnType("integer");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
@@ -296,9 +304,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -310,18 +320,27 @@ namespace Infrastructure.Migrations
                     b.Property<string>("PictureUrl")
                         .HasColumnType("text");
 
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("PublicId")
+                        .IsUnique();
 
                     b.ToTable("Users");
                 });
 
             modelBuilder.Entity("Domain.Entities.UserLessonSettings", b =>
                 {
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
 
-                    b.Property<Guid>("LessonId")
-                        .HasColumnType("uuid");
+                    b.Property<long>("LessonId")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("MemorizationType")
                         .HasColumnType("integer");
@@ -341,7 +360,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Lesson", null)
+                    b.HasOne("Domain.Entities.Lesson", "Lesson")
                         .WithMany("Cards")
                         .HasForeignKey("LessonId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -354,6 +373,8 @@ namespace Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Definition");
+
+                    b.Navigation("Lesson");
 
                     b.Navigation("Term");
                 });
@@ -393,8 +414,8 @@ namespace Infrastructure.Migrations
 
                     b.OwnsOne("Domain.ValueObjects.LanguageDirection", "LanguageDirection", b1 =>
                         {
-                            b1.Property<Guid>("LessonId")
-                                .HasColumnType("uuid");
+                            b1.Property<long>("LessonId")
+                                .HasColumnType("bigint");
 
                             b1.Property<string>("FromLanguage")
                                 .IsRequired()
