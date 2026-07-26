@@ -6,6 +6,7 @@ using DoitAPI.Infrastructure.External.Google;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
 using Infrastructure.Security;
+using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using WebApi.Extensions;
@@ -45,6 +46,7 @@ builder.Services.AddScoped<ITopicService, TopicService>();
 builder.Services.AddScoped<IStatisticService, StatisticService>();
 builder.Services.AddScoped<ITagService, TagService>();
 builder.Services.AddScoped<IUserIdMapperService, UserIdMapperService>();
+builder.Services.AddScoped<IQuizletService, QuizletService>();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();

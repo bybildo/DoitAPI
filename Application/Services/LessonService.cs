@@ -158,7 +158,7 @@ namespace Application.Services
                 TeachingMethods = teachingMethods,
                 CreatedAt = lesson.CreatedAt,
                 LastRepetitionAt = null,
-                Privacy = PrivacyType.Public,
+                Privacy = lesson.Privacy,
                 Progress = lesson.Cards.Count > 0 ? cardsProgressDict.Values.Sum() / lesson.Cards.Count : 0,
                 Tags = tags,
                 Cards = lesson.Cards.Select((c, index) => new CardWithProgressResponse()
