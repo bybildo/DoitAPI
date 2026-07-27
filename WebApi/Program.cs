@@ -35,6 +35,7 @@ builder.Services.AddCors(options =>
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddHttpClient();
 
 builder.Services.AddSingleton<IJwtService, JwtService>();
 builder.Services.AddSingleton<IFsrsService, FsrsService>();
@@ -47,6 +48,7 @@ builder.Services.AddScoped<IStatisticService, StatisticService>();
 builder.Services.AddScoped<ITagService, TagService>();
 builder.Services.AddScoped<IUserIdMapperService, UserIdMapperService>();
 builder.Services.AddScoped<IQuizletService, QuizletService>();
+builder.Services.AddScoped<IAiLessonGeneratorService, OllamaLessonGeneratorService>();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();

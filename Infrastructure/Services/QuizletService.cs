@@ -100,15 +100,16 @@ public class QuizletService : IQuizletService
 
         var cards = new List<CardResponse>();
 
-        foreach (var item in items)
+        for (int index = 0; index < items.Count; index++)
         {
-            var sides = item!["cardSides"]!.AsArray();
+            var sides = items[index]!["cardSides"]!.AsArray();
 
             var word = sides.First(x => x!["label"]!.GetValue<string>() == "word");
             var definition = sides.First(x => x!["label"]!.GetValue<string>() == "definition");
 
             cards.Add(new CardResponse
             {
+                Id = index,
                 Term = word["media"]![0]!["plainText"]!.GetValue<string>(),
                 Definition = definition["media"]![0]!["plainText"]!.GetValue<string>()
             });
