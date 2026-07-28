@@ -9,5 +9,6 @@
         public const int MaxTagsLength = 5;
         public const int MaxTagTextLength = 30;
         public const int MinTagTextLength = 2;
+        public const int MaxGenerateLessonsLength = 2000;
     }
 }

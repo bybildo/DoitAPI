@@ -2,6 +2,7 @@ using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Services;
+using Application.Services.DocumentTextExtractors;
 using DoitAPI.Infrastructure.External.Google;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
@@ -60,6 +61,14 @@ builder.Services.AddScoped<ICardStatisticsRepository, CardStatisticsRepository>(
 builder.Services.AddScoped<IReviewLogRepository, ReviewLogRepository>();
 builder.Services.AddScoped<ITopicFsrsWeightsRepository, TopicFsrsWeightsRepository>();
 builder.Services.AddScoped<ITagRepository, TagRepository>();
+builder.Services.AddScoped<IDocumentExtractorService, DocumentExtractorService>();
+
+builder.Services.AddScoped<IDocumentExtractorFactory, DocumentExtractorFactory>();
+builder.Services.AddScoped<IDocumentTextExtractor, WordTextExtractor>();
+builder.Services.AddScoped<IDocumentTextExtractor, ImageBase64Extractor>();
+builder.Services.AddScoped<IDocumentTextExtractor, PowerPointTextExtractor>();
+builder.Services.AddScoped<IDocumentTextExtractor, PdfTextExtractor>();
+builder.Services.AddScoped<IDocumentTextExtractor, PlainTextExtractor>();
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();

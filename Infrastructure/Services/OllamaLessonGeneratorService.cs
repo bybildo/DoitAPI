@@ -1,7 +1,6 @@
-﻿using Application.DTOs.Cards.Responses;
-using Application.DTOs.External;
+﻿using Application.DTOs.AI;
+using Application.DTOs.Cards.Responses;
 using Application.Interfaces.Services;
-using Microsoft.Playwright;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -47,6 +46,7 @@ namespace Infrastructure.Services
                 ";
 
             var userPrompt = $"Topic: {request.Topic}\nUser Input: {request.UserPrompt}\nTarget Count: {request.CardsCount}";
+            if (request.Topic == "Language") userPrompt += $"\nFrom Language: {request.FromLanguage}\nTo Language: {request.ToLanguage}";
 
             var requestBody = new
             {

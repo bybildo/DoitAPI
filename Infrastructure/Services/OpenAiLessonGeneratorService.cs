@@ -1,5 +1,5 @@
-﻿using Application.DTOs.Cards.Responses;
-using Application.DTOs.External;
+﻿using Application.DTOs.AI;
+using Application.DTOs.Cards.Responses;
 using Application.Interfaces.Services;
 using Microsoft.Extensions.Configuration;
 using OpenAI;
@@ -37,15 +37,41 @@ namespace Infrastructure.Services
               Rules:
               1. Adapt to input: create pairs, extract concepts from text, or expand on a broad topic.
               2. Strictly follow any specified languages for terms and definitions. Default to the input language.
-              3. Definitions must be accurate and never empty if the user does not want this.
+              3. BE DIRECT: For language learning or vocabulary, output ONLY the direct translation or counterpart.
+              4. Definitions must be accurate and never empty. Do not add explanatory text unless explicitly requested by the user.              
               ";
 
             var userPrompt = $"Topic: {request.Topic}\nUser Input: {request.UserPrompt}\nTarget Count: {cardsCount}";
+            if (request.Topic == "Language") userPrompt += $"\nFrom Language: {request.FromLanguage}\nTo Language: {request.ToLanguage}";
+
+            var userMessageParts = new List<ChatMessageContentPart>
+            {
+                ChatMessageContentPart.CreateTextPart(userPrompt)
+            };
+
+            if (!string.IsNullOrWhiteSpace(request.PictureUrl) && request.PictureUrl.StartsWith("data:image"))
+            {
+                var parts = request.PictureUrl.Split(',');
+
+                if (parts.Length == 2)
+                {
+                    var metaPart = parts[0];
+                    var base64Data = parts[1];
+
+                    var mimeType = metaPart.Replace("data:", "").Replace(";base64", "");
+                    byte[] imageBytes = Convert.FromBase64String(base64Data);
+
+                    userMessageParts.Add(ChatMessageContentPart.CreateImagePart(
+                        BinaryData.FromBytes(imageBytes),
+                        mimeType
+                    ));
+                }
+            }
 
             var messages = new List<ChatMessage>
             {
                 new SystemChatMessage(systemPrompt),
-                new UserChatMessage(userPrompt)
+                new UserChatMessage(userMessageParts)
             };
 
             var chatOptions = new ChatCompletionOptions
@@ -76,9 +102,6 @@ namespace Infrastructure.Services
             {
                 return new List<CardResponse>();
             }
-
-            Console.OutputEncoding = System.Text.Encoding.UTF8;
-            Console.WriteLine($"Raw AI Response:\n{jsonContent}");
 
             try
             {

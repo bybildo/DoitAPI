@@ -1,5 +1,5 @@
-﻿using Application.DTOs.Cards.Responses;
-using Application.DTOs.External;
+﻿using Application.DTOs.AI;
+using Application.DTOs.Cards.Responses;
 
 namespace Application.Interfaces.Services
 {
