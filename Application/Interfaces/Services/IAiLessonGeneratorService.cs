@@ -1,9 +1,10 @@
 ﻿using Application.DTOs.Cards.Responses;
+using Application.DTOs.External;
 
 namespace Application.Interfaces.Services
 {
     public interface IAiLessonGeneratorService
     {
-        Task<List<CardResponse>> GenerateCardsAsync(string topic, string text, int cardsCount, CancellationToken cancellationToken = default);
+        Task<List<CardResponse>> GenerateCardsAsync(AiLessonGeneratorRequest request, CancellationToken cancellationToken = default);
     }
 }

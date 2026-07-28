@@ -48,7 +48,7 @@ builder.Services.AddScoped<IStatisticService, StatisticService>();
 builder.Services.AddScoped<ITagService, TagService>();
 builder.Services.AddScoped<IUserIdMapperService, UserIdMapperService>();
 builder.Services.AddScoped<IQuizletService, QuizletService>();
-builder.Services.AddScoped<IAiLessonGeneratorService, OllamaLessonGeneratorService>();
+builder.Services.AddScoped<IAiLessonGeneratorService, OpenAiLessonGeneratorService>();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();

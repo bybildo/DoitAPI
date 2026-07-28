@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Cards.Responses;
+using Application.DTOs.External;
 using Application.Interfaces.Services;
 using Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
@@ -15,10 +16,10 @@ namespace WebApi.Controllers
             this.aiLessonGeneratorService = aiLessonGeneratorService;
         }
 
-        [HttpGet]
-        public async Task<List<CardResponse>> Generate([FromQuery]string topic, string text, int count, CancellationToken ct)
+        [HttpPost]
+        public async Task<List<CardResponse>> Generate([FromBody] AiLessonGeneratorRequest request, CancellationToken ct)
         {
-            return await aiLessonGeneratorService.GenerateCardsAsync(topic, text, count, ct);
+            return await aiLessonGeneratorService.GenerateCardsAsync(request, ct);
         }
     }
 }
