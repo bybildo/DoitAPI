@@ -61,6 +61,6 @@ namespace WebApi.Controllers
             var userId = await GetUserId();
             await _lessonService.AddLessonMemorizationAsync(userId, request, ct);
             return Ok();
-        }
+        }   
     }
 }

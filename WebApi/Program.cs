@@ -69,6 +69,7 @@ builder.Services.AddScoped<IDocumentTextExtractor, ImageBase64Extractor>();
 builder.Services.AddScoped<IDocumentTextExtractor, PowerPointTextExtractor>();
 builder.Services.AddScoped<IDocumentTextExtractor, PdfTextExtractor>();
 builder.Services.AddScoped<IDocumentTextExtractor, PlainTextExtractor>();
+builder.Services.AddScoped<IDocumentTextExtractor, ExcelTextExtractor>();
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();

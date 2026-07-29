@@ -161,6 +161,7 @@ namespace Application.Services
                 Privacy = lesson.Privacy,
                 Progress = lesson.Cards.Count > 0 ? cardsProgressDict.Values.Sum() / lesson.Cards.Count : 0,
                 Tags = tags,
+                MemorizationType = memorizationType,
                 Cards = lesson.Cards.Select((c, index) => new CardWithProgressResponse()
                 {
                     Index = index,

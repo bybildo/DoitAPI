@@ -4,6 +4,7 @@ using Application.Interfaces.Services;
 using Domain.Constants;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
+using WebApi.DTOs;
 
 namespace WebApi.Controllers
 {
@@ -22,27 +23,16 @@ namespace WebApi.Controllers
         [HttpPost]
         public async Task<List<CardResponse>> Generate([FromBody] AiLessonGeneratorRequest request, CancellationToken ct)
         {
+            if (request.CardsCount < 1) return [];
             return await aiLessonGeneratorService.GenerateCardsAsync(request, ct);
         }
 
-        public record AiLessonGeneratorWithFileRequest
-        {
-            [MaxLength(100)]
-            public string Topic { get; init; } = "";
-            [MaxLength(LessonConstants.MaxGenerateLessonsLength)]
-            public string? UserPrompt { get; init; } = "";
-            public int CardsCount { get; init; } = 5;
-            [MaxLength(2)]
-            public string? FromLanguage { get; init; } = "en";
-            [MaxLength(2)]
-            public string? ToLanguage { get; init; } = "en";
-            [Required]
-            public IFormFile File { get; set; }
-        }
-
         [HttpPost("file")]
+        [Consumes("multipart/form-data")]
         public async Task<IActionResult> GenerateCardsFromFile([FromForm] AiLessonGeneratorWithFileRequest request, CancellationToken ct)
         {
+            if (request.CardsCount < 1) return BadRequest("The number of cards must be at least 1.");
+
             if (request.File == null || request.File.Length == 0)
                 return BadRequest("No file is selected or it is empty.");
 
@@ -94,6 +84,5 @@ namespace WebApi.Controllers
                 return StatusCode(500, "Internal server error while processing the document.");
             }
         }
-
     }
 }

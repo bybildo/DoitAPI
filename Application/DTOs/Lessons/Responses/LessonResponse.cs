@@ -19,5 +19,6 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public required CardWithProgressResponse[] Cards { get; init; }
         [Required] public required int Progress { get; init; }
         [Required] public required List<string> Tags { get; init; }
+        [Required] public required LearningMemorizationType MemorizationType { get; init; }
     }
 }
