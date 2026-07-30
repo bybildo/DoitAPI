@@ -41,8 +41,8 @@ namespace Application.Services
             if (!await _userRepository.IsExistByIdAsync(userId, ct))
                 throw new EntityCreationException(DomainErrors.UserDoesNotExist);
 
-            int? topicId = await _topicService.GetTopicIdAsync(lessonRequest.Topic, ct);
-            if (topicId == null)
+            var topic = await _topicService.GetTopicByNameAsync(lessonRequest.Topic, ct);
+            if (topic == null)
                 throw new EntityCreationException(DomainErrors.TopicDoesNotExist);
 
             var allUniqueTexts = lessonRequest.Cards
@@ -60,6 +60,10 @@ namespace Application.Services
             var normalizedTags = lessonRequest.Tags.Select(x => StringUtils.GetNormilizedTag(x)).Where(x => x.Length >= LessonConstants.MinTagTextLength && x.Length <= LessonConstants.MaxTagTextLength).ToList();
             var tags = await _tagRepository.GetOrCreateIdsAsync(normalizedTags, ct);
 
+            topic.AddUses();
+            collocationMap.Values.ToList().ForEach(x => x.AddUses());
+            tags.ToList().ForEach(x => x.AddUses());
+
             Guid lessonId = Guid.NewGuid();
 
             var cards = lessonRequest.Cards.Select(c => new Card(collocationMap[c.Term].Id, collocationMap[c.Definition].Id)).ToList();
@@ -70,7 +74,7 @@ namespace Application.Services
                 userId,
                 lessonRequest.Title,
                 lessonRequest.Description,
-                topicId.Value,
+                topic.Id,
                 cards,
                 lessonRequest.FromLanguage,
                 lessonRequest.ToLanguage,

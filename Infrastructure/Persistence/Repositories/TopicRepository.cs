@@ -13,9 +13,8 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext = dbContext;
         }
 
-        public async Task AddAsync(string text, CancellationToken ct)
+        public async Task AddAsync(Topic topic, CancellationToken ct)
         {
-            var topic = new Topic(text);
             _dbContext.Topics.Add(topic);
         }
 
@@ -27,10 +26,10 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(ct);
         }
 
-        public async Task<int?> GetIdAsync(string text, CancellationToken ct)
+        public async Task<Topic?> GetByNameAsync(string text, CancellationToken ct)
         {
             var topic = await _dbContext.Topics.FirstOrDefaultAsync(x => x.Name == text, ct);
-            return topic?.Id;
+            return topic;
         }
 
         public async Task<List<Topic>?> GetListByTextAsync(string text, CancellationToken ct, int limit = 1)

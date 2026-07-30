@@ -4,12 +4,20 @@
     {
         public int Id { get; private set; }
         public string Name { get; private set; }
+        public int UsesTotal { get; private set; }
+
 
         private Topic() { }
 
         public Topic(string name)
         {
             Name = name;
+            UsesTotal = 0;
+        }
+
+        public void AddUses()
+        {
+            UsesTotal++;
         }
     }
 }

@@ -65,5 +65,17 @@ namespace Application.Utils
 
             return result;
         }
+
+        public static string GetNormilizedTopic(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return string.Empty;
+
+            text = text.Trim();
+
+            text = Regex.Replace(text, @"\s+", " ");
+
+            return char.ToUpper(text[0]) + text.Substring(1).ToLower();
+        }
     }
 }

@@ -4,12 +4,19 @@
     {
         public long Id { get; private set; }
         public string Text { get; private set; }
+        public int UsesTotal { get; private set; }
 
         private Collocation() { }
 
         public Collocation(string text)
         {
             Text = text;
+            UsesTotal = 0;
+        }
+
+        public void AddUses()
+        {
+            UsesTotal++;
         }
     }
 }

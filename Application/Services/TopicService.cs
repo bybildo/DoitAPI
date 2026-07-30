@@ -4,7 +4,9 @@ using Application.DTOs.Topics.Responses;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
+using Application.Utils;
 using Domain.Constants;
+using Domain.Entities;
 using Domain.Exceptions;
 
 namespace Application.Services
@@ -22,9 +24,11 @@ namespace Application.Services
 
         public async Task CreateTopicAsync(AddTopicRequest request, CancellationToken ct)
         {
+            string topicName = StringUtils.GetNormilizedTopic(request.Name);
+
             try
             {
-                await _topicRepository.AddAsync(request.Name, ct);
+                await _topicRepository.AddAsync(new Topic(topicName), ct);
                 await _unitOfWork.SaveChangesAsync(ct);
             }
             catch (Exception)
@@ -33,9 +37,9 @@ namespace Application.Services
             }
         }
 
-        public async Task<int?> GetTopicIdAsync(string name, CancellationToken ct)
+        public async Task<Topic?> GetTopicByNameAsync(string name, CancellationToken ct)
         {
-            return await _topicRepository.GetIdAsync(name, ct);
+            return await _topicRepository.GetByNameAsync(name, ct);
         }
 
         public async Task<List<TopicResponse>?> GetTopicListByStringAsync(SearchTopicRequest request, CancellationToken ct)
