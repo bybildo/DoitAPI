@@ -63,6 +63,7 @@ builder.Services.AddScoped<ITopicFsrsWeightsRepository, TopicFsrsWeightsReposito
 builder.Services.AddScoped<ITagRepository, TagRepository>();
 builder.Services.AddScoped<IDocumentExtractorService, DocumentExtractorService>();
 builder.Services.AddScoped<ILessonDraftRepository, LessonDraftRepository>();
+builder.Services.AddScoped<IFileStorageService, CloudinaryStorageService>();
 
 builder.Services.AddScoped<IDocumentExtractorFactory, DocumentExtractorFactory>();
 builder.Services.AddScoped<IDocumentTextExtractor, WordTextExtractor>();

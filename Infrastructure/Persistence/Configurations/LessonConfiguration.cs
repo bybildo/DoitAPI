@@ -1,4 +1,5 @@
-﻿using Domain.Constants;
+﻿using DocumentFormat.OpenXml.Vml.Office;
+using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,7 @@ namespace Infrastructure.Persistence.Configurations
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
             builder.Property(x => x.Privacy).HasConversion<byte>().IsRequired();
+            builder.Property(x => x.ImageUrl).HasMaxLength(500);
 
             builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
         }

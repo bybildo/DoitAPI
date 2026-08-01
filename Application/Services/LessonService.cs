@@ -23,9 +23,11 @@ namespace Application.Services
         IUnitOfWork _unitOfWork;
         ITagRepository _tagRepository;
         ILessonDraftRepository _lessonDraftRepository;
+        IFileStorageService _fileStorageService;
 
         public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository,
-            ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository)
+            ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
+            IFileStorageService fileStorageService)
         {
             _lessonRepository = lessonRepository;
             _collocationRepository = conceptRepository;
@@ -36,12 +38,13 @@ namespace Application.Services
             _userRepository = userRepository;
             _tagRepository = tagRepository;
             _lessonDraftRepository = lessonDraftRepository;
+            _fileStorageService = fileStorageService;
         }
 
         public async Task<Guid> AddAsync(long userId, AddLessonRequest lessonRequest, CancellationToken ct)
         {
-            if (!await _userRepository.IsExistByIdAsync(userId, ct))
-                throw new EntityCreationException(DomainErrors.UserDoesNotExist);
+            if (lessonRequest.FromDraftId != null)
+                await DeleteDraftAsync(userId, lessonRequest.FromDraftId.Value, ct);
 
             var topic = await _topicService.GetTopicByNameAsync(lessonRequest.Topic, ct);
             if (topic == null)
@@ -84,6 +87,7 @@ namespace Application.Services
             )
             {
                 Privacy = lessonRequest.Privacy,
+                ImageUrl = lessonRequest.ImageUrl
             };
 
             cards.ForEach(c => c.Lesson = lesson);
@@ -161,6 +165,7 @@ namespace Application.Services
                 Description = lesson.Description,
                 AuthorName = lesson.User.Id == userId ? "You" : lesson.User.Name,
                 AuthorAvatar = lesson.User.PictureUrl,
+                LessonImage = lesson.ImageUrl,
                 TeachingMethods = teachingMethods,
                 CreatedAt = lesson.CreatedAt,
                 LastRepetitionAt = null,
@@ -288,6 +293,22 @@ namespace Application.Services
 
             await _lessonDraftRepository.DeleteAsync(draft, ct);
             await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task<string> UpdateLessonImageAsync(long userId, Guid lessonId, Stream image, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicIdAsync(lessonId, ct);
+
+            if (lesson == null || lesson.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var imageUrl = await _fileStorageService.UploadImageAsync(image, lessonId.ToString(), UploadImageType.Lesson, ct);
+
+            lesson.ImageUrl = imageUrl;
+            lesson.UpdatedAt = DateTime.UtcNow;
+
+            await _unitOfWork.SaveChangesAsync(ct);
+            return imageUrl;
         }
     }
 }

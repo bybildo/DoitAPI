@@ -20,11 +20,10 @@ namespace WebApi.Controllers
 
         [HttpPost]
         [Authorize]
-        public async Task<IActionResult> Add([FromBody]AddLessonRequest lesson, CancellationToken ct)
+        public async Task<IActionResult> Add([FromBody] AddLessonRequest request, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
-
-            Guid lessonId = await _lessonService.AddAsync(userId, lesson, ct);
+            Guid lessonId = await _lessonService.AddAsync(userId, request, ct);
             return Ok(lessonId);
         }
 
@@ -43,7 +42,6 @@ namespace WebApi.Controllers
             var userId = await GetUserIdAsync(true);
             return await _lessonService.GetLessonByIdAsync(userId, lessonId, ct);
         }
-
 
         [HttpGet("{lessonId:guid}/cards")]
         [AllowAnonymous]
@@ -87,5 +85,34 @@ namespace WebApi.Controllers
             await _lessonService.DeleteDraftAsync(userId, draftId, ct);
             return Ok();
         }
+
+        [HttpPost("imageUpdate")]
+        [Consumes("multipart/form-data")]
+        [Authorize]
+        public async Task<IActionResult> ImageUpdate([FromForm] UpdateLessonImageRequest request, CancellationToken ct)
+        {
+            var allowedContentTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/webp" };
+
+            if (request.ImageFile == null || request.ImageFile.Length == 0)
+            {
+                return BadRequest("The file was not transferred or is empty.");
+            }
+
+            if (!allowedContentTypes.Contains(request.ImageFile.ContentType))
+            {
+                return BadRequest("Invalid file format. Only JPG, PNG, and WebP are allowed.");
+            }
+
+            var userId = await GetUserIdAsync(true);
+
+            var newImageUrl = await _lessonService.UpdateLessonImageAsync(
+                userId,
+                request.LessonId,
+                request.ImageFile.OpenReadStream(),
+                ct);
+
+            return Ok(new { Url = newImageUrl });
+        }
+
     }
 }

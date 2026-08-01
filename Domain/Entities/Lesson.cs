@@ -25,12 +25,15 @@ namespace Domain.Entities
         public IReadOnlyCollection<Card> Cards => _cards.AsReadOnly();
 
         public DateTime CreatedAt { get; private set; }
-        public DateTime UpdatedAt { get; private set; }
+        public DateTime UpdatedAt { get; set; }
 
         public PrivacyType Privacy { get; init; } = PrivacyType.Private;
+        public string? ImageUrl { get; set; }
 
         public ICollection<LessonTag> LessonTags { get; init; } = [];
         public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = [];
+
+
         private Lesson() { }
 
         public Lesson(Guid lessonId, long? userId, string title, string description, int topicId, List<Card> cards,

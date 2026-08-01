@@ -26,5 +26,10 @@ namespace Application.DTOs.Lessons.Requests
 
         [MaxLength(LessonConstants.MaxTagsLength)] 
         public List<string>? Tags { get; init; } = new();
+
+        public Guid? FromDraftId { get; init; }
+        
+        [Url]
+        public string ImageUrl { get; init; }
     }
 }

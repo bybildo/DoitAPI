@@ -11,14 +11,15 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public required string Title { get; init; }
         [Required] public required string Description { get; init; }
         [Required] public required string AuthorName { get; init; }
-        [Required] public required string AuthorAvatar { get; init; }
+        [Required] public required string? AuthorAvatar { get; init; }
+        [Required] public required string? LessonImage { get; init; }
         [Required] public required PrivacyType Privacy { get; init; }
         [Required] public required List<TeachingMethodsType> TeachingMethods { get; init; }
         [Required] public required DateTime CreatedAt { get; init; }
         public required DateTime? LastRepetitionAt { get; init; }
-        [Required] public required CardWithProgressResponse[] Cards { get; init; }
         [Required] public required int Progress { get; init; }
         [Required] public required List<string> Tags { get; init; }
         [Required] public required LearningMemorizationType MemorizationType { get; init; }
+        [Required] public required CardWithProgressResponse[] Cards { get; init; }
     }
 }
