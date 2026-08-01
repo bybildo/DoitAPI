@@ -1,6 +1,7 @@
 ﻿using Application.DTOs.Cards.Responses;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
+using Domain.Entities;
 
 namespace Application.Interfaces.Services
 {
@@ -11,5 +12,8 @@ namespace Application.Interfaces.Services
         Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct);
         Task<List<CardResponse>> GetCardsByLessonIdAsync(long userId, Guid lessonId, CancellationToken ct);
         Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct);
+        Task AddOrUpdateDraftAsync(long userId, AddLessonDraftRequest request, CancellationToken ct);
+        Task<LessonDraftResponse?> GetDraftAsync(long userId, Guid draftId, CancellationToken ct);
+        Task DeleteDraftAsync(long userId, Guid draftId, CancellationToken ct);
     }
 }

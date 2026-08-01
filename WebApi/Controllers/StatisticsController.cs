@@ -19,7 +19,7 @@ namespace WebApi.Controllers
         [Authorize]
         public async Task<bool> UpdateCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct)
         {
-            var userId = await GetUserId();
+            var userId = await GetUserIdAsync();
             bool isCorrect = await _statisticService.UpdateStatisticsAsync(userId, request, ct);
             return isCorrect;
         }

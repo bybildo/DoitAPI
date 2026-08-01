@@ -1,4 +1,5 @@
-﻿using Domain.Constants;
+﻿using Application.DTOs.Cards.Request;
+using Domain.Constants;
 using Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 

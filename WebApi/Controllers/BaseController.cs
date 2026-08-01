@@ -13,7 +13,7 @@ namespace WebApi.Controllers
         protected IUserIdMapperService UserIdMapper =>
             _userIdMapperService ??= HttpContext.RequestServices.GetRequiredService<IUserIdMapperService>();
 
-        protected async Task<long> GetUserId(bool allowAnonymous = false, CancellationToken ct = default)
+        protected async Task<long> GetUserIdAsync(bool allowAnonymous = false, CancellationToken ct = default)
         {
             var stringUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 

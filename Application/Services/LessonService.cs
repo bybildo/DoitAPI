@@ -22,9 +22,10 @@ namespace Application.Services
         IUserRepository _userRepository;
         IUnitOfWork _unitOfWork;
         ITagRepository _tagRepository;
+        ILessonDraftRepository _lessonDraftRepository;
 
         public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository,
-            ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository)
+            ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository)
         {
             _lessonRepository = lessonRepository;
             _collocationRepository = conceptRepository;
@@ -34,6 +35,7 @@ namespace Application.Services
             _cardStatisticsRepository = cardStatisticsRepository;
             _userRepository = userRepository;
             _tagRepository = tagRepository;
+            _lessonDraftRepository = lessonDraftRepository;
         }
 
         public async Task<Guid> AddAsync(long userId, AddLessonRequest lessonRequest, CancellationToken ct)
@@ -106,7 +108,7 @@ namespace Application.Services
             List<LessonsShortListResponse> lessonsShortResponses = lessons.Select(x =>
             {
                 var memorizationType = x.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard;
-               
+
                 var lessonStabilities = new List<double>(x.Cards.Count);
                 foreach (var card in x.Cards)
                     if (cardsStatisticsDict.TryGetValue(card.Id, out var stability))
@@ -134,7 +136,7 @@ namespace Application.Services
             var lesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, lessonId, ct);
 
             if (lesson == null)
-                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist); 
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
             var cardsIds = lesson.Cards.Select(x => x.Id).ToList();
             var cardsStatisticsDict = await _cardStatisticsRepository.GetDictionaryByCardsIdsAsync(userId, cardsIds, ct);
@@ -208,7 +210,7 @@ namespace Application.Services
         }
 
         public async Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct)
-        { 
+        {
             var lesson = await _lessonRepository.GetByPublicIdAsync(request.LessonId, ct);
 
             if (lesson == null)
@@ -221,6 +223,70 @@ namespace Application.Services
             else
                 await _lessonRepository.RemoveMemorizationAsync(userLessonSettings, ct);
 
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task AddOrUpdateDraftAsync(long userId, AddLessonDraftRequest request, CancellationToken ct)
+        {
+            LessonDraft? lessonDraft = null;
+
+            if (request.Id != null)
+            {
+                lessonDraft = await _lessonDraftRepository.GetByIdAsync(request.Id.Value, ct);
+
+                if (lessonDraft == null || lessonDraft.UserId != userId)
+                    throw new EntityNotFoundException("Lesson draft not found.");
+            }
+
+            if (lessonDraft == null)
+            {
+                lessonDraft = new LessonDraft(userId);
+                await _lessonDraftRepository.AddAsync(lessonDraft, ct);
+            }
+
+            lessonDraft.Title = request.Title;
+            lessonDraft.Description = request.Description;
+            lessonDraft.Topic = request.Topic;
+            lessonDraft.Cards = request.Cards;
+            lessonDraft.Tags = request.Tags;
+            lessonDraft.Privacy = request.Privacy;
+            lessonDraft.FromLanguage = request.FromLanguage;
+            lessonDraft.ToLanguage = request.ToLanguage;
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task<LessonDraftResponse?> GetDraftAsync(long userId, Guid draftId, CancellationToken ct)
+        {
+            if (draftId == Guid.Empty) return null;
+
+            var draft = await _lessonDraftRepository.GetByIdAsync(draftId, ct);
+
+            if (draft == null || draft.UserId != userId)
+                return null;
+
+            return new LessonDraftResponse()
+            {
+                Id = draft.Id,
+                Title = draft.Title,
+                Description = draft.Description,
+                Topic = draft.Topic,
+                Cards = draft.Cards,
+                Tags = draft.Tags,
+                Privacy = draft.Privacy,
+                FromLanguage = draft.FromLanguage,
+                ToLanguage = draft.ToLanguage
+            };
+        }
+
+        public async Task DeleteDraftAsync(long userId, Guid draftId, CancellationToken ct)
+        {
+            var draft = await _lessonDraftRepository.GetByIdAsync(draftId, ct);
+
+            if (draft == null || draft.UserId != userId)
+                throw new EntityNotFoundException("Lesson draft not found.");
+
+            await _lessonDraftRepository.DeleteAsync(draft, ct);
             await _unitOfWork.SaveChangesAsync(ct);
         }
     }

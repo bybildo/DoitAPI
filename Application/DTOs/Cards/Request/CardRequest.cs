@@ -1,7 +1,7 @@
 ﻿using Domain.Constants;
 using System.ComponentModel.DataAnnotations;
 
-namespace Application.DTOs.Lessons.Requests
+namespace Application.DTOs.Cards.Request
 {
     public record CardRequest
     {

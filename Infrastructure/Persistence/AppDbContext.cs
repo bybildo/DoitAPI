@@ -23,6 +23,7 @@ namespace Infrastructure.Persistence
         public DbSet<Tag> Tags { get; set; }
         public DbSet<LessonTag> LessonTags { get; set; }
         public DbSet<UserLessonSettings> UserLessonSettings { get; set; }
+        public DbSet<LessonDraft> LessonDrafts { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         { 

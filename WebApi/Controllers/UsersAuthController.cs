@@ -5,6 +5,7 @@ using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using System.Threading.Tasks;
 
 namespace WebApi.Controllers
 {
@@ -20,9 +21,10 @@ namespace WebApi.Controllers
 
         [HttpGet("me")]
         [Authorize]
-        public ActionResult<ShortUserInfoResponse> Get()
+        public async Task<ActionResult<ShortUserInfoResponse>> Get()
         {
-            var userIdString = GetUserId().ToString();
+            var userId = await GetUserIdAsync();
+            var userIdString = userId.ToString();
             var userName = User.FindFirstValue(ClaimTypes.Name);
             var picture = User.FindFirstValue("pictureUrl");
 
