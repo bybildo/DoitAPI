@@ -9,6 +9,7 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public string Description { get; init; }
         [Required] public string Topic { get; init; }
         [Required] public int CardsCount { get; init; }
+        [Required] public string? ImageUrl { get; init; } 
         public int? Progress { get; init; } = null;
     }
 }

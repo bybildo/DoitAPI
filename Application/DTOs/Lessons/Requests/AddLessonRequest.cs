@@ -30,6 +30,6 @@ namespace Application.DTOs.Lessons.Requests
         public Guid? FromDraftId { get; init; }
         
         [Url]
-        public string ImageUrl { get; init; }
+        public string? ImageUrl { get; init; }
     }
 }

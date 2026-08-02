@@ -113,6 +113,5 @@ namespace WebApi.Controllers
 
             return Ok(new { Url = newImageUrl });
         }
-
     }
 }

@@ -87,7 +87,7 @@ namespace Application.Services
             )
             {
                 Privacy = lessonRequest.Privacy,
-                ImageUrl = lessonRequest.ImageUrl
+                ImageUrl = lessonRequest.ImageUrl ?? string.Empty
             };
 
             cards.ForEach(c => c.Lesson = lesson);
@@ -128,6 +128,7 @@ namespace Application.Services
                     Description = x.Description,
                     Topic = x.Topic.Name,
                     CardsCount = x.Cards.Count,
+                    ImageUrl = x.ImageUrl,
                     Progress = progress
                 };
             }).ToList();
