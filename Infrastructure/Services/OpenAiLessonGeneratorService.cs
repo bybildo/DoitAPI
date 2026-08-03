@@ -2,7 +2,7 @@
 using Application.DTOs.Cards.Responses;
 using Application.Interfaces.Services;
 using Microsoft.Extensions.Configuration;
-using OpenAI;
+using Azure.AI.OpenAI;
 using OpenAI.Chat;
 using System.ClientModel;
 using System.Text.Json;
@@ -10,21 +10,25 @@ using System.Text.Json.Serialization;
 
 namespace Infrastructure.Services
 {
-    // Використовується безкоштовний GitHub ключ, вистачає на ~150 уроків на день
     public class OpenAiLessonGeneratorService : IAiLessonGeneratorService
     {
         private readonly ChatClient _chatClient;
 
         public OpenAiLessonGeneratorService(IConfiguration configuration)
         {
-            var endpoint = configuration["AiSettings:Endpoint"] 
-                           ?? throw new ArgumentNullException("AiSettings:Endpoint is missing");
-            var apiKey = configuration["AiSettings:ApiKey"] 
-                         ?? throw new ArgumentNullException("AiSettings:ApiKey is missing");
-            var modelName = configuration["AiSettings:ModelName"] ?? "gpt-4o-mini";
+            var endpointStr = configuration["AiSettings:AzureOpenAIendpoint"]
+                            ?? throw new ArgumentNullException("AiSettings:Azure OpenAI endpoint is missing");
 
-            var options = new OpenAIClientOptions { Endpoint = new Uri(endpoint) };
-            _chatClient = new ChatClient(modelName, new ApiKeyCredential(apiKey), options);
+            var baseEndpoint = endpointStr.Replace("/openai/v1", "");
+
+            var apiKey = configuration["AiSettings:ApiKey"]
+                         ?? throw new ArgumentNullException("AiSettings:ApiKey is missing");
+
+            var deploymentName = configuration["AiSettings:ModelName"] ?? "gpt-5-mini";
+
+            var azureClient = new AzureOpenAIClient(new Uri(baseEndpoint), new ApiKeyCredential(apiKey));
+
+            _chatClient = azureClient.GetChatClient(deploymentName);
         }
 
         public async Task<List<CardResponse>> GenerateCardsAsync(AiLessonGeneratorRequest request, CancellationToken cancellationToken = default)
@@ -76,7 +80,6 @@ namespace Infrastructure.Services
 
             var chatOptions = new ChatCompletionOptions
             {
-                Temperature = 0.2f,
                 ResponseFormat = ChatResponseFormat.CreateJsonObjectFormat() 
             };
 
@@ -85,14 +88,18 @@ namespace Infrastructure.Services
             try
             {
                 response = await _chatClient.CompleteChatAsync(messages, chatOptions, cancellationToken);
+
+                var usage = response.Value.Usage;
+
+                Console.WriteLine(
+                    $"AI usage: input={usage.InputTokenCount}, " +
+                    $"output={usage.OutputTokenCount}, " +
+                    $"total={usage.TotalTokenCount}");
             }
-            catch (ClientResultException ex) when (ex.Status == 429)
+            catch (Exception ex)
             {
-                // Додати логер
-                return new List<CardResponse>();
-            }
-            catch (ClientResultException ex)
-            {
+                Console.WriteLine(ex.ToString());
+                Console.WriteLine(ex.Message);
                 return new List<CardResponse>();
             }
 

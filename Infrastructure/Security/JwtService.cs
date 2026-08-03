@@ -17,7 +17,7 @@ namespace Infrastructure.Security
             Щоб проєкт успішно запустився у вас, відкрийте термінал у папці WebApi 
             та виконайте наступні команди:
             dotnet user-secrets init (якщо ще не робили цього для цього проєкту)
-            dotnet user-secrets set "Jwt:Secret" "будь-який_ваш_довгий_секретний_ключ_мінімум_16_символів"
+            dotnet user-secrets set "Jwt:Secret" "будь-який_ваш_довгий_секретний_ключ_мінімум_32_символи"
             
             На продакшені (сервері) цей ключ задається через змінні оточення (Environment Variables) як Jwt__Secret.
         */
