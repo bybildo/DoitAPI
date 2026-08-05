@@ -27,6 +27,7 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Lesson>> GetListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             IQueryable<Lesson> query = _dbContext.Lessons
+                .AsSplitQuery()
                 .Include(x => x.Topic)
                 .Include(x => x.Cards)
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
@@ -42,6 +43,7 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<Lesson?> GetByPublicIdAsyncWithDetails(long currentUserId, Guid publicLessonId, CancellationToken ct)
         {
             return await _dbContext.Lessons
+                .AsSplitQuery()
                 .Include(x => x.User)
                 .Include(x => x.Topic)
                 .Include(x => x.Cards).ThenInclude(x => x.Term)

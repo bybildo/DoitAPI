@@ -1,6 +1,7 @@
 ﻿using Domain.Entities;
 using Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System.Text.Json;
 
@@ -18,11 +19,25 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(x => x.Privacy)
                 .HasConversion<int>();
 
-            builder.Property(x => x.Cards)
+            var cardsProperty = builder.Property(x => x.Cards)
                 .HasColumnType("jsonb")
                 .HasConversion(
-                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                v => JsonSerializer.Deserialize<List<DraftCard>>(v, (JsonSerializerOptions?)null)!); ;
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<List<DraftCard>>(
+                        v,
+                        (JsonSerializerOptions?)null
+                    )!);
+
+            cardsProperty.Metadata.SetValueComparer(
+                new ValueComparer<List<DraftCard>>(
+                    (a, b) => a!.SequenceEqual(b!),
+                    c => c.Aggregate(
+                        0,
+                        (hash, card) => HashCode.Combine(hash, card.GetHashCode())
+                    ),
+                    c => c.ToList()
+                )
+            );
 
             builder.Property(x => x.Tags)
                 .HasColumnType("text[]");
