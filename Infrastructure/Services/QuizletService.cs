@@ -1,5 +1,5 @@
 ﻿using Application.DTOs.Cards.Responses;
-using Application.DTOs.External;
+using Application.DTOs.External.QuizletExport;
 using Domain.Exceptions;
 using Microsoft.Playwright;
 using System.Text.Json.Nodes;

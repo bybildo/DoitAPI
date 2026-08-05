@@ -1,5 +1,5 @@
 ﻿using Application.DTOs.Cards.Responses;
-using Application.DTOs.External;
+using Application.DTOs.External.QuizletExport;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Mvc;
 
