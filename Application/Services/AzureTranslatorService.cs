@@ -60,7 +60,7 @@ namespace Infrastructure.Services
             httpRequest.Headers.Add("Ocp-Apim-Subscription-Key", _apiKey);
             httpRequest.Headers.Add("Ocp-Apim-Subscription-Region", _region);
 
-            var response = await _httpClient.SendAsync(httpRequest, ct);
+            var response = await _httpClient.SendAsync(httpRequest, ct);    
             response.EnsureSuccessStatusCode();
 
             var jsonResponse = await response.Content.ReadAsStringAsync(ct);

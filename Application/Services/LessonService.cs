@@ -5,6 +5,7 @@ using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
+using DocumentFormat.OpenXml.Office2016.Excel;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
@@ -45,6 +46,14 @@ namespace Application.Services
         {
             if (lessonRequest.FromDraftId != null)
                 await DeleteDraftAsync(userId, lessonRequest.FromDraftId.Value, ct);
+
+            var lastLesson = (await _lessonRepository.GetListByUserIdAsync(userId, 1, ct)).FirstOrDefault();
+            if (lastLesson != null &&
+                lastLesson.Title == lessonRequest.Title &&
+                DateTime.UtcNow - lastLesson.CreatedAt < TimeSpan.FromMinutes(1))
+            {
+                throw new EntityAlreadyExistsException("A lesson with the same title was created less than a minute ago.");
+            }
 
             var topic = await _topicService.GetTopicByNameAsync(lessonRequest.Topic, ct);
             if (topic == null)
