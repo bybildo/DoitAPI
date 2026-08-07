@@ -20,14 +20,15 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasOne(x => x.Definition)
                 .WithMany()
                 .HasForeignKey(x => x.DefinitionId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .IsRequired();
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(x => x.Lesson)
-                .WithMany(l => l.Cards) 
+                .WithMany(l => l.Cards)
                 .HasForeignKey(x => x.LessonId)
-                .OnDelete(DeleteBehavior.Cascade)
-                .IsRequired();
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Property(x => x.TermImageUrl).HasMaxLength(500);
+            builder.Property(x => x.DefinitionImageUrl).HasMaxLength(500);
 
             builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
         }

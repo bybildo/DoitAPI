@@ -5,10 +5,16 @@ namespace Application.DTOs.Cards.Request
 {
     public record CardRequest
     {
-        [Required, MaxLength(LessonConstants.MaxLetterInCardLength)]
-        public string Term { get; init; }
+        [MaxLength(LessonConstants.MaxLetterInCardLength)]
+        public string? Term { get; init; }
 
-        [Required, MaxLength(LessonConstants.MaxLetterInCardLength)]
-        public string Definition { get; init; }
+        [MaxLength(LessonConstants.MaxLetterInCardLength)]
+        public string? Definition { get; init; }
+
+        [Url]
+        public string? TermImageUrl { get; init; } = null;
+
+        [Url]
+        public string? DefinitionImageUrl { get; init; } = null;
     }
 }

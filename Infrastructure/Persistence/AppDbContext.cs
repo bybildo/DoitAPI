@@ -19,7 +19,7 @@ namespace Infrastructure.Persistence
         public DbSet<Collocation> Collocations { get; set; }
         public DbSet<CardStatistics> CardStatistics { get; set; }
         public DbSet<ReviewLog> ReviewLogs { get; set; }
-        public DbSet<TopicFsrsWeights> TopicFsrsWeights { get; set; }
+        public DbSet<TopicFsrsWeights> TopicFsrsWeights { get; set; }   
         public DbSet<Tag> Tags { get; set; }
         public DbSet<LessonTag> LessonTags { get; set; }
         public DbSet<UserLessonSettings> UserLessonSettings { get; set; }

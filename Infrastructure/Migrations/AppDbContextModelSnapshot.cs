@@ -31,14 +31,23 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
-                    b.Property<long>("DefinitionId")
+                    b.Property<long?>("DefinitionId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("DefinitionImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<long>("LessonId")
                         .HasColumnType("bigint");
 
-                    b.Property<long>("TermId")
+                    b.Property<long?>("TermId")
+                        .IsRequired()
                         .HasColumnType("bigint");
+
+                    b.Property<string>("TermImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.HasKey("Id");
 
@@ -145,7 +154,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(500)");
 
                     b.Property<string>("ImageUrl")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
@@ -417,8 +425,7 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.Collocation", "Definition")
                         .WithMany()
                         .HasForeignKey("DefinitionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Domain.Entities.Lesson", "Lesson")
                         .WithMany("Cards")

@@ -10,6 +10,7 @@ using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
+using Domain.ValueObjects;
 using Infrastructure.Persistence.Repositories;
 
 namespace Application.Services
@@ -61,6 +62,7 @@ namespace Application.Services
 
             var allUniqueTexts = lessonRequest.Cards
                 .SelectMany(x => new[] { x.Term, x.Definition })
+                .Where(x => !string.IsNullOrWhiteSpace(x))
                 .Distinct()
                 .ToList();
 
@@ -80,7 +82,13 @@ namespace Application.Services
 
             Guid lessonId = Guid.NewGuid();
 
-            var cards = lessonRequest.Cards.Select(c => new Card(collocationMap[c.Term].Id, collocationMap[c.Definition].Id)).ToList();
+            var cards = lessonRequest.Cards
+                .Select(c => new Card(
+                    !string.IsNullOrWhiteSpace(c.Term) ? collocationMap[c.Term].Id : null,
+                    !string.IsNullOrWhiteSpace(c.Definition) ? collocationMap[c.Definition].Id : null,
+                    c.TermImageUrl,
+                    c.DefinitionImageUrl
+                )).ToList();
             var lessonTags = tags.Select(t => new LessonTag(t)).ToList();
 
             var lesson = new Lesson(
@@ -189,8 +197,8 @@ namespace Application.Services
                     Card = new CardResponse()
                     {
                         Id = c.Id,
-                        Term = c.Term.Text,
-                        Definition = c.Definition.Text
+                        Term = c.Term?.Text,
+                        Definition = c.Definition?.Text
                     },
                     Progress = cardsStatisticsDict.ContainsKey(c.Id) ? new()
                     {
@@ -259,10 +267,18 @@ namespace Application.Services
                 await _lessonDraftRepository.AddAsync(lessonDraft, ct);
             }
 
+            var draftCards = request.Cards.Select(x => new DraftCard()
+            {
+                Term = x.Term,
+                Definition = x.Definition,
+                TermImageUrl = x.TermImageUrl,
+                DefinitionImageUrl = x.DefinitionImageUrl,
+            }).ToList();
+
             lessonDraft.Title = request.Title;
             lessonDraft.Description = request.Description;
             lessonDraft.Topic = request.Topic;
-            lessonDraft.Cards = request.Cards;
+            lessonDraft.Cards = draftCards;
             lessonDraft.Tags = request.Tags;
             lessonDraft.Privacy = request.Privacy;
             lessonDraft.FromLanguage = request.FromLanguage;

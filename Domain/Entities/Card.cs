@@ -1,4 +1,6 @@
-﻿namespace Domain.Entities
+﻿using Domain.Exceptions;
+
+namespace Domain.Entities
 {
     public class Card
     {
@@ -6,18 +8,28 @@
         public long LessonId { get; private set; }
         public Lesson Lesson { get; set; }
 
-        public long TermId { get; private set; }
-        public Collocation Term { get; private set; }
+        public long? TermId { get; private set; }
+        public Collocation? Term { get; private set; }
+        public string? TermImageUrl { get; private set; }
 
-        public long DefinitionId { get; private set; }
-        public Collocation Definition { get; private set; }
+        public long? DefinitionId { get; private set; }
+        public Collocation? Definition { get; private set; }
+        public string? DefinitionImageUrl { get; private set; }
 
         private Card() { }
 
-        public Card(long termId, long definitionId)
+        public Card(long? termId, long? definitionId, string? termPictureUrl = null, string? definitionPictureUrl = null)
         {
+            if ((termId == null && termPictureUrl == null)
+                || (definitionId == null && definitionPictureUrl == null))
+                throw new EntityCreationException("Card must have term and definition");
+
             TermId = termId;
             DefinitionId = definitionId;
+            TermImageUrl = termPictureUrl;
+            DefinitionImageUrl = definitionPictureUrl;
+
+
         }
     }
 }
