@@ -153,7 +153,7 @@ namespace Application.Services
 
             int typoDistance = StringUtils.GetLevenshteinDistance(expectedAnswer.ToLower(), userAnswer.ToLower());
 
-            int allowedTypos = expectedAnswer.Length > 6 ? 2 : 1;
+            int allowedTypos = expectedAnswer.Length > 6 ? 2 : 1;   
 
             if (typoDistance == 0)
                 return (isCorrect: true, isTypo: false);

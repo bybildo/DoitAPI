@@ -89,6 +89,9 @@ namespace Application.Services
                     c.TermImageUrl,
                     c.DefinitionImageUrl
                 )).ToList();
+
+            bool isHasImage = cards.Any(c => !string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl));
+
             var lessonTags = tags.Select(t => new LessonTag(t)).ToList();
 
             var lesson = new Lesson(
@@ -104,7 +107,8 @@ namespace Application.Services
             )
             {
                 Privacy = lessonRequest.Privacy,
-                ImageUrl = lessonRequest.ImageUrl ?? string.Empty
+                ImageUrl = lessonRequest.ImageUrl ?? string.Empty,
+                IsHavePictures = isHasImage
             };
 
             cards.ForEach(c => c.Lesson = lesson);
@@ -146,7 +150,8 @@ namespace Application.Services
                     Topic = x.Topic.Name,
                     CardsCount = x.Cards.Count,
                     ImageUrl = x.ImageUrl,
-                    Progress = progress
+                    Progress = progress,
+                    IsHavePictures = x.IsHavePictures,
                 };
             }).ToList();
 

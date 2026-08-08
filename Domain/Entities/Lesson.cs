@@ -29,6 +29,7 @@ namespace Domain.Entities
 
         public PrivacyType Privacy { get; init; } = PrivacyType.Private;
         public string? ImageUrl { get; set; }
+        public bool IsHavePictures { get; set; } = false;
 
         public ICollection<LessonTag> LessonTags { get; init; } = [];
         public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = [];

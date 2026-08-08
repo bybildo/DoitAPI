@@ -156,6 +156,9 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<bool>("IsHavePictures")
+                        .HasColumnType("boolean");
+
                     b.Property<byte>("Privacy")
                         .HasColumnType("smallint");
 
