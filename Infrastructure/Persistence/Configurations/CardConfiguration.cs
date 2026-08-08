@@ -14,8 +14,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasOne(x => x.Term)
                 .WithMany()
                 .HasForeignKey(x => x.TermId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .IsRequired();
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(x => x.Definition)
                 .WithMany()

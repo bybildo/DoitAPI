@@ -121,7 +121,10 @@ namespace Application.Services
                         double baseReactionTimeMs = 2000;
                         double timePerCharacterMs = 500;
 
-                        double easyThresholdMs = baseReactionTimeMs + (expectedCard.Definition.Text.Length * timePerCharacterMs);
+                        string expectedText = cardSide == CardSideType.Term ? expectedCard.Definition?.Text : expectedCard.Term?.Text;
+                        int lengthForCalculation = expectedText != null ? expectedText.Length : 0;
+
+                        double easyThresholdMs = baseReactionTimeMs + (lengthForCalculation * timePerCharacterMs);
                         double goodThresholdMs = easyThresholdMs * 1.5;
 
                         if (durationMs < easyThresholdMs)
@@ -138,12 +141,15 @@ namespace Application.Services
 
         private (bool isCorrect, bool isTypo) isTypingPermissible(Card card, string userAnswer, CardSideType side)
         {
-            string expectedAnswer;
+            string? expectedAnswer;
 
             if (side == CardSideType.Term)
-                expectedAnswer = card.Definition.Text;
+                expectedAnswer = card.Definition?.Text;
             else
-                expectedAnswer = card.Term.Text;
+                expectedAnswer = card.Term?.Text;
+
+            if (string.IsNullOrWhiteSpace(expectedAnswer))
+                return (isCorrect: false, isTypo: false);
 
             int typoDistance = StringUtils.GetLevenshteinDistance(expectedAnswer.ToLower(), userAnswer.ToLower());
 

@@ -198,7 +198,9 @@ namespace Application.Services
                     {
                         Id = c.Id,
                         Term = c.Term?.Text,
-                        Definition = c.Definition?.Text
+                        Definition = c.Definition?.Text,
+                        TermImageUrl = c.TermImageUrl,
+                        DefinitionImageUrl = c.DefinitionImageUrl
                     },
                     Progress = cardsStatisticsDict.ContainsKey(c.Id) ? new()
                     {
@@ -224,8 +226,10 @@ namespace Application.Services
                 .Select(card => new CardResponse()
                 {
                     Id = card.Id,
-                    Term = card.Term.Text,
-                    Definition = card.Definition.Text
+                    Term = card.Term?.Text,
+                    Definition = card.Definition?.Text,
+                    TermImageUrl = card.TermImageUrl,
+                    DefinitionImageUrl = card.DefinitionImageUrl
                 })
                .ToList();
 

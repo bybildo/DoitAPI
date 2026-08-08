@@ -51,7 +51,7 @@ namespace WebApi.Controllers
                 serviceRequests.Add(new Application.DTOs.External.FileStorage.UploadImageRequest
                 {
                     Key = request.Key,
-                    Name = request.File.FileName,
+                    Name = request.Name,
                     File = stream
                 });
             }

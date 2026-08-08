@@ -42,7 +42,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<long?>("TermId")
-                        .IsRequired()
                         .HasColumnType("bigint");
 
                     b.Property<string>("TermImageUrl")
@@ -436,8 +435,7 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.Collocation", "Term")
                         .WithMany()
                         .HasForeignKey("TermId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Definition");
 

@@ -6,9 +6,9 @@ namespace Application.DTOs.Cards.Responses
     {
         [Required]
         public long Id { get; init; }
-        [Required]
         public string Term { get; init; }
-        [Required]
         public string Definition { get; init; }
+        public string? TermImageUrl { get; init; } = null;
+        public string? DefinitionImageUrl { get; init; } = null;
     }
 }
