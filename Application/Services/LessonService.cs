@@ -17,7 +17,7 @@ namespace Application.Services
     public class LessonService : ILessonService
     {
         ILessonRepository _lessonRepository;
-        ICollocationRepository _collocationRepository;
+        ICollocationService _collocationService;
         ITopicService _topicService;
         ICardStatisticsRepository _cardStatisticsRepository;
         IUserRepository _userRepository;
@@ -27,12 +27,12 @@ namespace Application.Services
         IFileStorageService _fileStorageService;
         IAudioService _audioService;
 
-        public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository,
+        public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserRepository userRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
             IFileStorageService fileStorageService, IAudioService audioService)
         {
             _lessonRepository = lessonRepository;
-            _collocationRepository = conceptRepository;
+            _collocationService = collocationService;
             _topicService = topicService;
             _userRepository = userRepository;
             _unitOfWork = unitOfWork;
@@ -69,10 +69,10 @@ namespace Application.Services
 
             Dictionary<string, Collocation> collocationMap;
             if (topic.Id == SystemTopicIds.Language)
-                collocationMap = await _collocationRepository.GetOrCreateMapIdsWithAudioAsync(allUniqueTexts, AzureSpeechUtils.GetVoiceDetails(lessonRequest.FromLanguage).LanguageCode,
+                collocationMap = await _collocationService.GetOrCreateMapWithAudioAsync(allUniqueTexts, AzureSpeechUtils.GetVoiceDetails(lessonRequest.FromLanguage).LanguageCode,
                     AzureSpeechUtils.GetVoiceDetails(lessonRequest.ToLanguage).LanguageCode, ct);
             else
-                collocationMap = await _collocationRepository.GetOrCreateMapIdsAsync(allUniqueTexts, ct);
+                collocationMap = await _collocationService.GetOrCreateMapAsync(allUniqueTexts, ct);
 
             if (collocationMap.Values.Any(c => c.Id == 0))
             {

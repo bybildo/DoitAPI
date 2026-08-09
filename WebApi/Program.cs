@@ -50,6 +50,11 @@ builder.Services.AddScoped<ITagService, TagService>();
 builder.Services.AddScoped<IUserIdMapperService, UserIdMapperService>();
 builder.Services.AddScoped<IQuizletService, QuizletService>();
 builder.Services.AddScoped<IAiLessonGeneratorService, OpenAiLessonGeneratorService>();
+builder.Services.AddScoped<IFileStorageService, CloudinaryStorageService>();
+builder.Services.AddScoped<ITranslatorService, AzureTranslatorService>();
+builder.Services.AddScoped<ISpeechService, AzureSpeechService>();
+builder.Services.AddScoped<IAudioService, AzureCloudinaryAudioService>();
+builder.Services.AddScoped<ICollocationService, CollocationService>();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();
@@ -63,10 +68,6 @@ builder.Services.AddScoped<ITopicFsrsWeightsRepository, TopicFsrsWeightsReposito
 builder.Services.AddScoped<ITagRepository, TagRepository>();
 builder.Services.AddScoped<IDocumentExtractorService, DocumentExtractorService>();
 builder.Services.AddScoped<ILessonDraftRepository, LessonDraftRepository>();
-builder.Services.AddScoped<IFileStorageService, CloudinaryStorageService>();
-builder.Services.AddScoped<ITranslatorService, AzureTranslatorService>();
-builder.Services.AddScoped<ISpeechService, AzureSpeechService>();
-builder.Services.AddScoped<IAudioService, AzureCloudinaryAudioService>();
 
 builder.Services.AddScoped<IDocumentExtractorFactory, DocumentExtractorFactory>();
 builder.Services.AddScoped<IDocumentTextExtractor, WordTextExtractor>();
