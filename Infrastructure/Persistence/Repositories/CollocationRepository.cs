@@ -37,9 +37,23 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<Dictionary<string, Collocation>> GetOrCreateMapIdsAsync(List<string> texts, CancellationToken ct)
         {
-            var distinctTexts = texts.Distinct().ToList();
+            var query = _dbContext.Collocations.AsQueryable();
+            return await ProcessCollocationsAsync(query, texts, ct);
+        }
 
-            var existingCollocations = await _dbContext.Collocations
+        public async Task<Dictionary<string, Collocation>> GetOrCreateMapIdsWithAudioAsync(List<string> texts, string fromLanguageCode, string toLanguageCode, CancellationToken ct)
+        {
+            var query = _dbContext.Collocations
+                .Include(x => x.CollocationAudios.Where(a => a.SpeechLanguageCode == fromLanguageCode || a.SpeechLanguageCode == toLanguageCode));
+
+            return await ProcessCollocationsAsync(query, texts, ct);
+        }
+
+        private async Task<Dictionary<string, Collocation>> ProcessCollocationsAsync(IQueryable<Collocation> query, List<string> texts, CancellationToken ct)
+        {
+            var distinctTexts = texts.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct().ToList();
+
+            var existingCollocations = await query
                 .Where(x => distinctTexts.Contains(x.Text))
                 .ToListAsync(ct);
 

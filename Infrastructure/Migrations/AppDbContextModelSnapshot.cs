@@ -134,6 +134,36 @@ namespace Infrastructure.Migrations
                     b.ToTable("Collocations");
                 });
 
+            modelBuilder.Entity("Domain.Entities.CollocationAudio", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CollocationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SpeechLanguageCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("VoiceName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CollocationId");
+
+                    b.ToTable("CollocationAudios");
+                });
+
             modelBuilder.Entity("Domain.Entities.Lesson", b =>
                 {
                     b.Property<long>("Id")
@@ -466,6 +496,17 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.CollocationAudio", b =>
+                {
+                    b.HasOne("Domain.Entities.Collocation", "Collocation")
+                        .WithMany("CollocationAudios")
+                        .HasForeignKey("CollocationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collocation");
+                });
+
             modelBuilder.Entity("Domain.Entities.Lesson", b =>
                 {
                     b.HasOne("Domain.Entities.Topic", "Topic")
@@ -587,6 +628,11 @@ namespace Infrastructure.Migrations
                     b.Navigation("Lesson");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Collocation", b =>
+                {
+                    b.Navigation("CollocationAudios");
                 });
 
             modelBuilder.Entity("Domain.Entities.Lesson", b =>

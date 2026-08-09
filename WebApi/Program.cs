@@ -65,7 +65,8 @@ builder.Services.AddScoped<IDocumentExtractorService, DocumentExtractorService>(
 builder.Services.AddScoped<ILessonDraftRepository, LessonDraftRepository>();
 builder.Services.AddScoped<IFileStorageService, CloudinaryStorageService>();
 builder.Services.AddScoped<ITranslatorService, AzureTranslatorService>();
-
+builder.Services.AddScoped<ISpeechService, AzureSpeechService>();
+builder.Services.AddScoped<IAudioService, AzureCloudinaryAudioService>();
 
 builder.Services.AddScoped<IDocumentExtractorFactory, DocumentExtractorFactory>();
 builder.Services.AddScoped<IDocumentTextExtractor, WordTextExtractor>();

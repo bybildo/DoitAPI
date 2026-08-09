@@ -34,7 +34,6 @@ namespace Domain.Entities
         public ICollection<LessonTag> LessonTags { get; init; } = [];
         public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = [];
 
-
         private Lesson() { }
 
         public Lesson(Guid lessonId, long? userId, string title, string description, int topicId, List<Card> cards,

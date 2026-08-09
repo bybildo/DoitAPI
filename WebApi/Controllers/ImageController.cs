@@ -56,7 +56,7 @@ namespace WebApi.Controllers
                 });
             }
 
-            var result = await _fileStorageService.UploadImagesAsync(serviceRequests, UploadImageType.Card, ct);
+            var result = await _fileStorageService.UploadImagesAsync(serviceRequests, UploadType.CardImage, ct);
             return result;
         }
     }

@@ -5,7 +5,6 @@ using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
-using DocumentFormat.OpenXml.Office2016.Excel;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
@@ -26,10 +25,11 @@ namespace Application.Services
         ITagRepository _tagRepository;
         ILessonDraftRepository _lessonDraftRepository;
         IFileStorageService _fileStorageService;
+        IAudioService _audioService;
 
         public LessonService(ILessonRepository lessonRepository, ICollocationRepository conceptRepository, ITopicService topicService, IUserRepository userRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
-            IFileStorageService fileStorageService)
+            IFileStorageService fileStorageService, IAudioService audioService)
         {
             _lessonRepository = lessonRepository;
             _collocationRepository = conceptRepository;
@@ -41,6 +41,7 @@ namespace Application.Services
             _tagRepository = tagRepository;
             _lessonDraftRepository = lessonDraftRepository;
             _fileStorageService = fileStorageService;
+            _audioService = audioService;
         }
 
         public async Task<Guid> AddAsync(long userId, AddLessonRequest lessonRequest, CancellationToken ct)
@@ -66,7 +67,12 @@ namespace Application.Services
                 .Distinct()
                 .ToList();
 
-            var collocationMap = await _collocationRepository.GetOrCreateMapIdsAsync(allUniqueTexts, ct);
+            Dictionary<string, Collocation> collocationMap;
+            if (topic.Id == SystemTopicIds.Language)
+                collocationMap = await _collocationRepository.GetOrCreateMapIdsWithAudioAsync(allUniqueTexts, AzureSpeechUtils.GetVoiceDetails(lessonRequest.FromLanguage).LanguageCode,
+                    AzureSpeechUtils.GetVoiceDetails(lessonRequest.ToLanguage).LanguageCode, ct);
+            else
+                collocationMap = await _collocationRepository.GetOrCreateMapIdsAsync(allUniqueTexts, ct);
 
             if (collocationMap.Values.Any(c => c.Id == 0))
             {
@@ -82,13 +88,19 @@ namespace Application.Services
 
             Guid lessonId = Guid.NewGuid();
 
-            var cards = lessonRequest.Cards
-                .Select(c => new Card(
-                    !string.IsNullOrWhiteSpace(c.Term) ? collocationMap[c.Term].Id : null,
-                    !string.IsNullOrWhiteSpace(c.Definition) ? collocationMap[c.Definition].Id : null,
-                    c.TermImageUrl,
-                    c.DefinitionImageUrl
-                )).ToList();
+            var cards = lessonRequest.Cards.Select(c =>
+            {
+                var term = !string.IsNullOrWhiteSpace(c.Term) ? collocationMap[c.Term] : null;
+                var def = !string.IsNullOrWhiteSpace(c.Definition) ? collocationMap[c.Definition] : null;
+
+                var card = new Card(term?.Id, def?.Id, c.TermImageUrl, c.DefinitionImageUrl)
+                {
+                    Term = term,
+                    Definition = def
+                };
+
+                return card;
+            }).ToList();
 
             bool isHasImage = cards.Any(c => !string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl));
 
@@ -113,6 +125,10 @@ namespace Application.Services
 
             cards.ForEach(c => c.Lesson = lesson);
             lessonTags.ForEach(t => t.Lesson = lesson);
+
+
+            if (topic.Id == SystemTopicIds.Language)
+                await _audioService.UploadAudioToLessonCards(lesson, ct);
 
             await _lessonRepository.AddAsync(lesson, ct);
             await _unitOfWork.SaveChangesAsync(ct);
@@ -180,6 +196,9 @@ namespace Application.Services
             List<string> tags = new() { lesson.Topic.Name };
             tags.AddRange(lesson.LessonTags.Select(x => x.Tag.Text).ToList());
 
+            var fromLangCode = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode;
+            var toLangCode = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.ToLanguage).LanguageCode;
+
             var lessonResponse = new LessonResponse()
             {
                 Id = lesson.PublicId,
@@ -205,7 +224,11 @@ namespace Application.Services
                         Term = c.Term?.Text,
                         Definition = c.Definition?.Text,
                         TermImageUrl = c.TermImageUrl,
-                        DefinitionImageUrl = c.DefinitionImageUrl
+                        DefinitionImageUrl = c.DefinitionImageUrl,
+                        TermAudioUrl = lesson.TopicId == SystemTopicIds.Language ? c.Term?.CollocationAudios
+                            .FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
+                        DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language ? c.Definition?.CollocationAudios
+                            .FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null,
                     },
                     Progress = cardsStatisticsDict.ContainsKey(c.Id) ? new()
                     {
@@ -227,6 +250,9 @@ namespace Application.Services
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
+            var fromLangCode = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode;
+            var toLangCode = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.ToLanguage).LanguageCode;
+
             var cards = lesson.Cards
                 .Select(card => new CardResponse()
                 {
@@ -234,7 +260,11 @@ namespace Application.Services
                     Term = card.Term?.Text,
                     Definition = card.Definition?.Text,
                     TermImageUrl = card.TermImageUrl,
-                    DefinitionImageUrl = card.DefinitionImageUrl
+                    DefinitionImageUrl = card.DefinitionImageUrl,
+                    TermAudioUrl = lesson.TopicId == SystemTopicIds.Language ? card.Term?.CollocationAudios
+                            .FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
+                    DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language ? card.Definition?.CollocationAudios
+                            .FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null,
                 })
                .ToList();
 
@@ -337,7 +367,7 @@ namespace Application.Services
             if (lesson == null || lesson.User.Id != userId)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
-            var imageUrl = await _fileStorageService.UploadImageAsync(image, lessonId.ToString(), UploadImageType.Lesson, ct);
+            var imageUrl = await _fileStorageService.UploadImageAsync(image, lessonId.ToString(), UploadType.LessonImage, ct);
 
             lesson.ImageUrl = imageUrl;
             lesson.UpdatedAt = DateTime.UtcNow;

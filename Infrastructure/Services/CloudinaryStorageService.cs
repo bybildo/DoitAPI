@@ -24,21 +24,41 @@ namespace Infrastructure.Services
             _cloudinary.Api.Secure = true;
         }
 
-        public async Task<string> UploadImageAsync(Stream fileStream, string fileName, UploadImageType type, CancellationToken cancellationToken = default)
+        public async Task<string> UploadImageAsync(Stream fileStream, string fileName, UploadType type, CancellationToken cancellationToken = default)
         {
-            return await UploadProcessAsync(fileName, GetImagePath(type, fileName), fileStream, cancellationToken);
+            return await UploadProcessAsync(fileName, GetPath(type, fileName), fileStream, cancellationToken);
         }
 
-        public async Task<List<UploadImageResponse>> UploadImagesAsync(List<UploadImageRequest> requests, UploadImageType type, CancellationToken cancellationToken)
+        public async Task<List<UploadImageResponse>> UploadImagesAsync(List<UploadImageRequest> requests, UploadType type, CancellationToken cancellationToken)
         {
             var guid = Guid.NewGuid();
             var uploadTasks = requests.Select(async request =>
             {
-                var url = await UploadProcessAsync(request.Key, GetImagePath(type, request.Name, guid), request.File, cancellationToken);
+                var url = await UploadProcessAsync(request.Key, GetPath(type, request.Name, guid), request.File, cancellationToken);
 
                 return new UploadImageResponse
                 {
                     Key = request.Key,
+                    Url = url
+                };
+            });
+
+            var results = await Task.WhenAll(uploadTasks);
+            return results.ToList();
+        }
+
+        public async Task<List<UploadAudioResponse<T>>> UploadAudiosAsync<T>(List<UploadAudioRequest<T>> requests, UploadType type, CancellationToken cancellationToken = default)
+        {
+            var uploadTasks = requests.Select(async request =>
+            {
+                var path = GetPath(type, request.Name);
+
+                var url = await UploadAudioProcessAsync(request.Name, path, request.File, cancellationToken);
+
+                return new UploadAudioResponse<T>
+                {
+                    Key = request.Key,
+                    Name = request.Name,
                     Url = url
                 };
             });
@@ -67,12 +87,32 @@ namespace Infrastructure.Services
             return uploadResult.SecureUrl.ToString();
         }
 
-        private string GetImagePath(UploadImageType type, string fileName, Guid? collectionId = null)
+        private async Task<string> UploadAudioProcessAsync(string fileName, string path, Stream fileStream, CancellationToken cancellationToken = default)
+        {
+            var uploadParams = new VideoUploadParams
+            {
+                File = new FileDescription(fileName, fileStream),
+                PublicId = path,
+                Overwrite = true
+            };
+
+            var uploadResult = await _cloudinary.UploadAsync(uploadParams, cancellationToken);
+
+            if (uploadResult.Error != null)
+            {
+                throw new Exception($"Cloudinary audio upload error: {uploadResult.Error.Message}");
+            }
+
+            return uploadResult.SecureUrl.ToString();
+        }
+
+        private string GetPath(UploadType type, string fileName, Guid? collectionId = null)
         {
             return type switch
             {
-                UploadImageType.Lesson => $"doit_lessons/{fileName}",
-                UploadImageType.Card => $"doit_cards/{collectionId}/{fileName}",
+                UploadType.LessonImage => $"doit_lessons/{fileName}",
+                UploadType.CardImage => $"doit_cards/{collectionId}/{fileName}",
+                UploadType.CollocationAudio => $"doit_collocations/{fileName}",
                 _ => throw new ArgumentException($"Unsupported image type: {type}")
             };
         }

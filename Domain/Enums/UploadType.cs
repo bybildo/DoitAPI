@@ -1,0 +1,7 @@
+﻿namespace Domain.Enums
+{
+    public enum UploadType
+    {
+        LessonImage, CardImage, CollocationAudio
+    }
+}

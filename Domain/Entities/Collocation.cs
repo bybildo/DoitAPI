@@ -6,6 +6,8 @@
         public string Text { get; private set; }
         public int UsesTotal { get; private set; }
 
+        public List<CollocationAudio> CollocationAudios { get; set; } = new List<CollocationAudio>();
+
         private Collocation() { }
 
         public Collocation(string text)

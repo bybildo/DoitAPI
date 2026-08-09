@@ -9,11 +9,11 @@ namespace Domain.Entities
         public Lesson Lesson { get; set; }
 
         public long? TermId { get; private set; }
-        public Collocation? Term { get; private set; }
+        public Collocation? Term { get; init; }
         public string? TermImageUrl { get; private set; }
 
         public long? DefinitionId { get; private set; }
-        public Collocation? Definition { get; private set; }
+        public Collocation? Definition { get; init; }
         public string? DefinitionImageUrl { get; private set; }
 
         private Card() { }
@@ -28,8 +28,6 @@ namespace Domain.Entities
             DefinitionId = definitionId;
             TermImageUrl = termPictureUrl;
             DefinitionImageUrl = definitionPictureUrl;
-
-
         }
     }
 }
