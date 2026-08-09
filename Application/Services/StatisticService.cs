@@ -134,6 +134,53 @@ namespace Application.Services
 
                         return Rating.Hard;
                     }
+                case TeachingMethodsType.AuditionWriting:
+                    {
+                        if (userAnswer == null) return null;
+                        (isCorrect, bool isTypo) = isTypingPermissible(expectedCard, userAnswer, cardSide);
+
+                        if (!isCorrect) return Rating.Again;
+
+                        string expectedText = cardSide == CardSideType.Term ? expectedCard.Definition?.Text : expectedCard.Term?.Text;
+                        int lengthForCalculation = expectedText != null ? expectedText.Length : 0;
+
+                        double baseReactionTimeMs = 2000;
+                        double timePerCharacterMs = 500;
+
+                        double estimatedAudioDurationMs = 1000 + (lengthForCalculation * 120);
+
+                        double easyThresholdMs = baseReactionTimeMs + estimatedAudioDurationMs + (lengthForCalculation * timePerCharacterMs);
+                        double goodThresholdMs = easyThresholdMs * 1.5;
+
+                        if (durationMs < easyThresholdMs)
+                            return isTypo ? Rating.Good : Rating.Easy;
+                        if (durationMs < goodThresholdMs)
+                            return isTypo ? Rating.Hard : Rating.Good;
+
+                        return Rating.Hard;
+                    }
+                case TeachingMethodsType.AuditionChoosing:
+                    {
+                        if (!isCorrect) return Rating.Again;
+
+                        if (mistakesCount is > 0)
+                        {
+                            return mistakesCount > 1 ? Rating.Again : Rating.Hard;
+                        }
+
+                        string promptText = cardSide == CardSideType.Term ? expectedCard.Term?.Text : expectedCard.Definition?.Text;
+                        int lengthForCalculation = promptText != null ? promptText.Length : 0;
+
+                        double estimatedAudioDurationMs = 1000 + (lengthForCalculation * 120);
+
+                        double easyThresholdMs = 4000 + estimatedAudioDurationMs;
+                        double goodThresholdMs = 10000 + estimatedAudioDurationMs;
+
+                        if (durationMs < easyThresholdMs) return Rating.Easy;
+                        if (durationMs < goodThresholdMs) return Rating.Good;
+
+                        return Rating.Hard;
+                    }
                 default:
                     return null;
             }

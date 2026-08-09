@@ -5,7 +5,8 @@
         FlashCards,
         Choosing,
         Writing,
-        Audition,
+        AuditionChoosing,
+        AuditionWriting,
         Mixed,
         Fsrs
     }
