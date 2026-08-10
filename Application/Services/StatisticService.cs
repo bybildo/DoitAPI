@@ -181,6 +181,22 @@ namespace Application.Services
 
                         return Rating.Hard;
                     }
+                case TeachingMethodsType.Matching:
+                    {
+                        if (!isCorrect) return Rating.Again;
+
+
+                        if (mistakesCount > 0)
+                        {
+                            return mistakesCount > 1 ? Rating.Again : Rating.Hard;
+                        }
+
+                        if (durationMs < 5000) return Rating.Easy;
+
+                        if (durationMs < 12000) return Rating.Good;
+
+                        return Rating.Hard;
+                    }
                 default:
                     return null;
             }
@@ -200,7 +216,7 @@ namespace Application.Services
 
             int typoDistance = StringUtils.GetLevenshteinDistance(expectedAnswer.ToLower(), userAnswer.ToLower());
 
-            int allowedTypos = expectedAnswer.Length > 6 ? 2 : 1;   
+            int allowedTypos = expectedAnswer.Length > 6 ? 2 : 1;
 
             if (typoDistance == 0)
                 return (isCorrect: true, isTypo: false);

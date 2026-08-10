@@ -7,7 +7,7 @@
         Writing,
         AuditionChoosing,
         AuditionWriting,
-        Mixed,
-        Fsrs
+        Matching,
+
     }
 }

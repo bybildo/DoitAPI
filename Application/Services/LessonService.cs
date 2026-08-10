@@ -191,8 +191,8 @@ namespace Application.Services
                 if (cardsStatisticsDict.TryGetValue(card.Id, out var stats))
                     cardsProgressDict.Add(card.Id, LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, memorizationType));
 
-            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing,
-            TeachingMethodsType.AuditionChoosing, TeachingMethodsType.AuditionWriting };
+            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing, 
+            TeachingMethodsType.AuditionChoosing, TeachingMethodsType.AuditionWriting, TeachingMethodsType.Matching };
 
             List<string> tags = new() { lesson.Topic.Name };
             tags.AddRange(lesson.LessonTags.Select(x => x.Tag.Text).ToList());
