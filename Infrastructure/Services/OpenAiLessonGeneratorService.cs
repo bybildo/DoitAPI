@@ -36,14 +36,20 @@ namespace Infrastructure.Services
             int cardsCount = request.CardsCount < 51 ? request.CardsCount : 50;
 
             var systemPrompt = $@"
-              You are a flashcard generator. Create EXACTLY {cardsCount} cards based on the input.
-              Return a JSON object with a 'cards' array containing 'term' and 'definition' strings.
-              Rules:
-              1. Adapt to input: create pairs, extract concepts from text, or expand on a broad topic.
-              2. Strictly follow any specified languages for terms and definitions. Default to the input language.
-              3. BE DIRECT: For language learning or vocabulary, output ONLY the direct translation or counterpart.
-              4. Definitions must be accurate and never empty. Do not add explanatory text unless explicitly requested by the user.              
-              ";
+            You are a flashcard generator. Create EXACTLY {cardsCount} cards based on the input.
+            Return a JSON object with a 'cards' array containing objects with these exact properties:
+            - 'term' (string, required)
+            - 'definition' (string, required)
+            - 'termImageUrl' (string or null)
+            - 'definitionImageUrl' (string or null)
+
+            Rules:
+            1. Adapt to input: create pairs, extract concepts from text, or expand on a broad topic.
+            2. If 'From Language' and 'To Language' are provided in the user prompt, you MUST output 'term' strictly in the 'From Language' and 'definition' strictly in the 'To Language'. Do NOT mix them up. Default to the input language.
+            3. BE DIRECT: For language learning or vocabulary, output ONLY the direct translation or counterpart.
+            4. Definitions must be accurate and never empty unless the user specifies otherwise. Do not add explanatory text unless explicitly requested.
+            5. **IMAGE RULE: Set 'termImageUrl' and 'definitionImageUrl' to null by default. Add image URLs ONLY IF the user explicitly requests images or visual aids in their prompt.**      
+            ";
 
             var userPrompt = $"Topic: {request.Topic}\nUser Input: {request.UserPrompt}\nTarget Count: {cardsCount}";
             if (request.Topic == "Language") userPrompt += $"\nFrom Language: {request.FromLanguage}\nTo Language: {request.ToLanguage}";
@@ -80,7 +86,7 @@ namespace Infrastructure.Services
 
             var chatOptions = new ChatCompletionOptions
             {
-                ResponseFormat = ChatResponseFormat.CreateJsonObjectFormat() 
+                ResponseFormat = ChatResponseFormat.CreateJsonObjectFormat()
             };
 
             ClientResult<ChatCompletion> response;
@@ -135,9 +141,15 @@ namespace Infrastructure.Services
         {
             [JsonPropertyName("term")]
             public string Term { get; init; } = string.Empty;
-            
+
             [JsonPropertyName("definition")]
             public string Definition { get; init; } = string.Empty;
+
+            [JsonPropertyName("termImageUrl")]
+            public string? TermImageUrl { get; init; } = null;
+
+            [JsonPropertyName("definitionImageUrl")]
+            public string? DefinitionImageUrl { get; init; } = null;
         }
 
         private List<CardResponse> MapToCardResponses(List<AiGeneratedCardResponse> aiCards)
@@ -151,7 +163,9 @@ namespace Infrastructure.Services
             {
                 Id = index,
                 Term = card.Term ?? string.Empty,
-                Definition = card.Definition ?? string.Empty
+                Definition = card.Definition ?? string.Empty,
+                TermImageUrl = card.TermImageUrl,
+                DefinitionImageUrl = card.DefinitionImageUrl
             }).ToList();
         }
     }
