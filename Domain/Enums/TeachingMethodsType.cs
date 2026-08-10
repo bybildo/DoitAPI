@@ -8,6 +8,6 @@
         AuditionChoosing,
         AuditionWriting,
         Matching,
-
+        TrueOrFalse
     }
 }

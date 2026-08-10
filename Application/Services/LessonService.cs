@@ -192,7 +192,7 @@ namespace Application.Services
                     cardsProgressDict.Add(card.Id, LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, memorizationType));
 
             List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing, 
-            TeachingMethodsType.AuditionChoosing, TeachingMethodsType.AuditionWriting, TeachingMethodsType.Matching };
+            TeachingMethodsType.AuditionChoosing, TeachingMethodsType.AuditionWriting, TeachingMethodsType.Matching, TeachingMethodsType.TrueOrFalse };
 
             List<string> tags = new() { lesson.Topic.Name };
             tags.AddRange(lesson.LessonTags.Select(x => x.Tag.Text).ToList());

@@ -185,7 +185,6 @@ namespace Application.Services
                     {
                         if (!isCorrect) return Rating.Again;
 
-
                         if (mistakesCount > 0)
                         {
                             return mistakesCount > 1 ? Rating.Again : Rating.Hard;
@@ -194,6 +193,17 @@ namespace Application.Services
                         if (durationMs < 5000) return Rating.Easy;
 
                         if (durationMs < 12000) return Rating.Good;
+
+                        return Rating.Hard;
+                    }
+                case TeachingMethodsType.TrueOrFalse:
+                    {
+                        if (!isCorrect) return Rating.Again;
+
+                        if (mistakesCount > 0) return Rating.Again;
+
+                        if (durationMs < 3000) return Rating.Easy;
+                        if (durationMs < 8000) return Rating.Good;
 
                         return Rating.Hard;
                     }
