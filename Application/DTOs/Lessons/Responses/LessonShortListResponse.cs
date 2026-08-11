@@ -11,6 +11,7 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public int CardsCount { get; init; }
         [Required] public string? ImageUrl { get; init; }
         [Required] public bool IsHavePictures { get; init; }
+        public DateTime? OpenedAt { get; init; }
         public int? Progress { get; init; } = null;
     }
 }

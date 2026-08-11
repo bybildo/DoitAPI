@@ -442,8 +442,11 @@ namespace Infrastructure.Migrations
                     b.Property<long>("LessonId")
                         .HasColumnType("bigint");
 
-                    b.Property<int>("MemorizationType")
+                    b.Property<int?>("MemorizationType")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("OpenedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("UserId", "LessonId");
 

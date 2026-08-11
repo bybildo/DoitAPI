@@ -5,6 +5,7 @@ using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
+using DocumentFormat.OpenXml.Office2016.Excel;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
@@ -157,6 +158,8 @@ namespace Application.Services
 
                 var progress = LearningMemorizationTypeHelper.CalculateProgressValue(lessonStabilities, memorizationType);
 
+                var openedAt = x.UserLessonSettings.FirstOrDefault();
+
                 return
                 new LessonsShortListResponse()
                 {
@@ -168,6 +171,7 @@ namespace Application.Services
                     ImageUrl = x.ImageUrl,
                     Progress = progress,
                     IsHavePictures = x.IsHavePictures,
+                    OpenedAt = openedAt?.OpenedAt ?? null
                 };
             }).ToList();
 
@@ -191,7 +195,7 @@ namespace Application.Services
                 if (cardsStatisticsDict.TryGetValue(card.Id, out var stats))
                     cardsProgressDict.Add(card.Id, LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, memorizationType));
 
-            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing, 
+            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing,
             TeachingMethodsType.AuditionChoosing, TeachingMethodsType.AuditionWriting, TeachingMethodsType.Matching, TeachingMethodsType.TrueOrFalse, TeachingMethodsType.Memory };
 
             List<string> tags = new() { lesson.Topic.Name };
@@ -246,10 +250,19 @@ namespace Application.Services
 
         public async Task<List<CardResponse>> GetCardsByLessonIdAsync(long userId, Guid lessonId, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GetByPublicIdAsyncWithCards(lessonId, ct);
+            var lesson = await _lessonRepository.GetByPublicIdAsyncWithCards(lessonId, ct, userId);
 
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
+            if (existingSettings == null)
+            {
+                var newSettings = new UserLessonSettings(userId, lesson.Id, DateTime.UtcNow);
+                await _lessonRepository.AddUserLessonSettingsAsync(newSettings, ct);
+            }
+            else
+                existingSettings.OpenedAt = DateTime.UtcNow;
 
             var fromLangCode = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode;
             var toLangCode = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.ToLanguage).LanguageCode;
@@ -269,22 +282,25 @@ namespace Application.Services
                 })
                .ToList();
 
+            await _unitOfWork.SaveChangesAsync(ct);
             return cards;
         }
 
         public async Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GetByPublicIdAsync(request.LessonId, ct);
+            var lesson = await _lessonRepository.GetByPublicIdAsyncWithUserSettings(request.LessonId, userId, ct);
 
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
-            var userLessonSettings = new UserLessonSettings(userId, lesson.Id, request.MemorizationType);
-
-            if (request.MemorizationType != LearningMemorizationType.Standard)
-                await _lessonRepository.AddOrUpdateMemorizationAsync(userLessonSettings, ct);
+            var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
+            if (existingSettings == null)
+            {
+                var newSettings = new UserLessonSettings(userId, lesson.Id, request.MemorizationType);
+                await _lessonRepository.AddUserLessonSettingsAsync(newSettings, ct);
+            }
             else
-                await _lessonRepository.RemoveMemorizationAsync(userLessonSettings, ct);
+                existingSettings.MemorizationType = request.MemorizationType;
 
             await _unitOfWork.SaveChangesAsync(ct);
         }

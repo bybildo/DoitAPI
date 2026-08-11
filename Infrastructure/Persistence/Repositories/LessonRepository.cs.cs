@@ -24,6 +24,13 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Lessons.FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
+        public async Task<Lesson?> GetByPublicIdAsyncWithUserSettings(Guid publicLessonId, long userId, CancellationToken ct)
+        {
+            return await _dbContext.Lessons
+                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
+                .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
+        }
+
         public async Task<List<Lesson>> GetListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             IQueryable<Lesson> query = _dbContext.Lessons
@@ -53,28 +60,18 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
-        public async Task<Lesson?> GetByPublicIdAsyncWithCards(Guid publicLessonId, CancellationToken ct)
+        public async Task<Lesson?> GetByPublicIdAsyncWithCards(Guid publicLessonId, CancellationToken ct, long? userId = null)
         {
             return await _dbContext.Lessons
                 .Include(x => x.Cards).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
                 .Include(x => x.Cards).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
+                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
-        public async Task AddOrUpdateMemorizationAsync(UserLessonSettings userLessonSettings, CancellationToken ct)
+        public async Task AddUserLessonSettingsAsync(UserLessonSettings userLessonSettings, CancellationToken ct)
         {
-            var existing = await _dbContext.UserLessonSettings
-                .FirstOrDefaultAsync(x => x.UserId == userLessonSettings.UserId && x.LessonId == userLessonSettings.LessonId, ct);
-
-            if (existing == null)
-                _dbContext.UserLessonSettings.Add(userLessonSettings);
-            else
-                existing.MemorizationType = userLessonSettings.MemorizationType;
-        }
-
-        public async Task RemoveMemorizationAsync(UserLessonSettings userLessonSettings, CancellationToken ct)
-        {
-            _dbContext.UserLessonSettings.Remove(userLessonSettings);
+             _dbContext.Add(userLessonSettings);
         }
     }
 }

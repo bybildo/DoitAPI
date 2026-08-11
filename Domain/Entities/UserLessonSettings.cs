@@ -10,15 +10,23 @@ namespace Domain.Entities
         public long LessonId { get; private set; }
         public Lesson Lesson { get; private set; }
 
-        public LearningMemorizationType MemorizationType { get; set; }
+        public LearningMemorizationType MemorizationType { get; set; } = LearningMemorizationType.Standard;
+        public DateTime? OpenedAt { get; set; } = null;
 
         private UserLessonSettings() { }
 
-        public UserLessonSettings(long userId, long lessonId, LearningMemorizationType memorizationType = LearningMemorizationType.Standard)
+        public UserLessonSettings(long userId, long lessonId, LearningMemorizationType memorizationType)
         {
             UserId = userId;
             LessonId = lessonId;
             MemorizationType = memorizationType;
+        }
+
+        public UserLessonSettings(long userId, long lessonId, DateTime openedAt)
+        {
+            UserId = userId;
+            LessonId = lessonId;
+            OpenedAt = openedAt;
         }
     }
 }
