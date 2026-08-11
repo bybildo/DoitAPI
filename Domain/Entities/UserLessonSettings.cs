@@ -11,9 +11,16 @@ namespace Domain.Entities
         public Lesson Lesson { get; private set; }
 
         public LearningMemorizationType MemorizationType { get; set; } = LearningMemorizationType.Standard;
+        public bool IsFavorite { get; set; } = false;
         public DateTime? OpenedAt { get; set; } = null;
 
         private UserLessonSettings() { }
+
+        public UserLessonSettings(long userId, long lessonId)
+        {
+            UserId = userId;
+            LessonId = lessonId;
+        }
 
         public UserLessonSettings(long userId, long lessonId, LearningMemorizationType memorizationType)
         {

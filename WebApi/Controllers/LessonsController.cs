@@ -51,15 +51,6 @@ namespace WebApi.Controllers
             return await _lessonService.GetCardsByLessonIdAsync(userId, lessonId, ct);
         }
 
-        [HttpPost("settings/updateMemorization")]
-        [Authorize]
-        public async Task<IActionResult> AddMemorization([FromBody] UpdateLearningMemorizationRequest request, CancellationToken ct)
-        {
-            var userId = await GetUserIdAsync();
-            await _lessonService.AddLessonMemorizationAsync(userId, request, ct);
-            return Ok();
-        }
-
         [HttpPost("drafts")]
         [Authorize]
         public async Task<IActionResult> AddLessonDraft([FromBody] AddLessonDraftRequest request, CancellationToken ct)
@@ -103,7 +94,7 @@ namespace WebApi.Controllers
                 return BadRequest("Invalid file format. Only JPG, PNG, and WebP are allowed.");
             }
 
-            var userId = await GetUserIdAsync(true);
+            var userId = await GetUserIdAsync();
 
             var newImageUrl = await _lessonService.UpdateLessonImageAsync(
                 userId,
@@ -112,6 +103,24 @@ namespace WebApi.Controllers
                 ct);
 
             return Ok(new { Url = newImageUrl });
+        }
+
+        [HttpPost("settings/updateMemorization")]
+        [Authorize]
+        public async Task<IActionResult> AddMemorization([FromBody] UpdateLearningMemorizationRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _lessonService.AddLessonMemorizationAsync(userId, request, ct);
+            return Ok();
+        }
+
+        [HttpPost("settings/updateFavorite")]
+        [Authorize]
+        public async Task<IActionResult> UpdateFavorite([FromBody] UpdateFavoriteRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _lessonService.UpdateFavoriteAsync(userId, request, ct);
+            return Ok();
         }
     }
 }

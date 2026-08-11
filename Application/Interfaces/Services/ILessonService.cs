@@ -16,5 +16,6 @@ namespace Application.Interfaces.Services
         Task<LessonDraftResponse?> GetDraftAsync(long userId, Guid draftId, CancellationToken ct);
         Task DeleteDraftAsync(long userId, Guid draftId, CancellationToken ct);
         Task<string> UpdateLessonImageAsync(long userId, Guid lessonId, Stream image, CancellationToken ct);
+        Task UpdateFavoriteAsync(long userId, UpdateFavoriteRequest request, CancellationToken ct);
     }
 }

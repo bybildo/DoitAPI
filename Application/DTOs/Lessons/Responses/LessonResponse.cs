@@ -16,10 +16,11 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public required PrivacyType Privacy { get; init; }
         [Required] public required List<TeachingMethodsType> TeachingMethods { get; init; }
         [Required] public required DateTime CreatedAt { get; init; }
-        public required DateTime? LastRepetitionAt { get; init; }
         [Required] public required int Progress { get; init; }
         [Required] public required List<string> Tags { get; init; }
         [Required] public required LearningMemorizationType MemorizationType { get; init; }
         [Required] public required CardWithProgressResponse[] Cards { get; init; }
+        [Required] public required bool IsFavorite { get; init; }
+        public required DateTime? LastRepetitionAt { get; init; }
     }
 }

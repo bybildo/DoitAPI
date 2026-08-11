@@ -442,7 +442,10 @@ namespace Infrastructure.Migrations
                     b.Property<long>("LessonId")
                         .HasColumnType("bigint");
 
-                    b.Property<int?>("MemorizationType")
+                    b.Property<bool>("IsFavorite")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MemorizationType")
                         .HasColumnType("integer");
 
                     b.Property<DateTime?>("OpenedAt")
