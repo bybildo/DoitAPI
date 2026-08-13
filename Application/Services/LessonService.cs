@@ -44,6 +44,7 @@ namespace Application.Services
             _audioService = audioService;
         }
 
+        #region Lessons
         public async Task<Guid> AddAsync(long userId, AddLessonRequest lessonRequest, CancellationToken ct)
         {
             if (lessonRequest.FromDraftId != null)
@@ -136,47 +137,6 @@ namespace Application.Services
             return lesson.PublicId;
         }
 
-        public async Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
-        {
-            var lessons = await _lessonRepository.GetListByUserIdAsync(userId, limit, ct);
-
-            if (lessons.Count == 0)
-                return new List<LessonsShortListResponse>();
-
-            var allCardIds = lessons.SelectMany(l => l.Cards.Select(c => c.Id)).ToList();
-            var cardsStatisticsDict = await _cardStatisticsRepository.GetStabilityDictionaryByCardsIdsAsync(userId, allCardIds, ct);
-
-            List<LessonsShortListResponse> lessonsShortResponses = lessons.Select(x =>
-            {
-                var memorizationType = x.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard;
-
-                var lessonStabilities = new List<double>(x.Cards.Count);
-                foreach (var card in x.Cards)
-                    if (cardsStatisticsDict.TryGetValue(card.Id, out var stability))
-                        lessonStabilities.Add(stability);
-
-                var progress = LearningMemorizationTypeHelper.CalculateProgressValue(lessonStabilities, memorizationType);
-
-                var openedAt = x.UserLessonSettings.FirstOrDefault()?.OpenedAt ?? null;
-
-                return
-                new LessonsShortListResponse()
-                {
-                    Id = x.PublicId,
-                    Title = x.Title,
-                    Description = x.Description,
-                    Topic = x.Topic.Name,
-                    CardsCount = x.Cards.Count,
-                    ImageUrl = x.ImageUrl,
-                    Progress = progress,
-                    IsHavePictures = x.IsHavePictures,
-                    OpenedAt = openedAt
-                };
-            }).ToList();
-
-            return lessonsShortResponses;
-        }
-
         public async Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct)
         {
             var lesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, lessonId, ct);
@@ -252,6 +212,25 @@ namespace Application.Services
             return lessonResponse;
         }
 
+        public async Task<string> UpdateLessonImageAsync(long userId, Guid lessonId, Stream image, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicIdAsync(lessonId, ct);
+
+            if (lesson == null || lesson.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var imageUrl = await _fileStorageService.UploadImageAsync(image, lessonId.ToString(), UploadType.LessonImage, ct);
+
+            lesson.ImageUrl = imageUrl;
+            lesson.UpdatedAt = DateTime.UtcNow;
+
+            await _unitOfWork.SaveChangesAsync(ct);
+            return imageUrl;
+        }
+
+        #endregion
+
+        #region Cards
         public async Task<List<CardResponse>> GetCardsByLessonIdAsync(long userId, Guid lessonId, CancellationToken ct)
         {
             var lesson = await _lessonRepository.GetByPublicIdAsyncWithCards(lessonId, ct, userId);
@@ -289,7 +268,9 @@ namespace Application.Services
             await _unitOfWork.SaveChangesAsync(ct);
             return cards;
         }
+        #endregion
 
+        #region Draft
         public async Task AddOrUpdateDraftAsync(long userId, AddLessonDraftRequest request, CancellationToken ct)
         {
             LessonDraft? lessonDraft = null;
@@ -361,23 +342,69 @@ namespace Application.Services
             await _lessonDraftRepository.DeleteAsync(draft, ct);
             await _unitOfWork.SaveChangesAsync(ct);
         }
+        #endregion
 
-        public async Task<string> UpdateLessonImageAsync(long userId, Guid lessonId, Stream image, CancellationToken ct)
+        #region LessonsList
+        public async Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GetByPublicIdAsync(lessonId, ct);
-
-            if (lesson == null || lesson.User.Id != userId)
-                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
-
-            var imageUrl = await _fileStorageService.UploadImageAsync(image, lessonId.ToString(), UploadType.LessonImage, ct);
-
-            lesson.ImageUrl = imageUrl;
-            lesson.UpdatedAt = DateTime.UtcNow;
-
-            await _unitOfWork.SaveChangesAsync(ct);
-            return imageUrl;
+            var lessons = await _lessonRepository.GetListByUserIdAsync(userId, limit, ct);
+            return await ShortListResponseProcess(userId, lessons, ct);
         }
 
+        public async Task<List<LessonsShortListResponse>> GetFavoriteLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
+        {
+            var lessons = await _lessonRepository.GetFavoriteListAsync(userId, limit, ct);
+            return await ShortListResponseProcess(userId, lessons, ct);
+        }
+
+        public async Task<List<LessonsShortListResponse>> GetLatestLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
+        {
+            var lessons = await _lessonRepository.GetLatestListByUserIdAsync(userId, limit, ct);
+            return await ShortListResponseProcess(userId, lessons, ct);
+        }
+
+        private async Task<List<LessonsShortListResponse>> ShortListResponseProcess(long userId, List<Lesson> lessons, CancellationToken ct)
+        {
+            if (lessons.Count == 0)
+                return new List<LessonsShortListResponse>();
+
+            var allCardIds = lessons.SelectMany(l => l.Cards.Select(c => c.Id)).ToList();
+            var cardsStatisticsDict = await _cardStatisticsRepository.GetStabilityDictionaryByCardsIdsAsync(userId, allCardIds, ct);
+
+            List<LessonsShortListResponse> lessonsShortResponses = lessons.Select(x =>
+            {
+                var memorizationType = x.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard;
+
+                var lessonStabilities = new List<double>(x.Cards.Count);
+                foreach (var card in x.Cards)
+                    if (cardsStatisticsDict.TryGetValue(card.Id, out var stability))
+                        lessonStabilities.Add(stability);
+
+                var progress = LearningMemorizationTypeHelper.CalculateProgressValue(lessonStabilities, memorizationType);
+
+                var openedAt = x.UserLessonSettings.FirstOrDefault()?.OpenedAt ?? null;
+
+                return
+                new LessonsShortListResponse()
+                {
+                    Id = x.PublicId,
+                    Title = x.Title,
+                    Description = x.Description,
+                    Topic = x.Topic.Name,
+                    CardsCount = x.Cards.Count,
+                    ImageUrl = x.ImageUrl,
+                    Progress = progress,
+                    IsHavePictures = x.IsHavePictures,
+                    OpenedAt = openedAt
+                };
+            }).ToList();
+
+            return lessonsShortResponses;
+        }
+
+        #endregion
+
+        #region UserLessonSettings
         public async Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct)
         {
             var lesson = await _lessonRepository.GetByPublicIdAsyncWithUserSettings(request.LessonId, userId, ct);
@@ -415,5 +442,6 @@ namespace Application.Services
 
             await _unitOfWork.SaveChangesAsync(ct);
         }
+        #endregion
     }
 }

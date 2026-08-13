@@ -8,7 +8,6 @@ namespace Application.Interfaces.Services
     public interface ILessonService
     {
         Task<Guid> AddAsync(long userId, AddLessonRequest lessonRequest, CancellationToken ct);
-        Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct);
         Task<List<CardResponse>> GetCardsByLessonIdAsync(long userId, Guid lessonId, CancellationToken ct);
         Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct);
@@ -17,5 +16,8 @@ namespace Application.Interfaces.Services
         Task DeleteDraftAsync(long userId, Guid draftId, CancellationToken ct);
         Task<string> UpdateLessonImageAsync(long userId, Guid lessonId, Stream image, CancellationToken ct);
         Task UpdateFavoriteAsync(long userId, UpdateFavoriteRequest request, CancellationToken ct);
+        Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<LessonsShortListResponse>> GetFavoriteLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<LessonsShortListResponse>> GetLatestLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
     }
 }

@@ -2,7 +2,6 @@
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.Interfaces.Services;
-using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,6 +17,7 @@ namespace WebApi.Controllers
             _lessonService = lessonService;
         }
 
+        #region Lesson
         [HttpPost]
         [Authorize]
         public async Task<IActionResult> Add([FromBody] AddLessonRequest request, CancellationToken ct)
@@ -27,54 +27,12 @@ namespace WebApi.Controllers
             return Ok(lessonId);
         }
 
-        [HttpGet("myLessonsShortList")]
-        [Authorize]
-        public async Task<List<LessonsShortListResponse>> GetShortList([FromQuery] int? limit, CancellationToken ct)
-        {
-            var userId = await GetUserIdAsync();
-            return await _lessonService.GetLessonsShortListByUserIdAsync(userId, limit, ct);
-        }
-
         [HttpGet("{lessonId:guid}")]
         [AllowAnonymous]
         public async Task<LessonResponse> Get([FromRoute] Guid lessonId, CancellationToken ct)
         {
             var userId = await GetUserIdAsync(true);
             return await _lessonService.GetLessonByIdAsync(userId, lessonId, ct);
-        }
-
-        [HttpGet("{lessonId:guid}/cards")]
-        [AllowAnonymous]
-        public async Task<List<CardResponse>> GetCards([FromRoute] Guid lessonId, CancellationToken ct)
-        {
-            var userId = await GetUserIdAsync(true);
-            return await _lessonService.GetCardsByLessonIdAsync(userId, lessonId, ct);
-        }
-
-        [HttpPost("drafts")]
-        [Authorize]
-        public async Task<IActionResult> AddLessonDraft([FromBody] AddLessonDraftRequest request, CancellationToken ct)
-        {
-            var userId = await GetUserIdAsync();
-            await _lessonService.AddOrUpdateDraftAsync(userId, request, ct);
-            return Ok();
-        }
-
-        [HttpGet("drafts/{draftId:guid}")]
-        [Authorize]
-        public async Task<LessonDraftResponse> AddLessonDraft([FromRoute] Guid draftId, CancellationToken ct)
-        {
-            var userId = await GetUserIdAsync();
-            return await _lessonService.GetDraftAsync(userId, draftId, ct);
-        }
-
-        [HttpDelete("drafts/{draftId:guid}")]
-        [Authorize]
-        public async Task<IActionResult> DeleteLessonDraft([FromRoute] Guid draftId, CancellationToken ct)
-        {
-            var userId = await GetUserIdAsync();
-            await _lessonService.DeleteDraftAsync(userId, draftId, ct);
-            return Ok();
         }
 
         [HttpPost("imageUpdate")]
@@ -104,7 +62,73 @@ namespace WebApi.Controllers
 
             return Ok(new { Url = newImageUrl });
         }
+        #endregion
 
+        #region Cards
+        [HttpGet("{lessonId:guid}/cards")]
+        [AllowAnonymous]
+        public async Task<List<CardResponse>> GetCards([FromRoute] Guid lessonId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _lessonService.GetCardsByLessonIdAsync(userId, lessonId, ct);
+        }
+        #endregion
+
+        #region Draft
+        [HttpPost("drafts")]
+        [Authorize]
+        public async Task<IActionResult> AddLessonDraft([FromBody] AddLessonDraftRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _lessonService.AddOrUpdateDraftAsync(userId, request, ct);
+            return Ok();
+        }
+
+        [HttpGet("drafts/{draftId:guid}")]
+        [Authorize]
+        public async Task<LessonDraftResponse> AddLessonDraft([FromRoute] Guid draftId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _lessonService.GetDraftAsync(userId, draftId, ct);
+        }
+
+        [HttpDelete("drafts/{draftId:guid}")]
+        [Authorize]
+        public async Task<IActionResult> DeleteLessonDraft([FromRoute] Guid draftId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _lessonService.DeleteDraftAsync(userId, draftId, ct);
+            return Ok();
+        }
+        #endregion
+
+        #region LessonsList
+        [HttpGet("myShortList")]
+        [Authorize]
+        public async Task<List<LessonsShortListResponse>> GetShortList([FromQuery] int? limit, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _lessonService.GetLessonsShortListByUserIdAsync(userId, limit, ct);
+        }
+
+        [HttpGet("favoriteShortList")]
+        [Authorize]
+        public async Task<List<LessonsShortListResponse>> GetFavoriteShortList([FromQuery] int? limit, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _lessonService.GetFavoriteLessonsShortListByUserIdAsync(userId, limit, ct);
+        }
+
+        [HttpGet("latestShortList")]
+        [Authorize]
+        public async Task<List<LessonsShortListResponse>> GetLatestShortList([FromQuery] int? limit, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _lessonService.GetLatestLessonsShortListByUserIdAsync(userId, limit, ct);
+        }
+        #endregion
+
+        #region UserLessonSettings
         [HttpPost("settings/updateMemorization")]
         [Authorize]
         public async Task<IActionResult> AddMemorization([FromBody] UpdateLearningMemorizationRequest request, CancellationToken ct)
@@ -122,5 +146,6 @@ namespace WebApi.Controllers
             await _lessonService.UpdateFavoriteAsync(userId, request, ct);
             return Ok();
         }
+        #endregion
     }
 }

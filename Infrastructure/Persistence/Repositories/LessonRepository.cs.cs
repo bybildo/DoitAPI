@@ -31,22 +31,6 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
-        public async Task<List<Lesson>> GetListByUserIdAsync(long userId, int? limit, CancellationToken ct)
-        {
-            IQueryable<Lesson> query = _dbContext.Lessons
-                .AsSplitQuery()
-                .Include(x => x.Topic)
-                .Include(x => x.Cards)
-                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
-                .Where(x => x.UserId == userId)
-                .OrderByDescending(x => x.CreatedAt);
-
-            if (limit.HasValue && limit.Value > 0)
-                query = query.Take(limit.Value);
-
-            return await query.ToListAsync(ct);
-        }
-
         public async Task<Lesson?> GetByPublicIdAsyncWithDetails(long currentUserId, Guid publicLessonId, CancellationToken ct)
         {
             return await _dbContext.Lessons
@@ -71,7 +55,56 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task AddUserLessonSettingsAsync(UserLessonSettings userLessonSettings, CancellationToken ct)
         {
-             _dbContext.Add(userLessonSettings);
+            _dbContext.Add(userLessonSettings);
+        }
+
+        private IQueryable<Lesson> GetBaseLessonQuery(long userId)
+        {
+            return _dbContext.Lessons
+                .AsSplitQuery()
+                .Include(x => x.Topic)
+                .Include(x => x.Cards)
+                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId));
+        }
+
+        private async Task<List<Lesson>> ApplyLimitAndExecuteAsync(IQueryable<Lesson> query, int? limit, CancellationToken ct)
+        {
+            if (limit.HasValue && limit.Value > 0)
+            {
+                query = query.Take(limit.Value);
+            }
+
+            return await query.ToListAsync(ct);
+        }
+
+        public async Task<List<Lesson>> GetListByUserIdAsync(long userId, int? limit, CancellationToken ct)
+        {
+            var query = GetBaseLessonQuery(userId)
+                .Where(x => x.UserId == userId)
+                .OrderByDescending(x => x.CreatedAt);
+
+            return await ApplyLimitAndExecuteAsync(query, limit, ct);
+        }
+
+        public async Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct)
+        {
+            var query = GetBaseLessonQuery(userId)
+            .Where(x => x.UserLessonSettings.Any(s => s.UserId == userId && s.IsFavorite))
+            .OrderByDescending(x => x.CreatedAt);
+
+            return await ApplyLimitAndExecuteAsync(query, limit, ct);
+        }
+
+        public async Task<List<Lesson>> GetLatestListByUserIdAsync(long userId, int? limit, CancellationToken ct)
+        {
+            var query = GetBaseLessonQuery(userId)
+                .Where(x => x.UserLessonSettings.Any(s => s.UserId == userId && s.OpenedAt != null))
+
+                .OrderByDescending(x => x.UserLessonSettings
+                    .Where(s => s.UserId == userId)
+                    .Max(s => (DateTime?)s.OpenedAt));
+
+            return await ApplyLimitAndExecuteAsync(query, limit, ct);
         }
     }
 }
