@@ -62,6 +62,7 @@ namespace Infrastructure.Persistence.Repositories
         {
             return _dbContext.Lessons
                 .AsSplitQuery()
+                .AsNoTracking()
                 .Include(x => x.Topic)
                 .Include(x => x.Cards)
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId));
@@ -84,6 +85,21 @@ namespace Infrastructure.Persistence.Repositories
                 .OrderByDescending(x => x.CreatedAt);
 
             return await ApplyLimitAndExecuteAsync(query, limit, ct);
+        }
+
+        public async Task<List<LessonDraft>> GetDraftsListByUserIdAsync(long userId, int? limit, CancellationToken ct)
+        {
+            IQueryable<LessonDraft> query = _dbContext.LessonDrafts
+                .AsNoTracking()
+                .Where(x => x.UserId == userId)
+                .OrderByDescending(x => x.CreatedAt);
+
+            if (limit is > 0)
+            {
+                query = query.Take(limit.Value);
+            }
+
+            return await query.ToListAsync(ct);
         }
 
         public async Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct)

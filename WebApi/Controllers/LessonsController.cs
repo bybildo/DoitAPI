@@ -103,7 +103,7 @@ namespace WebApi.Controllers
         #endregion
 
         #region LessonsList
-        [HttpGet("myShortList")]
+        [HttpGet("list/myShortList")]
         [Authorize]
         public async Task<List<LessonsShortListResponse>> GetShortList([FromQuery] int? limit, CancellationToken ct)
         {
@@ -111,7 +111,15 @@ namespace WebApi.Controllers
             return await _lessonService.GetLessonsShortListByUserIdAsync(userId, limit, ct);
         }
 
-        [HttpGet("favoriteShortList")]
+        [HttpGet("list/myDraftList")]
+        [Authorize]
+        public async Task<List<LessonsShortListResponse>> GetDraftList([FromQuery] int? limit, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _lessonService.GetDraftsShortListByUserIdAsync(userId, limit, ct);
+        }
+            
+        [HttpGet("list/favoriteShortList")]
         [Authorize]
         public async Task<List<LessonsShortListResponse>> GetFavoriteShortList([FromQuery] int? limit, CancellationToken ct)
         {
@@ -119,7 +127,7 @@ namespace WebApi.Controllers
             return await _lessonService.GetFavoriteLessonsShortListByUserIdAsync(userId, limit, ct);
         }
 
-        [HttpGet("latestShortList")]
+        [HttpGet("list/latestShortList")]
         [Authorize]
         public async Task<List<LessonsShortListResponse>> GetLatestShortList([FromQuery] int? limit, CancellationToken ct)
         {

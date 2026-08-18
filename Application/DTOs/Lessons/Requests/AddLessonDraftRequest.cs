@@ -10,8 +10,8 @@ namespace Application.DTOs.Lessons.Requests
     {
         public Guid? Id { get; init; }
 
-        [MaxLength(LessonConstants.MaxTitleLength)]
-        public string? Title { get; init; }
+        [Required, MaxLength(LessonConstants.MaxTitleLength)]
+        public string Title { get; init; }
 
         [MaxLength(LessonConstants.MaxDescriptionLength)]
         public string? Description { get; init; }

@@ -1,7 +1,6 @@
 ﻿using Application.DTOs.Cards.Responses;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
-using Domain.Entities;
 
 namespace Application.Interfaces.Services
 {
@@ -17,6 +16,7 @@ namespace Application.Interfaces.Services
         Task<string> UpdateLessonImageAsync(long userId, Guid lessonId, Stream image, CancellationToken ct);
         Task UpdateFavoriteAsync(long userId, UpdateFavoriteRequest request, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<LessonsShortListResponse>> GetDraftsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetFavoriteLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetLatestLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
     }

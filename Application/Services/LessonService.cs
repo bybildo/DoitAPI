@@ -351,6 +351,25 @@ namespace Application.Services
             return await ShortListResponseProcess(userId, lessons, ct);
         }
 
+        public async Task<List<LessonsShortListResponse>> GetDraftsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
+        {
+            var lessonsDrafts = await _lessonRepository.GetDraftsListByUserIdAsync(userId, limit, ct);
+
+            List<LessonsShortListResponse> lessonsDraftShortResponses = lessonsDrafts.Select(x =>
+            {
+                return
+                new LessonsShortListResponse()
+                {
+                    Id = x.Id,
+                    Title = x.Title,
+                    OpenedAt = x.CreatedAt,
+                    Topic = x.Topic
+                };
+            }).ToList();
+
+            return lessonsDraftShortResponses;
+        }
+
         public async Task<List<LessonsShortListResponse>> GetFavoriteLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             var lessons = await _lessonRepository.GetFavoriteListAsync(userId, limit, ct);
