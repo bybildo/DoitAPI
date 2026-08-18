@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Lessons.Requests;
+using Application.DTOs.Lessons.Responses;
 using Domain.Entities;
 using Domain.Enums;
 
@@ -16,6 +17,8 @@ namespace Application.Interfaces.Repositories
         Task<List<LessonDraft>> GetDraftsListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct);
         Task<List<Lesson>> GetLatestListByUserIdAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<Lesson>> GetPopularListAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<Lesson>> GetWeekPopularListAsync(long userId, int? limit, CancellationToken ct);
         Task UpdateAllScoresAsync(CancellationToken ct);
     }
 }

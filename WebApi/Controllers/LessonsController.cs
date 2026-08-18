@@ -134,6 +134,22 @@ namespace WebApi.Controllers
             var userId = await GetUserIdAsync();
             return await _lessonService.GetLatestLessonsShortListByUserIdAsync(userId, limit, ct);
         }
+
+        [HttpGet("list/allPopularShortList")]
+        [AllowAnonymous]
+        public async Task<List<LessonsShortListResponse>> GetAllTimePopularShortList([FromQuery] int? limit, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _lessonService.GetAllTimePopularLessonsShortListAsync(userId, limit, ct);
+        }
+
+        [HttpGet("list/weekPopularShortList")]
+        [AllowAnonymous]
+        public async Task<List<LessonsShortListResponse>> GetWeekPopularShortList([FromQuery] int? limit, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _lessonService.GetWeekPopularLessonsShortListAsync(userId, limit, ct);
+        }
         #endregion
 
         #region UserLessonSettings

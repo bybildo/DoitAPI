@@ -123,6 +123,24 @@ namespace Infrastructure.Persistence.Repositories
             return await ApplyLimitAndExecuteAsync(query, limit, ct);
         }
 
+        public async Task<List<Lesson>> GetPopularListAsync(long userId, int? limit, CancellationToken ct)
+        {
+            var query = GetBaseLessonQuery(userId)
+                .OrderByDescending(x => x.AllTimeScore)
+                .ThenByDescending(x => x.CreatedAt);
+
+            return await ApplyLimitAndExecuteAsync(query, limit, ct);
+        }
+
+        public async Task<List<Lesson>> GetWeekPopularListAsync(long userId, int? limit, CancellationToken ct)
+        {
+            var query = GetBaseLessonQuery(userId)
+                .OrderByDescending(x => x.TrendingScore)
+                .ThenByDescending(x => x.CreatedAt);
+
+            return await ApplyLimitAndExecuteAsync(query, limit, ct);
+        }
+
         public async Task UpdateAllScoresAsync(CancellationToken ct)
         {
             var weekAgo = DateTime.UtcNow.AddDays(-7);

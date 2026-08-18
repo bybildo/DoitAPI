@@ -5,6 +5,7 @@ using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
+using DocumentFormat.OpenXml.Math;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
@@ -379,6 +380,18 @@ namespace Application.Services
         public async Task<List<LessonsShortListResponse>> GetLatestLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             var lessons = await _lessonRepository.GetLatestListByUserIdAsync(userId, limit, ct);
+            return await ShortListResponseProcess(userId, lessons, ct);
+        }
+
+        public async Task<List<LessonsShortListResponse>> GetAllTimePopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct)
+        {
+            var lessons = await _lessonRepository.GetPopularListAsync(userId, limit, ct);
+            return await ShortListResponseProcess(userId, lessons, ct);
+        }
+
+        public async Task<List<LessonsShortListResponse>> GetWeekPopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct)
+        {
+            var lessons = await _lessonRepository.GetWeekPopularListAsync(userId, limit, ct);
             return await ShortListResponseProcess(userId, lessons, ct);
         }
 
