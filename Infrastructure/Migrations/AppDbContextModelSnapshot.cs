@@ -172,6 +172,9 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int>("AllTimeScore")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -201,6 +204,9 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<int>("TopicId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TrendingScore")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -453,7 +459,7 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("UserId", "LessonId");
 
-                    b.HasIndex("LessonId");
+                    b.HasIndex("LessonId", "OpenedAt");
 
                     b.ToTable("UserLessonSettings");
                 });

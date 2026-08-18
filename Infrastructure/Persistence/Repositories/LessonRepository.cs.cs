@@ -122,5 +122,20 @@ namespace Infrastructure.Persistence.Repositories
 
             return await ApplyLimitAndExecuteAsync(query, limit, ct);
         }
+
+        public async Task UpdateAllScoresAsync(CancellationToken ct)
+        {
+            var weekAgo = DateTime.UtcNow.AddDays(-7);
+
+            await _dbContext.Lessons
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(lesson => lesson.AllTimeScore,
+                        lesson => _dbContext.UserLessonSettings
+                            .Count(x => x.LessonId == lesson.Id))
+                    .SetProperty(lesson => lesson.TrendingScore,
+                        lesson => _dbContext.UserLessonSettings
+                            .Count(x => x.LessonId == lesson.Id && x.OpenedAt >= weekAgo)
+                ), ct);
+        }
     }
 }

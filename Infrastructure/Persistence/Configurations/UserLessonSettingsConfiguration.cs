@@ -8,7 +8,9 @@ namespace Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<UserLessonSettings> builder)
         {
-            builder.HasKey(x => new { x.UserId, x.LessonId }); 
+            builder.HasKey(x => new { x.UserId, x.LessonId });
+
+            builder.HasIndex(x => new { x.LessonId, x.OpenedAt });
 
             builder.HasOne(x => x.User)
                 .WithMany(x => x.UserLessonSettings)

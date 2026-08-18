@@ -461,6 +461,11 @@ namespace Application.Services
 
             await _unitOfWork.SaveChangesAsync(ct);
         }
+
+        public async Task UpdateLessonScoresAsync(CancellationToken ct)
+        {
+           await _lessonRepository.UpdateAllScoresAsync(ct);
+        }
         #endregion
     }
 }

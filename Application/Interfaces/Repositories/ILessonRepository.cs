@@ -16,5 +16,6 @@ namespace Application.Interfaces.Repositories
         Task<List<LessonDraft>> GetDraftsListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct);
         Task<List<Lesson>> GetLatestListByUserIdAsync(long userId, int? limit, CancellationToken ct);
+        Task UpdateAllScoresAsync(CancellationToken ct);
     }
 }

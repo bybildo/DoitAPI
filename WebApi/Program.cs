@@ -10,6 +10,7 @@ using Infrastructure.Security;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
+using WebApi.BackgroundJobs;
 using WebApi.Extensions;
 using WebApi.Middlewares;
 
@@ -38,6 +39,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddHttpClient();
 
+builder.Services.AddHostedService<RecommendationRecalculationJob>();
 builder.Services.AddSingleton<IJwtService, JwtService>();
 builder.Services.AddSingleton<IFsrsService, FsrsService>();
 
