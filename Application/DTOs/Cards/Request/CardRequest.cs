@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Application.DTOs.Cards.Request
 {
     public record CardRequest
+
     {
         [MaxLength(LessonConstants.MaxLetterInCardLength)]
         public string? Term { get; init; }

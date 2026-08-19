@@ -8,6 +8,7 @@ namespace Application.DTOs.Lessons.Responses
     {
         [Required] public required Guid Id { get; init; }
         [Required] public required Guid AuthorId { get; init; }
+        [Required] public required string Topic { get; init; }
         [Required] public required string Title { get; init; }
         [Required] public required string Description { get; init; }
         [Required] public required string AuthorName { get; init; }
@@ -21,6 +22,9 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public required LearningMemorizationType MemorizationType { get; init; }
         [Required] public required CardWithProgressResponse[] Cards { get; init; }
         [Required] public required bool IsFavorite { get; init; }
+        public required string? FromLanguage { get; init; }
+        public required string? ToLanguage { get; init; }
+        public required string? ImageUrl { get; init; }
         public required DateTime? LastRepetitionAt { get; init; }
     }
 }

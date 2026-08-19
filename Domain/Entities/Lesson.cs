@@ -21,21 +21,22 @@ namespace Domain.Entities
 
         public LanguageDirection? LanguageDirection { get; private set; }
 
-        private readonly List<Card> _cards = new();
-        public IReadOnlyCollection<Card> Cards => _cards.AsReadOnly();
+        public List<Card> Cards { get; private set; } = new();
 
         public DateTime CreatedAt { get; private set; }
         public DateTime UpdatedAt { get; set; }
 
-        public PrivacyType Privacy { get; init; } = PrivacyType.Private;
+        public PrivacyType Privacy { get; set; } = PrivacyType.Private;
         public string? ImageUrl { get; set; }
         public bool IsHavePictures { get; set; } = false;
 
-        public ICollection<LessonTag> LessonTags { get; init; } = [];
-        public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = [];
+        public ICollection<LessonTag> LessonTags { get; private set; } = new List<LessonTag>();
+        public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = new List<UserLessonSettings>();
 
         public int AllTimeScore { get; private set; } = 0;
         public int TrendingScore { get; private set; } = 0;
+
+        public DateTime? DeletedAt { get; set; }
 
         private Lesson() { }
 
@@ -45,9 +46,57 @@ namespace Domain.Entities
             if (lessonId == Guid.Empty)
                 throw new InternalServerException("Lesson ID is empty");
 
-            if (userId == null || userId < 0)
+            if (userId == null || userId <= 0)
                 throw new EntityCreationException(DomainErrors.EmptyUserId);
 
+            ValidateBasicDetails(title, description, topicId, fromLanguage, toLanguage);
+
+            if (cards == null || cards.Count == 0)
+                throw new EntityCreationException(DomainErrors.EmptyCards);
+
+            if (cards.Count > LessonConstants.MaxCardsLength)
+                throw new EntityCreationException(DomainErrors.MaxCardsCountExceeded, LessonConstants.MaxCardsLength);
+
+            if (lessonTags != null && lessonTags.Count > LessonConstants.MaxTagsLength)
+                throw new EntityCreationException(DomainErrors.MaxTagCount);
+
+            this.PublicId = lessonId;
+            this.UserId = userId.Value;
+            this.Title = title.Trim();
+            this.Description = description?.Trim() ?? string.Empty;
+            this.TopicId = topicId;
+
+            if (topicId == SystemTopicIds.Language)
+                this.LanguageDirection = new LanguageDirection(fromLanguage, toLanguage);
+
+            this.Cards.AddRange(cards);
+            this.LessonTags = lessonTags ?? new List<LessonTag>();
+
+            this.CreatedAt = DateTime.UtcNow;
+            this.UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void UpdateDetails(string title, string description, int topicId, PrivacyType privacy, string? imageUrl,
+            string? fromLanguage = null, string? toLanguage = null)
+        {
+            ValidateBasicDetails(title, description, topicId, fromLanguage, toLanguage);
+
+            this.Title = title.Trim();
+            this.Description = description?.Trim() ?? string.Empty;
+            this.TopicId = topicId;
+            this.Privacy = privacy;
+            this.ImageUrl = imageUrl ?? string.Empty;
+
+            if (topicId == SystemTopicIds.Language)
+                this.LanguageDirection = new LanguageDirection(fromLanguage, toLanguage);
+            else
+                this.LanguageDirection = null;
+
+            this.UpdatedAt = DateTime.UtcNow;
+        }
+
+        private void ValidateBasicDetails(string title, string description, int topicId, string? fromLanguage, string? toLanguage)
+        {
             if (string.IsNullOrWhiteSpace(title))
                 throw new EntityCreationException(DomainErrors.TitleEmpty);
 
@@ -62,30 +111,6 @@ namespace Domain.Entities
 
             if (topicId == SystemTopicIds.Language && (!SupportedLanguages.IsSupported(fromLanguage) || !SupportedLanguages.IsSupported(toLanguage)))
                 throw new EntityCreationException(DomainErrors.LanguageNotSupported);
-
-            if (cards == null || cards.Count == 0)
-                throw new EntityCreationException(DomainErrors.EmptyCards);
-
-            if (cards.Count > LessonConstants.MaxCardsLength)
-                throw new EntityCreationException(DomainErrors.MaxCardsCountExceeded, LessonConstants.MaxCardsLength);
-
-            if (lessonTags != null && lessonTags.Count > LessonConstants.MaxTagsLength)
-                throw new EntityCreationException(DomainErrors.MaxTagCount);
-
-            if (topicId == SystemTopicIds.Language)
-                this.LanguageDirection = new LanguageDirection(fromLanguage, toLanguage);
-            else
-                this.LanguageDirection = null;
-
-            this.PublicId = lessonId;
-            this.UserId = userId.Value;
-            this.Title = title.Trim();
-            this.Description = description.Trim();
-            this.TopicId = topicId;
-            _cards.AddRange(cards);
-            this.CreatedAt = DateTime.UtcNow;
-            this.UpdatedAt = DateTime.UtcNow;
-            this.LessonTags = lessonTags;
         }
     }
 }

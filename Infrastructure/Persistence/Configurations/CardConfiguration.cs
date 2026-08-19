@@ -29,6 +29,8 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(x => x.TermImageUrl).HasMaxLength(500);
             builder.Property(x => x.DefinitionImageUrl).HasMaxLength(500);
 
+            builder.HasQueryFilter(x => !x.IsDeleted);
+
             builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
         }
     }

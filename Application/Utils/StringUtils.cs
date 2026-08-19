@@ -77,5 +77,15 @@ namespace Application.Utils
 
             return char.ToUpper(text[0]) + text.Substring(1).ToLower();
         }
+
+        public static string GetNormilizedCollocation(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return string.Empty;
+
+            var normalized = Regex.Replace(text.Trim(), @"\s+", " ");
+
+            return char.ToUpperInvariant(normalized[0]) + normalized[1..];
+        }
     }
 }

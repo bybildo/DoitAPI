@@ -27,6 +27,24 @@ namespace WebApi.Controllers
             return Ok(lessonId);
         }
 
+        [HttpPut]
+        [Authorize]
+        public async Task<IActionResult> Update([FromBody] UpdateLessonRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _lessonService.UpdateLessonAsync(userId, request, ct);
+            return Ok(request.FromLessonId);
+        }
+
+        [HttpDelete("{lessonId:guid}")]
+        [Authorize]
+        public async Task<IActionResult> Delete([FromRoute] Guid lessonId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _lessonService.MarkerDeleteLessonAsync(userId, lessonId, ct);
+            return Ok();
+        }
+
         [HttpGet("{lessonId:guid}")]
         [AllowAnonymous]
         public async Task<LessonResponse> Get([FromRoute] Guid lessonId, CancellationToken ct)

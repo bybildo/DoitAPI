@@ -16,6 +16,8 @@ namespace Domain.Entities
         public Collocation? Definition { get; init; }
         public string? DefinitionImageUrl { get; private set; }
 
+        public bool IsDeleted { get; set; } = false;
+
         private Card() { }
 
         public Card(long? termId, long? definitionId, string? termPictureUrl = null, string? definitionPictureUrl = null)
@@ -28,6 +30,18 @@ namespace Domain.Entities
             DefinitionId = definitionId;
             TermImageUrl = termPictureUrl;
             DefinitionImageUrl = definitionPictureUrl;
+        }
+
+        public void UpdateDetails(long? termId, long? definitionId, string? termImageUrl, string? definitionImageUrl)
+        {
+            if ((termId == null && termImageUrl == null)
+               || (definitionId == null && definitionImageUrl == null))
+                throw new EntityCreationException("Card must have term and definition");
+
+            TermId = termId;
+            DefinitionId = definitionId;
+            TermImageUrl = termImageUrl;
+            DefinitionImageUrl = definitionImageUrl;
         }
     }
 }

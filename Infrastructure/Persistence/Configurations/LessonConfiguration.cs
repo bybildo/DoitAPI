@@ -32,10 +32,6 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(x => x.Description)
                 .HasMaxLength(LessonConstants.MaxDescriptionLength);
 
-            builder.Navigation(x => x.Cards)
-              .HasField("_cards")
-              .UsePropertyAccessMode(PropertyAccessMode.Field);
-
             builder.OwnsOne(x => x.LanguageDirection, ld =>
             {
                 ld.Property(p => p.FromLanguage).HasColumnName("FromLanguage");
@@ -51,6 +47,8 @@ namespace Infrastructure.Persistence.Configurations
 
             builder.Property(x => x.Privacy).HasConversion<byte>().IsRequired();
             builder.Property(x => x.ImageUrl).HasMaxLength(500);
+
+            builder.HasQueryFilter(x => x.DeletedAt == null);
 
             builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
         }

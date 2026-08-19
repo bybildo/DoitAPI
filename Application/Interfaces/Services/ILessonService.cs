@@ -7,6 +7,8 @@ namespace Application.Interfaces.Services
     public interface ILessonService
     {
         Task<Guid> AddAsync(long userId, AddLessonRequest lessonRequest, CancellationToken ct);
+        Task UpdateLessonAsync(long userId, UpdateLessonRequest lessonRequest, CancellationToken ct);
+        Task MarkerDeleteLessonAsync(long userId, Guid lessonId, CancellationToken ct);
         Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct);
         Task<List<CardResponse>> GetCardsByLessonIdAsync(long userId, Guid lessonId, CancellationToken ct);
         Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct);

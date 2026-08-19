@@ -1,17 +1,18 @@
-﻿using Application.DTOs.Cards.Responses;
+﻿using Application.DTOs.Cards.Request;
+using Application.DTOs.Cards.Responses;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
-using DocumentFormat.OpenXml.Math;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Domain.ValueObjects;
 using Infrastructure.Persistence.Repositories;
+using System.Collections.Generic;
 
 namespace Application.Services
 {
@@ -162,7 +163,7 @@ namespace Application.Services
             List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing,
             TeachingMethodsType.AuditionChoosing, TeachingMethodsType.AuditionWriting, TeachingMethodsType.Matching, TeachingMethodsType.TrueOrFalse, TeachingMethodsType.Memory };
 
-            List<string> tags = new() { lesson.Topic.Name };
+            List<string> tags = new();
             tags.AddRange(lesson.LessonTags.Select(x => x.Tag.Text).ToList());
 
             var fromLangCode = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode;
@@ -172,6 +173,7 @@ namespace Application.Services
             {
                 Id = lesson.PublicId,
                 AuthorId = lesson.User.PublicId,
+                Topic = lesson.Topic.Name,
                 Title = lesson.Title,
                 Description = lesson.Description,
                 AuthorName = lesson.User.Id == userId ? "You" : lesson.User.Name,
@@ -185,6 +187,9 @@ namespace Application.Services
                 Progress = lesson.Cards.Count > 0 ? cardsProgressDict.Values.Sum() / lesson.Cards.Count : 0,
                 Tags = tags,
                 MemorizationType = memorizationType,
+                FromLanguage = lesson.LanguageDirection.FromLanguage,
+                ToLanguage = lesson.LanguageDirection.ToLanguage,
+                ImageUrl = lesson.ImageUrl,
                 Cards = lesson.Cards.Select((c, index) => new CardWithProgressResponse()
                 {
                     Index = index,
@@ -211,6 +216,182 @@ namespace Application.Services
             };
 
             return lessonResponse;
+        }
+
+        public async Task UpdateLessonAsync(long userId, UpdateLessonRequest lessonRequest, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, lessonRequest.FromLessonId, ct);
+
+            if (lesson == null || lesson.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var topic = await _topicService.GetTopicByNameAsync(lessonRequest.Topic, ct);
+            if (topic == null)
+                throw new EntityCreationException(DomainErrors.TopicDoesNotExist);
+
+            var normalizedTags = lessonRequest.Tags
+                .Select(StringUtils.GetNormilizedTag)
+                .Where(x => x.Length >= LessonConstants.MinTagTextLength && x.Length <= LessonConstants.MaxTagTextLength)
+                .ToList();
+            var currentTags = await _tagRepository.GetOrCreateIdsAsync(normalizedTags, ct);
+
+            var incomingPool = lessonRequest.Cards.Select(req => new
+            {
+                Request = req,
+                NormTerm = StringUtils.GetNormilizedCollocation(req.Term),
+                NormDef = StringUtils.GetNormilizedCollocation(req.Definition)
+            }).ToList();
+
+            var existingPool = lesson.Cards
+                .Select(c => new
+                {
+                    DbCard = c,
+                    NormTerm = StringUtils.GetNormilizedCollocation(c.Term.Text),
+                    NormDef = StringUtils.GetNormilizedCollocation(c.Definition.Text)
+                }).ToList();
+
+            var unchangedCards = new List<(Card DbCard, CardRequest Request)>();
+            var minorUpdatedCards = new List<(Card DbCard, CardRequest Request)>();
+            var newOrDrasticCards = new List<CardRequest>();
+            var deletedCards = new List<Card>();
+
+
+            foreach (var incoming in incomingPool.ToList())
+            {
+                var exactMatch = existingPool.FirstOrDefault(e =>
+                    e.NormTerm == incoming.NormTerm && e.NormDef == incoming.NormDef);
+
+                if (exactMatch != null)
+                {
+                    unchangedCards.Add((exactMatch.DbCard, incoming.Request));
+                    existingPool.Remove(exactMatch);
+                    incomingPool.Remove(incoming);
+                }
+            }
+
+            int maxAllowedTypos = 3;
+
+            foreach (var incoming in incomingPool.ToList())
+            {
+                var bestMatch = existingPool
+                    .Select(e => new
+                    {
+                        Existing = e,
+                        TermDistance = StringUtils.GetLevenshteinDistance(incoming.NormTerm, e.NormTerm),
+                        DefDistance = StringUtils.GetLevenshteinDistance(incoming.NormDef, e.NormDef)
+                    })
+                    .Select(m => new
+                    {
+                        m.Existing,
+                        TotalTypos = m.TermDistance + m.DefDistance
+                    })
+                    .Where(m => m.TotalTypos <= maxAllowedTypos && m.TotalTypos > 0)
+                    .OrderBy(m => m.TotalTypos)
+                    .FirstOrDefault();
+
+                if (bestMatch != null)
+                {
+                    minorUpdatedCards.Add((bestMatch.Existing.DbCard, incoming.Request));
+                    existingPool.Remove(bestMatch.Existing);
+                    incomingPool.Remove(incoming);
+                }
+            }
+
+            newOrDrasticCards.AddRange(incomingPool.Select(i => i.Request));
+            deletedCards.AddRange(existingPool.Select(e => e.DbCard));
+
+            var textsToFetch = minorUpdatedCards.SelectMany(x => new[] { x.Request.Term, x.Request.Definition })
+                .Concat(newOrDrasticCards.SelectMany(x => new[] { x.Term, x.Definition }))
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct()
+                .ToList();
+
+            Dictionary<string, Collocation> collocationMap = new();
+
+            if (textsToFetch.Any())
+            {
+                if (topic.Id == SystemTopicIds.Language)
+                    collocationMap = await _collocationService.GetOrCreateMapWithAudioAsync(
+                        textsToFetch,
+                        AzureSpeechUtils.GetVoiceDetails(lessonRequest.FromLanguage).LanguageCode,
+                        AzureSpeechUtils.GetVoiceDetails(lessonRequest.ToLanguage).LanguageCode,
+                        ct);
+                else
+                    collocationMap = await _collocationService.GetOrCreateMapAsync(textsToFetch, ct);
+            }
+
+            if (collocationMap.Values.Any(c => c.Id == 0))
+            {
+                await _unitOfWork.SaveChangesAsync(ct);
+            }
+
+            foreach (var card in deletedCards)
+            {
+                card.IsDeleted = true;
+            }
+
+            foreach (var (dbCard, request) in unchangedCards)
+            {
+                dbCard.UpdateDetails(dbCard.TermId, dbCard.DefinitionId, request.TermImageUrl, request.DefinitionImageUrl);
+            }
+
+            foreach (var (dbCard, request) in minorUpdatedCards)
+            {
+                var newTerm = !string.IsNullOrWhiteSpace(request.Term) ? collocationMap[request.Term] : null;
+                var newDef = !string.IsNullOrWhiteSpace(request.Definition) ? collocationMap[request.Definition] : null;
+
+                dbCard.UpdateDetails(newTerm?.Id, newDef?.Id, request.TermImageUrl, request.DefinitionImageUrl);
+            }
+
+            foreach (var request in newOrDrasticCards)
+            {
+                var term = !string.IsNullOrWhiteSpace(request.Term) ? collocationMap[request.Term] : null;
+                var def = !string.IsNullOrWhiteSpace(request.Definition) ? collocationMap[request.Definition] : null;
+
+                var newCard = new Card(term?.Id, def?.Id, request.TermImageUrl, request.DefinitionImageUrl)
+                {
+                    Term = term,
+                    Definition = def,
+                    Lesson = lesson
+                };
+            
+                lesson.Cards.Add(newCard);
+            }
+
+            lesson.UpdateDetails(
+                lessonRequest.Title,
+                lessonRequest.Description,
+                topic.Id,
+                lessonRequest.Privacy,
+                lessonRequest.ImageUrl,
+                lessonRequest.FromLanguage,
+                lessonRequest.ToLanguage
+            );
+
+            lesson.LessonTags.Clear();
+            foreach (var tag in currentTags)
+            {
+                lesson.LessonTags.Add(new LessonTag(tag) { Lesson = lesson });
+            }
+
+            lesson.IsHavePictures = lesson.Cards.Any(c =>
+                !c.IsDeleted && (!string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl)));
+
+            if (topic.Id == SystemTopicIds.Language)
+                await _audioService.UploadAudioToLessonCards(lesson, ct);
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task MarkerDeleteLessonAsync(long userId, Guid lessonId, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicIdAsync(lessonId, ct);
+
+            if (lesson == null || lesson.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            lesson.DeletedAt = DateTime.UtcNow;
+            await _unitOfWork.SaveChangesAsync(ct);
         }
 
         public async Task<string> UpdateLessonImageAsync(long userId, Guid lessonId, Stream image, CancellationToken ct)
@@ -477,7 +658,7 @@ namespace Application.Services
 
         public async Task UpdateLessonScoresAsync(CancellationToken ct)
         {
-           await _lessonRepository.UpdateAllScoresAsync(ct);
+            await _lessonRepository.UpdateAllScoresAsync(ct);
         }
         #endregion
     }
