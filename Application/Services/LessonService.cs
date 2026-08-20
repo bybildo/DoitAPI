@@ -187,8 +187,8 @@ namespace Application.Services
                 Progress = lesson.Cards.Count > 0 ? cardsProgressDict.Values.Sum() / lesson.Cards.Count : 0,
                 Tags = tags,
                 MemorizationType = memorizationType,
-                FromLanguage = lesson.LanguageDirection.FromLanguage,
-                ToLanguage = lesson.LanguageDirection.ToLanguage,
+                FromLanguage = lesson.LanguageDirection?.FromLanguage ?? string.Empty,
+                ToLanguage = lesson.LanguageDirection?.ToLanguage ?? string.Empty,
                 ImageUrl = lesson.ImageUrl,
                 Cards = lesson.Cards.Select((c, index) => new CardWithProgressResponse()
                 {
@@ -246,8 +246,8 @@ namespace Application.Services
                 .Select(c => new
                 {
                     DbCard = c,
-                    NormTerm = StringUtils.GetNormilizedCollocation(c.Term.Text),
-                    NormDef = StringUtils.GetNormilizedCollocation(c.Definition.Text)
+                    NormTerm = c.Term != null ? StringUtils.GetNormilizedCollocation(c.Term.Text) : null,
+                    NormDef = c.Definition != null ? StringUtils.GetNormilizedCollocation(c.Definition.Text) : null
                 }).ToList();
 
             var unchangedCards = new List<(Card DbCard, CardRequest Request)>();
