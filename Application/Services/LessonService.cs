@@ -57,7 +57,7 @@ namespace Application.Services
                 lastLesson.Title == lessonRequest.Title &&
                 DateTime.UtcNow - lastLesson.CreatedAt < TimeSpan.FromMinutes(1))
             {
-                throw new EntityAlreadyExistsException("A lesson with the same title was created less than a minute ago.");
+                throw new EntityAlreadyExistsException(DomainErrors.DuplicatedLesson);
             }
 
             var topic = await _topicService.GetTopicByNameAsync(lessonRequest.Topic, ct);
@@ -354,7 +354,7 @@ namespace Application.Services
                     Definition = def,
                     Lesson = lesson
                 };
-            
+
                 lesson.Cards.Add(newCard);
             }
 
@@ -410,6 +410,66 @@ namespace Application.Services
             return imageUrl;
         }
 
+        public async Task<Guid> CopyLessonAsync(long userId, CopyLessonRequest request, CancellationToken ct)
+        {
+            var sourceLesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, request.LessonId, ct);
+
+            if (sourceLesson == null || (sourceLesson.Privacy == PrivacyType.Private && sourceLesson.UserId != userId))
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            string copyLessonTitle = sourceLesson.Title;
+            if (!copyLessonTitle.EndsWith("(Copy)", StringComparison.OrdinalIgnoreCase))
+                copyLessonTitle += " (Copy)";
+            if (copyLessonTitle.Length > LessonConstants.MaxTitleLength)
+                copyLessonTitle = copyLessonTitle.Substring(0, LessonConstants.MaxTitleLength);
+
+            var lastLesson = (await _lessonRepository.GetListByUserIdAsync(userId, 1, ct)).FirstOrDefault();
+            if (lastLesson != null &&
+                lastLesson.Title == copyLessonTitle &&
+                DateTime.UtcNow - lastLesson.CreatedAt < TimeSpan.FromMinutes(1))
+            {
+                throw new EntityAlreadyExistsException(DomainErrors.DuplicatedLesson);
+            }
+
+            var newCards = sourceLesson.Cards
+                .Where(c => !c.IsDeleted)
+                .Select(c => new Card(
+                    c.TermId,
+                    c.DefinitionId,
+                    c.TermImageUrl,
+                    c.DefinitionImageUrl))
+                .ToList();
+
+            var newTags = sourceLesson.LessonTags
+                .Select(t => new LessonTag(t.Tag))
+                .ToList();
+
+            var newLessonId = Guid.NewGuid();;
+
+            var newLesson = new Lesson(
+                newLessonId,
+                userId,
+                copyLessonTitle,
+                sourceLesson.Description,
+                sourceLesson.TopicId,
+                newCards,
+                sourceLesson.LanguageDirection?.FromLanguage,
+                sourceLesson.LanguageDirection?.ToLanguage,
+                newTags)
+            {
+                Privacy = PrivacyType.Private,
+                ImageUrl = sourceLesson.ImageUrl,
+                IsHavePictures = sourceLesson.IsHavePictures
+            };
+
+            newCards.ForEach(c => c.Lesson = newLesson);
+            newTags.ForEach(t => t.Lesson = newLesson);
+
+            await _lessonRepository.AddAsync(newLesson, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return newLesson.PublicId;
+        }
         #endregion
 
         #region Cards

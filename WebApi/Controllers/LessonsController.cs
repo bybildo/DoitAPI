@@ -80,6 +80,15 @@ namespace WebApi.Controllers
 
             return Ok(new { Url = newImageUrl });
         }
+
+        [HttpPost("copy")]
+        [Authorize]
+        public async Task<IActionResult> Copy([FromBody] CopyLessonRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            var lessonId = await _lessonService.CopyLessonAsync(userId, request, ct);
+            return Ok(lessonId);
+        }
         #endregion
 
         #region Cards
