@@ -10,6 +10,8 @@ namespace Application.DTOs.Cards.Responses
         [Required]
         public double Stability { get; init; }
         [Required]
+        public double Difficulty { get; init; }
+        [Required]
         public DateTime? NextRepetitionAt { get; init; }
         [Required]
         public int Percent { get; init; }

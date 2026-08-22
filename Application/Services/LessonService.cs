@@ -12,7 +12,6 @@ using Domain.Enums;
 using Domain.Exceptions;
 using Domain.ValueObjects;
 using Infrastructure.Persistence.Repositories;
-using System.Collections.Generic;
 
 namespace Application.Services
 {
@@ -142,8 +141,8 @@ namespace Application.Services
         public async Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct)
         {
             var lesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, lessonId, ct);
-
-            if (lesson == null)
+ 
+            if (lesson == null || (lesson.Privacy == PrivacyType.Private && lesson.UserId != userId))
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
             var userLessonSettings = lesson.UserLessonSettings.FirstOrDefault();
@@ -178,7 +177,6 @@ namespace Application.Services
                 Description = lesson.Description,
                 AuthorName = lesson.User.Id == userId ? "You" : lesson.User.Name,
                 AuthorAvatar = lesson.User.PictureUrl,
-                LessonImage = lesson.ImageUrl,
                 TeachingMethods = teachingMethods,
                 CreatedAt = lesson.CreatedAt,
                 LastRepetitionAt = openedAt,
@@ -189,7 +187,7 @@ namespace Application.Services
                 MemorizationType = memorizationType,
                 FromLanguage = lesson.LanguageDirection?.FromLanguage ?? string.Empty,
                 ToLanguage = lesson.LanguageDirection?.ToLanguage ?? string.Empty,
-                ImageUrl = lesson.ImageUrl,
+                LessonImageUrl = lesson.ImageUrl,
                 Cards = lesson.Cards.Select((c, index) => new CardWithProgressResponse()
                 {
                     Index = index,
@@ -210,6 +208,7 @@ namespace Application.Services
                         Status = cardsStatisticsDict[c.Id].Status,
                         NextRepetitionAt = cardsStatisticsDict[c.Id].Due,
                         Stability = cardsStatisticsDict[c.Id].Stability,
+                        Difficulty = cardsStatisticsDict[c.Id].Difficulty,
                         Percent = cardsProgressDict[c.Id]
                     } : new()
                 }).ToArray(),

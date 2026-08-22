@@ -13,7 +13,6 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public required string Description { get; init; }
         [Required] public required string AuthorName { get; init; }
         [Required] public required string? AuthorAvatar { get; init; }
-        [Required] public required string? LessonImage { get; init; }
         [Required] public required PrivacyType Privacy { get; init; }
         [Required] public required List<TeachingMethodsType> TeachingMethods { get; init; }
         [Required] public required DateTime CreatedAt { get; init; }
@@ -24,7 +23,7 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public required bool IsFavorite { get; init; }
         public required string? FromLanguage { get; init; }
         public required string? ToLanguage { get; init; }
-        public required string? ImageUrl { get; init; }
+        public required string? LessonImageUrl { get; init; }
         public required DateTime? LastRepetitionAt { get; init; }
     }
 }

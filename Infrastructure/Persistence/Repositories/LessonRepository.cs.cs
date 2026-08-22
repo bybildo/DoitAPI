@@ -105,6 +105,7 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct)
         {
             var query = GetBaseLessonQuery(userId)
+            .Where(x => x.Privacy == PrivacyType.Public || x.UserId == userId)
             .Where(x => x.UserLessonSettings.Any(s => s.UserId == userId && s.IsFavorite))
             .OrderByDescending(x => x.CreatedAt);
 
@@ -114,6 +115,7 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Lesson>> GetLatestListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             var query = GetBaseLessonQuery(userId)
+                .Where(x => x.Privacy == PrivacyType.Public || x.UserId == userId)
                 .Where(x => x.UserLessonSettings.Any(s => s.UserId == userId && s.OpenedAt != null))
 
                 .OrderByDescending(x => x.UserLessonSettings
@@ -126,6 +128,7 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Lesson>> GetPopularListAsync(long userId, int? limit, CancellationToken ct)
         {
             var query = GetBaseLessonQuery(userId)
+                .Where(x => x.Privacy == PrivacyType.Public)
                 .OrderByDescending(x => x.AllTimeScore)
                 .ThenByDescending(x => x.CreatedAt);
 
@@ -135,6 +138,7 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Lesson>> GetWeekPopularListAsync(long userId, int? limit, CancellationToken ct)
         {
             var query = GetBaseLessonQuery(userId)
+                .Where(x => x.Privacy == PrivacyType.Public)
                 .OrderByDescending(x => x.TrendingScore)
                 .ThenByDescending(x => x.CreatedAt);
 
