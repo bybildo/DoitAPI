@@ -34,19 +34,16 @@ namespace Application.Services
 
         public async Task<bool> UpdateStatisticsAsync(long userId, UpdateCardStatisticsRequest request, CancellationToken ct)
         {
-            var parameters = await _topicFsrsWeightsRepository.GetByCardIdAsync(userId, request.CardId, ct);
-            var cardStatistic = await _cardStatisticsRepository.GetByCardIdAsync(userId, request.CardId, ct);
-
-            bool isNewCard = cardStatistic == null;
-            Card? card = null;
-
-            if (!isNewCard)
-                card = cardStatistic?.Card;
-            else
-                card = await _cardRepository.GetByIdAsync(request.CardId, ct);
+            var card = await _cardRepository.GetByIdAsync(request.CardId, ct);
 
             if (card == null)
                 throw new EntityNotFoundException(DomainErrors.CardDoesNotExist);
+
+            var parameters = await _topicFsrsWeightsRepository.GetByCardIdAsync(userId, request.CardId, ct);
+
+            var cardStatistic = await _cardStatisticsRepository.GetStatisticForCardAsync(userId, card.Id, card.TermId, card.DefinitionId,ct);
+
+            bool isNewCard = cardStatistic == null;
 
             var rating = CalculateRating(request.TeachingMethod, request.IsCorrect, request.DurationMs, request.MistakesCount, card, request.UserAnswer, request.CardSide.Value);
             if (rating == null) return false;
@@ -59,7 +56,12 @@ namespace Application.Services
             }
 
             if (isNewCard)
-                cardStatistic = new CardStatistics(userId, request.CardId);
+            {
+                if (card.TermId.HasValue && card.DefinitionId.HasValue)
+                    cardStatistic = new CardStatistics(userId, card.TermId.Value, card.DefinitionId.Value);
+                else
+                    cardStatistic = new CardStatistics(userId, card.Id);
+            }
 
             cardStatistic.AddAnswer(rating != Rating.Again);
 

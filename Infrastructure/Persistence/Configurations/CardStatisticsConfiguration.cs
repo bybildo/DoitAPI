@@ -20,8 +20,17 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasOne(c => c.Card)
                    .WithMany()
                    .HasForeignKey(c => c.CardId)
-                   .OnDelete(DeleteBehavior.Cascade)
-                   .IsRequired();
+                   .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasOne(c => c.Term)
+                  .WithMany()
+                  .HasForeignKey(c => c.TermId)
+                  .OnDelete(DeleteBehavior.SetNull);
+
+            builder.HasOne(c => c.Definition)
+                  .WithMany()
+                  .HasForeignKey(c => c.DefinitionId)
+                  .OnDelete(DeleteBehavior.SetNull);
 
             builder.Property(c => c.FirstReview)
                    .HasColumnType("timestamp with time zone")
@@ -46,6 +55,16 @@ namespace Infrastructure.Persistence.Configurations
 
             builder.HasIndex(c => new { c.UserId, c.Due })
                    .HasDatabaseName("IX_CardStatistics_UserId_Due");
+
+            builder.HasIndex(c => new { c.UserId, c.TermId, c.DefinitionId })
+                   .IsUnique()
+                   .HasFilter("\"TermId\" IS NOT NULL AND \"DefinitionId\" IS NOT NULL")
+                   .HasDatabaseName("IX_CardStatistics_Global_Unique");
+
+            builder.HasIndex(c => new { c.UserId, c.CardId })
+                   .IsUnique()
+                   .HasFilter("\"CardId\" IS NOT NULL")
+                   .HasDatabaseName("IX_CardStatistics_Local_Unique");
         }
     }
 }

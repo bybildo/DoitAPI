@@ -70,11 +70,14 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
-                    b.Property<long>("CardId")
+                    b.Property<long?>("CardId")
                         .HasColumnType("bigint");
 
                     b.Property<int>("CorrectAnswer")
                         .HasColumnType("integer");
+
+                    b.Property<long?>("DefinitionId")
+                        .HasColumnType("bigint");
 
                     b.Property<double>("Difficulty")
                         .HasColumnType("double precision");
@@ -100,6 +103,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Step")
                         .HasColumnType("integer");
 
+                    b.Property<long?>("TermId")
+                        .HasColumnType("bigint");
+
                     b.Property<long>("UserId")
                         .HasColumnType("bigint");
 
@@ -107,8 +113,22 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("CardId");
 
+                    b.HasIndex("DefinitionId");
+
+                    b.HasIndex("TermId");
+
+                    b.HasIndex("UserId", "CardId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CardStatistics_Local_Unique")
+                        .HasFilter("\"CardId\" IS NOT NULL");
+
                     b.HasIndex("UserId", "Due")
                         .HasDatabaseName("IX_CardStatistics_UserId_Due");
+
+                    b.HasIndex("UserId", "TermId", "DefinitionId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CardStatistics_Global_Unique")
+                        .HasFilter("\"TermId\" IS NOT NULL AND \"DefinitionId\" IS NOT NULL");
 
                     b.ToTable("CardStatistics");
                 });
@@ -500,8 +520,17 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.Card", "Card")
                         .WithMany()
                         .HasForeignKey("CardId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Entities.Collocation", "Definition")
+                        .WithMany()
+                        .HasForeignKey("DefinitionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Domain.Entities.Collocation", "Term")
+                        .WithMany()
+                        .HasForeignKey("TermId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Domain.Entities.User", "User")
                         .WithMany()
@@ -510,6 +539,10 @@ namespace Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Card");
+
+                    b.Navigation("Definition");
+
+                    b.Navigation("Term");
 
                     b.Navigation("User");
                 });

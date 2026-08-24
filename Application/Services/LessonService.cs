@@ -149,8 +149,7 @@ namespace Application.Services
             var openedAt = userLessonSettings?.OpenedAt ?? null;
             var isFavorite = userLessonSettings?.IsFavorite ?? false;
 
-            var cardsIds = lesson.Cards.Select(x => x.Id).ToList();
-            var cardsStatisticsDict = await _cardStatisticsRepository.GetDictionaryByCardsIdsAsync(userId, cardsIds, ct);
+            var cardsStatisticsDict = await _cardStatisticsRepository.GetDictionaryForCardsAsync(userId, lesson.Cards, ct);
 
             var memorizationType = lesson.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard;
 
@@ -640,8 +639,8 @@ namespace Application.Services
             if (lessons.Count == 0)
                 return new List<LessonsShortListResponse>();
 
-            var allCardIds = lessons.SelectMany(l => l.Cards.Select(c => c.Id)).ToList();
-            var cardsStatisticsDict = await _cardStatisticsRepository.GetStabilityDictionaryByCardsIdsAsync(userId, allCardIds, ct);
+            var allCards = lessons.SelectMany(l => l.Cards).ToList();
+            var cardsStatisticsDict = await _cardStatisticsRepository.GetStabilityDictionaryForCardsAsync(userId, allCards, ct);
 
             List<LessonsShortListResponse> lessonsShortResponses = lessons.Select(x =>
             {

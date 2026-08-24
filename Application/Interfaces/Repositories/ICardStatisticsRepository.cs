@@ -4,10 +4,10 @@ namespace Application.Interfaces.Repositories
 {
     public interface ICardStatisticsRepository
     {
-        Task<CardStatistics?> GetByCardIdAsync(long userId, long cardId, CancellationToken ct);
+        Task<CardStatistics?> GetStatisticForCardAsync(long userId, long cardId, long? termId, long? defId, CancellationToken ct);
         Task AddAsync(CardStatistics cardStatistics, CancellationToken ct);
         Task UpdateAsync(CardStatistics cardStatistics, CancellationToken ct);
-        Task<Dictionary<long, CardStatistics>> GetDictionaryByCardsIdsAsync(long userId, List<long> cardsIds, CancellationToken ct);
-        Task<Dictionary<long, double>> GetStabilityDictionaryByCardsIdsAsync(long userId, List<long> cardIds, CancellationToken ct);
+        Task<Dictionary<long, CardStatistics>> GetDictionaryForCardsAsync(long userId, List<Card> cards, CancellationToken ct);
+        Task<Dictionary<long, double>> GetStabilityDictionaryForCardsAsync(long userId, List<Card> cards, CancellationToken ct);
     }
 }
