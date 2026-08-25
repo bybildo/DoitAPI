@@ -648,8 +648,12 @@ namespace Application.Services
 
                 var lessonStabilities = new List<double>(x.Cards.Count);
                 foreach (var card in x.Cards)
+                {
                     if (cardsStatisticsDict.TryGetValue(card.Id, out var stability))
                         lessonStabilities.Add(stability);
+                    else
+                        lessonStabilities.Add(0);
+                }
 
                 var progress = LearningMemorizationTypeHelper.CalculateProgressValue(lessonStabilities, memorizationType);
 
