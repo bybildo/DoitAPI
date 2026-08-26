@@ -8,6 +8,8 @@ namespace Domain.Entities
         public long LessonId { get; private set; }
         public Lesson Lesson { get; set; }
 
+        public int Index { get; set; }
+
         public long? TermId { get; private set; }
         public Collocation? Term { get; init; }
         public string? TermImageUrl { get; private set; }
@@ -15,8 +17,6 @@ namespace Domain.Entities
         public long? DefinitionId { get; private set; }
         public Collocation? Definition { get; init; }
         public string? DefinitionImageUrl { get; private set; }
-
-        public bool IsDeleted { get; set; } = false;
 
         private Card() { }
 

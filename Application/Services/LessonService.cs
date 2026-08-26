@@ -21,6 +21,7 @@ namespace Application.Services
         ICollocationService _collocationService;
         ITopicService _topicService;
         ICardStatisticsRepository _cardStatisticsRepository;
+        ICardRepository _cardRepository;
         IUserRepository _userRepository;
         IUnitOfWork _unitOfWork;
         ITagRepository _tagRepository;
@@ -30,7 +31,7 @@ namespace Application.Services
 
         public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserRepository userRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
-            IFileStorageService fileStorageService, IAudioService audioService)
+            IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository)
         {
             _lessonRepository = lessonRepository;
             _collocationService = collocationService;
@@ -43,6 +44,7 @@ namespace Application.Services
             _lessonDraftRepository = lessonDraftRepository;
             _fileStorageService = fileStorageService;
             _audioService = audioService;
+            _cardRepository = cardRepository;
         }
 
         #region Lessons
@@ -90,7 +92,7 @@ namespace Application.Services
 
             Guid lessonId = Guid.NewGuid();
 
-            var cards = lessonRequest.Cards.Select(c =>
+            var cards = lessonRequest.Cards.Select((c, i) =>
             {
                 var term = !string.IsNullOrWhiteSpace(c.Term) ? collocationMap[c.Term] : null;
                 var def = !string.IsNullOrWhiteSpace(c.Definition) ? collocationMap[c.Definition] : null;
@@ -98,7 +100,8 @@ namespace Application.Services
                 var card = new Card(term?.Id, def?.Id, c.TermImageUrl, c.DefinitionImageUrl)
                 {
                     Term = term,
-                    Definition = def
+                    Definition = def,
+                    Index = i
                 };
 
                 return card;
@@ -128,7 +131,6 @@ namespace Application.Services
             cards.ForEach(c => c.Lesson = lesson);
             lessonTags.ForEach(t => t.Lesson = lesson);
 
-
             if (topic.Id == SystemTopicIds.Language)
                 await _audioService.UploadAudioToLessonCards(lesson, ct);
 
@@ -141,7 +143,7 @@ namespace Application.Services
         public async Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct)
         {
             var lesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, lessonId, ct);
- 
+
             if (lesson == null || (lesson.Privacy == PrivacyType.Private && lesson.UserId != userId))
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
@@ -233,73 +235,8 @@ namespace Application.Services
                 .ToList();
             var currentTags = await _tagRepository.GetOrCreateIdsAsync(normalizedTags, ct);
 
-            var incomingPool = lessonRequest.Cards.Select(req => new
-            {
-                Request = req,
-                NormTerm = StringUtils.GetNormilizedCollocation(req.Term),
-                NormDef = StringUtils.GetNormilizedCollocation(req.Definition)
-            }).ToList();
-
-            var existingPool = lesson.Cards
-                .Select(c => new
-                {
-                    DbCard = c,
-                    NormTerm = c.Term != null ? StringUtils.GetNormilizedCollocation(c.Term.Text) : null,
-                    NormDef = c.Definition != null ? StringUtils.GetNormilizedCollocation(c.Definition.Text) : null
-                }).ToList();
-
-            var unchangedCards = new List<(Card DbCard, CardRequest Request)>();
-            var minorUpdatedCards = new List<(Card DbCard, CardRequest Request)>();
-            var newOrDrasticCards = new List<CardRequest>();
-            var deletedCards = new List<Card>();
-
-
-            foreach (var incoming in incomingPool.ToList())
-            {
-                var exactMatch = existingPool.FirstOrDefault(e =>
-                    e.NormTerm == incoming.NormTerm && e.NormDef == incoming.NormDef);
-
-                if (exactMatch != null)
-                {
-                    unchangedCards.Add((exactMatch.DbCard, incoming.Request));
-                    existingPool.Remove(exactMatch);
-                    incomingPool.Remove(incoming);
-                }
-            }
-
-            int maxAllowedTypos = 3;
-
-            foreach (var incoming in incomingPool.ToList())
-            {
-                var bestMatch = existingPool
-                    .Select(e => new
-                    {
-                        Existing = e,
-                        TermDistance = StringUtils.GetLevenshteinDistance(incoming.NormTerm, e.NormTerm),
-                        DefDistance = StringUtils.GetLevenshteinDistance(incoming.NormDef, e.NormDef)
-                    })
-                    .Select(m => new
-                    {
-                        m.Existing,
-                        TotalTypos = m.TermDistance + m.DefDistance
-                    })
-                    .Where(m => m.TotalTypos <= maxAllowedTypos && m.TotalTypos > 0)
-                    .OrderBy(m => m.TotalTypos)
-                    .FirstOrDefault();
-
-                if (bestMatch != null)
-                {
-                    minorUpdatedCards.Add((bestMatch.Existing.DbCard, incoming.Request));
-                    existingPool.Remove(bestMatch.Existing);
-                    incomingPool.Remove(incoming);
-                }
-            }
-
-            newOrDrasticCards.AddRange(incomingPool.Select(i => i.Request));
-            deletedCards.AddRange(existingPool.Select(e => e.DbCard));
-
-            var textsToFetch = minorUpdatedCards.SelectMany(x => new[] { x.Request.Term, x.Request.Definition })
-                .Concat(newOrDrasticCards.SelectMany(x => new[] { x.Term, x.Definition }))
+            var textsToFetch = lessonRequest.Cards
+                .SelectMany(x => new[] { x.Term, x.Definition })
                 .Where(x => !string.IsNullOrWhiteSpace(x))
                 .Distinct()
                 .ToList();
@@ -319,41 +256,50 @@ namespace Application.Services
             }
 
             if (collocationMap.Values.Any(c => c.Id == 0))
-            {
                 await _unitOfWork.SaveChangesAsync(ct);
-            }
 
-            foreach (var card in deletedCards)
+            var existingCardsPool = lesson.Cards.ToList();
+            var cardsToDelete = new List<Card>();
+
+            int currentIndex = 0;
+            foreach (var request in lessonRequest.Cards)
             {
-                card.IsDeleted = true;
-            }
+                var termCollocation = !string.IsNullOrWhiteSpace(request.Term) ? collocationMap[request.Term] : null;
+                var defCollocation = !string.IsNullOrWhiteSpace(request.Definition) ? collocationMap[request.Definition] : null;
 
-            foreach (var (dbCard, request) in unchangedCards)
-            {
-                dbCard.UpdateDetails(dbCard.TermId, dbCard.DefinitionId, request.TermImageUrl, request.DefinitionImageUrl);
-            }
+                var exactMatch = existingCardsPool.FirstOrDefault(c =>
+                    c.TermId == termCollocation?.Id &&
+                    c.DefinitionId == defCollocation?.Id);
 
-            foreach (var (dbCard, request) in minorUpdatedCards)
-            {
-                var newTerm = !string.IsNullOrWhiteSpace(request.Term) ? collocationMap[request.Term] : null;
-                var newDef = !string.IsNullOrWhiteSpace(request.Definition) ? collocationMap[request.Definition] : null;
-
-                dbCard.UpdateDetails(newTerm?.Id, newDef?.Id, request.TermImageUrl, request.DefinitionImageUrl);
-            }
-
-            foreach (var request in newOrDrasticCards)
-            {
-                var term = !string.IsNullOrWhiteSpace(request.Term) ? collocationMap[request.Term] : null;
-                var def = !string.IsNullOrWhiteSpace(request.Definition) ? collocationMap[request.Definition] : null;
-
-                var newCard = new Card(term?.Id, def?.Id, request.TermImageUrl, request.DefinitionImageUrl)
+                if (exactMatch != null)
                 {
-                    Term = term,
-                    Definition = def,
-                    Lesson = lesson
-                };
+                    exactMatch.UpdateDetails(termCollocation?.Id, defCollocation?.Id, request.TermImageUrl, request.DefinitionImageUrl);
+                    exactMatch.Index = currentIndex;
+                    existingCardsPool.Remove(exactMatch);
+                }
+                else
+                {
+                    var newCard = new Card(termCollocation?.Id, defCollocation?.Id, request.TermImageUrl, request.DefinitionImageUrl)
+                    {
+                        Term = termCollocation,
+                        Definition = defCollocation,
+                        Lesson = lesson,
+                        Index = currentIndex
+                    };
+                    lesson.Cards.Add(newCard);
+                }
 
-                lesson.Cards.Add(newCard);
+                currentIndex++;
+            }
+
+            cardsToDelete.AddRange(existingCardsPool);
+            if (cardsToDelete.Any())
+            {
+                foreach (var cardToDelete in cardsToDelete)
+                {
+                    lesson.Cards.Remove(cardToDelete);
+                }
+                await _cardRepository.DeleteListAsync(cardsToDelete, ct);
             }
 
             lesson.UpdateDetails(
@@ -372,8 +318,7 @@ namespace Application.Services
                 lesson.LessonTags.Add(new LessonTag(tag) { Lesson = lesson });
             }
 
-            lesson.IsHavePictures = lesson.Cards.Any(c =>
-                !c.IsDeleted && (!string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl)));
+            lesson.IsHavePictures = lesson.Cards.Any(c => !string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl));
 
             if (topic.Id == SystemTopicIds.Language)
                 await _audioService.UploadAudioToLessonCards(lesson, ct);
@@ -430,19 +375,19 @@ namespace Application.Services
             }
 
             var newCards = sourceLesson.Cards
-                .Where(c => !c.IsDeleted)
                 .Select(c => new Card(
                     c.TermId,
                     c.DefinitionId,
                     c.TermImageUrl,
-                    c.DefinitionImageUrl))
+                    c.DefinitionImageUrl)
+                    { Index = c.Index })
                 .ToList();
 
             var newTags = sourceLesson.LessonTags
                 .Select(t => new LessonTag(t.Tag))
                 .ToList();
 
-            var newLessonId = Guid.NewGuid();;
+            var newLessonId = Guid.NewGuid(); ;
 
             var newLesson = new Lesson(
                 newLessonId,
@@ -670,6 +615,7 @@ namespace Application.Services
                     ImageUrl = x.ImageUrl,
                     Progress = progress,
                     IsHavePictures = x.IsHavePictures,
+                    CreatedAt = x.CreatedAt,
                     OpenedAt = openedAt
                 };
             }).ToList();

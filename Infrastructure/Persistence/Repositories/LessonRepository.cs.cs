@@ -37,8 +37,8 @@ namespace Infrastructure.Persistence.Repositories
                 .AsSplitQuery()
                 .Include(x => x.User)
                 .Include(x => x.Topic)
-                .Include(x => x.Cards).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
-                .Include(x => x.Cards).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
+                .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
+                .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
                 .Include(x => x.LessonTags).ThenInclude(x => x.Tag)
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == currentUserId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
@@ -47,8 +47,8 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<Lesson?> GetByPublicIdAsyncWithCards(Guid publicLessonId, CancellationToken ct, long? userId = null)
         {
             return await _dbContext.Lessons
-                .Include(x => x.Cards).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
-                .Include(x => x.Cards).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
+                .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
+                .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
@@ -64,7 +64,7 @@ namespace Infrastructure.Persistence.Repositories
                 .AsSplitQuery()
                 .AsNoTracking()
                 .Include(x => x.Topic)
-                .Include(x => x.Cards)
+                .Include(x => x.Cards.OrderBy(c => c.Index))
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId));
         }
 

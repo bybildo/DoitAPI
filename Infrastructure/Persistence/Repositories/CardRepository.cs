@@ -28,7 +28,12 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<List<Card>> GetByLessonIdAsync(long lessonId, CancellationToken ct)
         {
-            return await _dbContext.Cards.Where(x => x.LessonId == lessonId).ToListAsync(ct);
+            return await _dbContext.Cards.Where(x => x.LessonId == lessonId).OrderBy(x => x.Index).ToListAsync(ct);
+        }
+
+        public async Task DeleteListAsync(List<Card> cards, CancellationToken ct)
+        {
+            _dbContext.Cards.RemoveRange(cards);
         }
     }
 }

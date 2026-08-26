@@ -9,6 +9,7 @@ namespace Infrastructure.Persistence.Configurations
         public void Configure(EntityTypeBuilder<Card> builder)
         {
             builder.HasKey(x => x.Id);
+            builder.Property(x => x.Index).IsRequired();
             builder.Property(x => x.Id).ValueGeneratedOnAdd();
 
             builder.HasOne(x => x.Term)
@@ -29,7 +30,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(x => x.TermImageUrl).HasMaxLength(500);
             builder.Property(x => x.DefinitionImageUrl).HasMaxLength(500);
 
-            builder.HasQueryFilter(x => !x.IsDeleted);
+            builder.HasIndex(x => new { x.LessonId, x.Index }).IsUnique();
 
             builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
         }

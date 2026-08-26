@@ -38,8 +38,8 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean");
+                    b.Property<int>("Index")
+                        .HasColumnType("integer");
 
                     b.Property<long>("LessonId")
                         .HasColumnType("bigint");
@@ -55,9 +55,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("DefinitionId");
 
-                    b.HasIndex("LessonId");
-
                     b.HasIndex("TermId");
+
+                    b.HasIndex("LessonId", "Index")
+                        .IsUnique();
 
                     b.ToTable("Cards");
                 });

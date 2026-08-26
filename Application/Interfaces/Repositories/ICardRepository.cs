@@ -7,5 +7,6 @@ namespace Application.Interfaces.Repositories
         Task CreateAsync(Card card, CancellationToken ct);
         Task<Card?> GetByIdAsync(long id, CancellationToken ct);
         Task<List<Card>> GetByLessonIdAsync(long lessonId, CancellationToken ct);
+        Task DeleteListAsync(List<Card> cards, CancellationToken ct);
     }
 }
