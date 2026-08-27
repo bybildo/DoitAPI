@@ -10,10 +10,10 @@ namespace Application.Services
     {
         private readonly IGoogleAuthService _googleAuthService;
         private readonly IJwtService _jwtService;
-        private readonly IUserRepository _userRepository;
+        private readonly IUserAuthRepository _userRepository;
         private readonly IUnitOfWork _unitOfWork;
 
-        public UserAuthService(IGoogleAuthService googleAuthService, IJwtService jwtService, IUserRepository userRepository, IUnitOfWork unitOfWork)
+        public UserAuthService(IGoogleAuthService googleAuthService, IJwtService jwtService, IUserAuthRepository userRepository, IUnitOfWork unitOfWork)
         {
             _googleAuthService = googleAuthService;
             _jwtService = jwtService;

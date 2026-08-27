@@ -22,14 +22,14 @@ namespace Application.Services
         ITopicService _topicService;
         ICardStatisticsRepository _cardStatisticsRepository;
         ICardRepository _cardRepository;
-        IUserRepository _userRepository;
+        IUserAuthRepository _userRepository;
         IUnitOfWork _unitOfWork;
         ITagRepository _tagRepository;
         ILessonDraftRepository _lessonDraftRepository;
         IFileStorageService _fileStorageService;
         IAudioService _audioService;
 
-        public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserRepository userRepository,
+        public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
             IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository)
         {

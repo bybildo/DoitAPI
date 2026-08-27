@@ -13,19 +13,9 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext = dbContext;
         }
 
-        public async Task AddAsync(User user, CancellationToken ct)
+        public async Task<User?> GetByIdAsync(long id, CancellationToken ct)
         {
-            _dbContext.Users.Add(user);
-        }
-
-        public async Task<User?> GetByEmailAsync(string email, CancellationToken ct)
-        {
-            return await _dbContext.Users.FirstOrDefaultAsync(x => x.Email == email, ct);
-        }
-
-        public async Task<bool> IsExistByIdAsync(long userId, CancellationToken ct)
-        {
-            return await _dbContext.Users.AnyAsync(x => x.Id == userId, ct);
+            return await _dbContext.Users.FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
         public async Task<User?> GetByPublicIdAsync(Guid publicUserId, CancellationToken ct)

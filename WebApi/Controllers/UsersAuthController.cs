@@ -1,11 +1,9 @@
 ﻿using Application.DTOs.Users.Requests;
 using Application.DTOs.Users.Responses;
 using Application.Interfaces.Services;
-using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
-using System.Threading.Tasks;
 
 namespace WebApi.Controllers
 {
