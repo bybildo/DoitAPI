@@ -1,8 +1,10 @@
 using Application.Interfaces.External;
+using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Services;
 using Application.Services.DocumentTextExtractors;
+using Application.Utils;
 using DoitAPI.Infrastructure.External.Google;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
@@ -58,6 +60,7 @@ builder.Services.AddScoped<ITranslatorService, AzureTranslatorService>();
 builder.Services.AddScoped<ISpeechService, AzureSpeechService>();
 builder.Services.AddScoped<IAudioService, AzureCloudinaryAudioService>();
 builder.Services.AddScoped<ICollocationService, CollocationService>();
+builder.Services.AddScoped<IUsernameGenerator, WordUsernameGenerator>();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();

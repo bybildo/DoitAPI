@@ -1,4 +1,5 @@
 ﻿using Application.Interfaces.Repositories;
+using DocumentFormat.OpenXml.InkML;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,35 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<User?> GetByPublicIdAsync(Guid publicUserId, CancellationToken ct)
         {
             return await _dbContext.Users.Where(x => x.PublicId == publicUserId).FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<int?> GetFirstAvailableUsernameSuffixAsync(string baseName, CancellationToken ct)
+        {
+            var usernames = await _dbContext.Users
+                .Where(u => u.Username.StartsWith(baseName))
+                .Select(u => u.Username)
+                .ToListAsync(ct);
+
+            if (usernames.Count == 0)
+                return null;
+
+            var usedSuffixes = new HashSet<int>();
+
+            foreach (var username in usernames)
+            {
+                if (username.Length <= baseName.Length)
+                    continue;
+
+                if (int.TryParse(username.AsSpan(baseName.Length),out var suffix))
+                    usedSuffixes.Add(suffix);
+            }
+
+            var firstAvailable = 0;
+
+            while (usedSuffixes.Contains(firstAvailable))
+                firstAvailable++;
+            
+            return firstAvailable;
         }
     }
 }

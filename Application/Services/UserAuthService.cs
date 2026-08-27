@@ -1,5 +1,6 @@
 ﻿using Application.DTOs.Internal;
 using Application.Interfaces.External;
+using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Domain.Entities;
@@ -11,14 +12,16 @@ namespace Application.Services
         private readonly IGoogleAuthService _googleAuthService;
         private readonly IJwtService _jwtService;
         private readonly IUserAuthRepository _userRepository;
+        private readonly IUsernameGenerator _usernameGenerator;
         private readonly IUnitOfWork _unitOfWork;
 
-        public UserAuthService(IGoogleAuthService googleAuthService, IJwtService jwtService, IUserAuthRepository userRepository, IUnitOfWork unitOfWork)
+        public UserAuthService(IGoogleAuthService googleAuthService, IJwtService jwtService, IUserAuthRepository userRepository, IUnitOfWork unitOfWork, IUsernameGenerator usernameGenerator)
         {
             _googleAuthService = googleAuthService;
             _jwtService = jwtService;
             _userRepository = userRepository;
             _unitOfWork = unitOfWork;
+            _usernameGenerator = usernameGenerator;
         }
 
         public async Task<string> LoginOrCreateUserAsync(string googleToken, CancellationToken ct)
@@ -32,7 +35,9 @@ namespace Application.Services
                 return _jwtService.GenerateToken(new JwtUserClaimsDto(userExists.PublicId, userExists.Name, userExists.PictureUrl));
             }
 
-            var user = new User(googleUser.Email, googleUser.Name, googleUser.PictureUrl);
+            var username = await _usernameGenerator.GenerateRandomAsync(ct);
+
+            var user = new User(googleUser.Email, username, googleUser.Name, googleUser.PictureUrl);
             await _userRepository.AddAsync(user, ct);
             await _unitOfWork.SaveChangesAsync(ct);
 
