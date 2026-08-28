@@ -17,5 +17,7 @@
         public const string CardDoesNotExist = "Card.CardDoesNotExist";
         public const string MaxTagCount = "Card.MaxTagCount";
         public const string DuplicatedLesson = "AddLesson.DuplicatedLesson";
+        public const string UserNameNotValid = "User.UserNameNotValid";
+        public const string UserAlreadyExists = "User.UserAlreadyExists";
     }
 }

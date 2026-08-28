@@ -4,10 +4,10 @@
     {
         public long Id { get; private set; }
         public Guid PublicId { get; private set; }
-        public string Email { get; private set; }
-        public string Username { get; private set; }
-        public string? Name { get; private set; }
-        public string? PictureUrl { get; private set; }
+        public string Email { get; set; }
+        public string Username { get; set; }
+        public string? Name { get; set; }
+        public string? PictureUrl { get; set; }
 
         public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = [];
 

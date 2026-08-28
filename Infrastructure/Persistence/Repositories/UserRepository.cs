@@ -24,6 +24,11 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Users.Where(x => x.PublicId == publicUserId).FirstOrDefaultAsync(ct);
         }
 
+        public async Task<bool> IsUsernameTakenAsync(string username, CancellationToken ct)
+        {
+            return await _dbContext.Users.AnyAsync(x => x.Username == username, ct);
+        }
+
         public async Task<int?> GetFirstAvailableUsernameSuffixAsync(string baseName, CancellationToken ct)
         {
             var usernames = await _dbContext.Users

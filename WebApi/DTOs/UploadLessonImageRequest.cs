@@ -2,7 +2,7 @@
 
 namespace Application.DTOs.Lessons.Requests
 {
-    public record UpdateLessonImageRequest
+    public record UploadLessonImageRequest
     {
         [Required]
          public Guid LessonId { get; init; }

@@ -2,6 +2,6 @@
 {
     public enum UploadType
     {
-        LessonImage, CardImage, CollocationAudio
+        LessonImage, CardImage, CollocationAudio, UserImage
     }
 }

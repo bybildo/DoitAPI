@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using Domain.Constants;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Application.Utils
@@ -86,6 +87,30 @@ namespace Application.Utils
             var normalized = Regex.Replace(text.Trim(), @"\s+", " ");
 
             return char.ToUpperInvariant(normalized[0]) + normalized[1..];
+        }
+
+        public static string GetNormalizedName(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return string.Empty;
+
+            var normalized = Regex.Replace(text.Trim(), @"\s+", " ");
+
+            return normalized.Length > 50
+                ? normalized[..50].TrimEnd()
+                : normalized;
+        }
+
+        public static string GetNormalizedUserName(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return string.Empty;
+
+            var normalized = Regex.Replace(text.Trim(), @"[^a-zA-Z0-9_]", "");
+
+            return normalized.Length > UserConstants.MAX_USERNAME_LENGTH
+                ? normalized[..UserConstants.MAX_USERNAME_LENGTH]
+                : normalized;
         }
     }
 }

@@ -7,5 +7,6 @@ namespace Application.Interfaces.Repositories
         Task<User?> GetByIdAsync(long id, CancellationToken ct);
         Task<User?> GetByPublicIdAsync(Guid publicUserId, CancellationToken ct);
         Task<int?> GetFirstAvailableUsernameSuffixAsync(string baseName, CancellationToken ct);
+        Task<bool> IsUsernameTakenAsync(string username, CancellationToken ct);
     }
 }

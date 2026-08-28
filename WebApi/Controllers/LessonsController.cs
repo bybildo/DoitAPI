@@ -56,7 +56,7 @@ namespace WebApi.Controllers
         [HttpPost("imageUpdate")]
         [Consumes("multipart/form-data")]
         [Authorize]
-        public async Task<IActionResult> ImageUpdate([FromForm] UpdateLessonImageRequest request, CancellationToken ct)
+        public async Task<IActionResult> ImageUpdate([FromForm] UploadLessonImageRequest request, CancellationToken ct)
         {
             var allowedContentTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/webp" };
 

@@ -1,16 +1,22 @@
-﻿using Application.DTOs.Users.Responses;
+﻿using Application.DTOs.User.Request;
+using Application.DTOs.Users.Responses;
+using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
+using Application.Utils;
+using Domain.Constants;
 
 namespace Application.Services
 {
     public class UserService : IUserService
     {
         private readonly IUserRepository _userRepository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public UserService(IUserRepository userService)
+        public UserService(IUserRepository userService, IUnitOfWork unitOfWork)
         {
             _userRepository = userService;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<UserInfoResponse> GetUserInfoAsync(long userId, CancellationToken cancellationToken)
@@ -20,10 +26,75 @@ namespace Application.Services
             return new UserInfoResponse()
             {
                 Name = user.Name,
-                Username = user.Name,
+                Username = user.Username,
                 Email = user.Email,
                 ImageUrl = user.PictureUrl
             };
+        }
+
+        public async Task<ShortUserInfoResponse> GetShortUserInfoAsync(long userId, CancellationToken cancellationToken)
+        {
+            var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+
+            if (user == null)
+                throw new Exception(DomainErrors.UserDoesNotExist);
+
+            return new ShortUserInfoResponse()
+            {
+                Name = user.Name,
+                Id = user.PublicId.ToString(),
+                PictureUrl = user.PictureUrl
+            };
+        }
+
+        public async Task UpdateNameAsync(long userId, UpdateNameRequest request, CancellationToken cancellationToken)
+        {
+            var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+
+            if (user == null)
+                throw new Exception(DomainErrors.UserDoesNotExist);
+
+            var normalizedName = StringUtils.GetNormalizedName(request.Name);
+            user.Name = normalizedName;
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task UpdateUsernameAsync(long userId, UpdateUsernameRequest request, CancellationToken cancellationToken)
+        {
+            var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+
+            if (user == null)
+                throw new Exception(DomainErrors.UserDoesNotExist);
+
+            var normalizedUsername = StringUtils.GetNormalizedUserName(request.Username);
+
+            if (request.Username != normalizedUsername)
+                throw new Exception(DomainErrors.UserNameNotValid);
+
+            if (user.Username == request.Username)
+                return;
+
+            user.Username = normalizedUsername;
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task UpdateImageAsync(long userId, string imageUrl, CancellationToken cancellationToken)
+        {
+            var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+
+            if (user == null)
+                throw new Exception(DomainErrors.UserDoesNotExist);
+
+            user.PictureUrl = imageUrl;
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task<bool> IsUsernameValidAsync(string username, CancellationToken cancellationToken)
+        {
+            var usernameTaken = await _userRepository.IsUsernameTakenAsync(username, cancellationToken);
+            return !usernameTaken;
         }
     }
 }

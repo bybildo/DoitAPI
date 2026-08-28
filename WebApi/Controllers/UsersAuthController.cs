@@ -10,30 +10,44 @@ namespace WebApi.Controllers
     [Route("api/auth")]
     public class UsersAuthController : BaseController
     {
-        private readonly IUserAuthService _userService;
+        private readonly IUserAuthService _userAuthService;
+        private readonly IUserService _userService;
 
-        public UsersAuthController(IUserAuthService userService)
+        public UsersAuthController(IUserAuthService userAuthService, IUserService userService)
         {
+            _userAuthService = userAuthService;
             _userService = userService;
         }
 
         [HttpGet("me")]
         [Authorize]
-        public async Task<ActionResult<ShortUserInfoResponse>> Get()
+        public async Task<ActionResult<ShortUserInfoResponse>> Get(CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
-            var userIdString = userId.ToString();
-            var userName = User.FindFirstValue(ClaimTypes.Name);
-            var picture = User.FindFirstValue("pictureUrl");
+            var shortUserInfo = await _userService.GetShortUserInfoAsync(userId, ct);
 
-            return Ok(new ShortUserInfoResponse(userIdString, userName ?? "", picture ?? ""));
+            return Ok(shortUserInfo);
         }
 
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] LoginUserRequest request, CancellationToken ct)
+        public async Task<IActionResult> Login([FromBody] GoogleTokenRequest request, CancellationToken ct)
         {
-            var token = await _userService.LoginOrCreateUserAsync(request.GoogleToken, ct);
+            var token = await _userAuthService.LoginOrCreateUserAsync(request.GoogleToken, ct);
+            SetTokenCookie(token);
+            return Ok();
+        }
 
+        [HttpPut("email")]
+        public async Task<IActionResult> UpdateEmail([FromBody] GoogleTokenRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            var token = await _userAuthService.UpdateEmailAsync(userId, request.GoogleToken, ct);
+            SetTokenCookie(token);
+            return Ok();
+        }
+
+        private void SetTokenCookie(string token)
+        {
             var cookieOptions = new CookieOptions
             {
                 HttpOnly = true,
@@ -43,8 +57,6 @@ namespace WebApi.Controllers
             };
 
             Response.Cookies.Append("idToken", token, cookieOptions);
-
-            return Ok();
         }
     }
 }
