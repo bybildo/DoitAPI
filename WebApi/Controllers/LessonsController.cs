@@ -27,6 +27,31 @@ namespace WebApi.Controllers
             return Ok(lessonId);
         }
 
+        //[HttpPost("list")]
+        //[Authorize]
+        //public async Task<IActionResult> AddMasive([FromBody] AddLessonRequest[] requests, CancellationToken ct)
+        //{
+        //    Random random = new Random();
+        //    var exceptions = new List<string>();
+
+        //    foreach (var request in requests)
+        //    {
+        //        try
+        //        {
+        //            var userId = random.Next(4, 7);
+        //            Guid lessonId = await _lessonService.AddAsync(userId, request, ct);
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            exceptions.Add(ex.Message);
+        //        }
+        //    }
+
+        //    if (exceptions.Count > 0)
+        //        return BadRequest(exceptions);
+        //    return Ok();
+        //}
+
         [HttpPut]
         [Authorize]
         public async Task<IActionResult> Update([FromBody] UpdateLessonRequest request, CancellationToken ct)
@@ -145,7 +170,7 @@ namespace WebApi.Controllers
             var userId = await GetUserIdAsync();
             return await _lessonService.GetDraftsShortListByUserIdAsync(userId, limit, ct);
         }
-            
+
         [HttpGet("list/favoriteShortList")]
         [Authorize]
         public async Task<List<LessonsShortListResponse>> GetFavoriteShortList([FromQuery] int? limit, CancellationToken ct)
@@ -195,6 +220,15 @@ namespace WebApi.Controllers
         {
             var userId = await GetUserIdAsync();
             await _lessonService.UpdateFavoriteAsync(userId, request, ct);
+            return Ok();
+        }
+
+        //Видалити в майбутньому
+        [HttpGet("activityEmitate")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ActivityEmitate([FromQuery] int count, CancellationToken ct)
+        {
+            await _lessonService.EmitateActivityAsync(count, ct);
             return Ok();
         }
         #endregion

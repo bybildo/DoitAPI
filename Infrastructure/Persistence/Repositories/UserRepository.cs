@@ -26,7 +26,7 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<bool> IsUsernameTakenAsync(string username, CancellationToken ct)
         {
-            return await _dbContext.Users.AnyAsync(x => x.Username == username, ct);
+            return await _dbContext.Users.AnyAsync(x => EF.Functions.ILike(x.Username, username), ct);
         }
 
         public async Task<int?> GetFirstAvailableUsernameSuffixAsync(string baseName, CancellationToken ct)

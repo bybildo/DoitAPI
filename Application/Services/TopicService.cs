@@ -33,7 +33,7 @@ namespace Application.Services
             }
             catch (Exception)
             {
-                throw new EntityAlreadyExistsException("Topic with this name already exists.");
+                throw new EntityAlreadyExistsException("Topic " + topicName + " already exists.");
             }
         }
 

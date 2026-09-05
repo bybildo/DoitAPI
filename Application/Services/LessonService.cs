@@ -626,6 +626,34 @@ namespace Application.Services
         #endregion
 
         #region UserLessonSettings
+
+        //Видалити в майбутньому
+        public async Task EmitateActivityAsync(int count, CancellationToken ct)
+        {
+            Random random = new Random();
+            List<int> lessonIds = new List<int>();
+
+            for (int i = 0; i < count; i++)
+                lessonIds.Add(random.Next(45, 89));
+
+            foreach (var id in lessonIds)
+            {
+                int userId = random.Next(4, 7);
+                var lesson = await _lessonRepository.GetByIdAsyncWithUserSettings(id, userId, ct);
+
+                var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
+                if (existingSettings == null)
+                {
+                    var newSettings = new UserLessonSettings(userId, lesson.Id, DateTime.UtcNow);
+                    await _lessonRepository.AddUserLessonSettingsAsync(newSettings, ct);
+                }
+                else
+                    existingSettings.OpenedAt = DateTime.UtcNow;
+
+                await _unitOfWork.SaveChangesAsync(ct);
+            }
+        }
+
         public async Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct)
         {
             var lesson = await _lessonRepository.GetByPublicIdAsyncWithUserSettings(request.LessonId, userId, ct);

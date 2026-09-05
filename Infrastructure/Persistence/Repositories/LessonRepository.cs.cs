@@ -19,9 +19,21 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext.Add(lesson);
         }
 
+        public async Task<Lesson?> GetByIdAsync(long id, CancellationToken ct)
+        {
+            return await _dbContext.Lessons.FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
         public async Task<Lesson?> GetByPublicIdAsync(Guid publicLessonId, CancellationToken ct)
         {
             return await _dbContext.Lessons.FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
+        }
+
+        public async Task<Lesson?> GetByIdAsyncWithUserSettings(long id, long userId, CancellationToken ct)
+        {
+            return await _dbContext.Lessons
+             .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
+             .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
         public async Task<Lesson?> GetByPublicIdAsyncWithUserSettings(Guid publicLessonId, long userId, CancellationToken ct)

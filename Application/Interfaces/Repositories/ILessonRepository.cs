@@ -9,6 +9,7 @@ namespace Application.Interfaces.Repositories
     {
         Task AddAsync(Lesson lesson, CancellationToken ct);
         Task<Lesson?> GetByPublicIdAsync(Guid publicLessonId, CancellationToken ct);
+        Task<Lesson?> GetByIdAsyncWithUserSettings(long id, long userId, CancellationToken ct);
         Task<Lesson?> GetByPublicIdAsyncWithUserSettings(Guid publicLessonId, long userId, CancellationToken ct);
         Task<Lesson?> GetByPublicIdAsyncWithDetails(long currentUserId, Guid publicLessonId, CancellationToken ct);
         Task<Lesson?> GetByPublicIdAsyncWithCards(Guid publicLessonId, CancellationToken ct, long? userId = null);

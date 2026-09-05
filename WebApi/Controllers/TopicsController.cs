@@ -2,6 +2,7 @@
 using Application.DTOs.Topics.Request;
 using Application.DTOs.Topics.Responses;
 using Application.Interfaces.Services;
+using Azure.Core;
 using Domain.Constants;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,9 +19,25 @@ namespace WebApi.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Add([FromBody]AddTopicRequest request, CancellationToken ct)
+        public async Task<IActionResult> Add([FromBody] AddTopicRequest[] requests, CancellationToken ct)
         {
-            await _topicService.CreateTopicAsync(request, ct);
+            var exceptions = new List<string>();
+
+            foreach (var item in requests)
+            {
+                try
+                {
+                    await _topicService.CreateTopicAsync(item, ct);
+                }
+                catch (Exception ex)
+                {
+                    exceptions.Add(ex.Message);
+                }
+            }
+
+            if (exceptions.Count > 0)
+                return BadRequest(exceptions);
+
             return Ok();
         }
 

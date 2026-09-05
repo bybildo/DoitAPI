@@ -25,5 +25,7 @@ namespace Application.Interfaces.Services
         Task<List<LessonsShortListResponse>> GetWeekPopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct);
         Task UpdateLessonScoresAsync(CancellationToken ct);
         Task<Guid> CopyLessonAsync(long userId, CopyLessonRequest request, CancellationToken ct);
+
+        Task EmitateActivityAsync(int count, CancellationToken ct);
     }
 }
