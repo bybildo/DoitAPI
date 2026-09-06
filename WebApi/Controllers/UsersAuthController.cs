@@ -24,7 +24,7 @@ namespace WebApi.Controllers
         public async Task<ActionResult<ShortUserInfoResponse>> Get(CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
-            var shortUserInfo = await _userService.GetShortUserInfoAsync(userId, ct);
+            var shortUserInfo = await _userService.GetMyShortUserInfoAsync(userId, ct);
 
             return Ok(shortUserInfo);
         }
@@ -34,6 +34,15 @@ namespace WebApi.Controllers
         {
             var token = await _userAuthService.LoginOrCreateUserAsync(request.GoogleToken, ct);
             SetTokenCookie(token);
+            return Ok();
+        }
+
+
+        [HttpGet("logout")]
+        [Authorize]
+        public async Task<IActionResult> logout(CancellationToken ct)
+        {
+            SetTokenCookie("");
             return Ok();
         }
 

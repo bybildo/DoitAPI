@@ -22,29 +22,30 @@ namespace Application.Services
         ITopicService _topicService;
         ICardStatisticsRepository _cardStatisticsRepository;
         ICardRepository _cardRepository;
-        IUserAuthRepository _userRepository;
+        IUserAuthRepository _userAuthRepository;
+        IUserRepository _userRepository;
         IUnitOfWork _unitOfWork;
         ITagRepository _tagRepository;
         ILessonDraftRepository _lessonDraftRepository;
         IFileStorageService _fileStorageService;
         IAudioService _audioService;
 
-        public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userRepository,
+        public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userAuthRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
-            IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository)
+            IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository, IUserRepository userRepository)
         {
             _lessonRepository = lessonRepository;
             _collocationService = collocationService;
             _topicService = topicService;
-            _userRepository = userRepository;
+            _userAuthRepository = userAuthRepository;
             _unitOfWork = unitOfWork;
             _cardStatisticsRepository = cardStatisticsRepository;
-            _userRepository = userRepository;
             _tagRepository = tagRepository;
             _lessonDraftRepository = lessonDraftRepository;
             _fileStorageService = fileStorageService;
             _audioService = audioService;
             _cardRepository = cardRepository;
+            _userRepository = userRepository;
         }
 
         #region Lessons
@@ -380,7 +381,7 @@ namespace Application.Services
                     c.DefinitionId,
                     c.TermImageUrl,
                     c.DefinitionImageUrl)
-                    { Index = c.Index })
+                { Index = c.Index })
                 .ToList();
 
             var newTags = sourceLesson.LessonTags
@@ -530,9 +531,21 @@ namespace Application.Services
         #endregion
 
         #region LessonsList
-        public async Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
+        public async Task<List<LessonsShortListResponse>> GetLessonsShortListByMeAsync(long userId, int? limit, CancellationToken ct)
         {
-            var lessons = await _lessonRepository.GetListByUserIdAsync(userId, limit, ct);
+            var lessons = await _lessonRepository.GetListByUserIdAsync(userId, userId, limit, LessonSortType.Newest, ct);
+            return await ShortListResponseProcess(userId, lessons, ct);
+        }
+
+        public async Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, GetUserShortListRequest request, CancellationToken ct)
+        {
+            var fromUser = await _userRepository.GetByPublicIdAsync(request.UserId, ct);
+
+            if (fromUser == null)
+                throw new EntityNotFoundException(DomainErrors.UserDoesNotExist);
+
+            var lessons = await _lessonRepository.GetListByUserIdAsync(userId, fromUser.Id, request.Limit, request.SortType, ct);
+
             return await ShortListResponseProcess(userId, lessons, ct);
         }
 
@@ -581,7 +594,7 @@ namespace Application.Services
 
         private async Task<List<LessonsShortListResponse>> ShortListResponseProcess(long userId, List<Lesson> lessons, CancellationToken ct)
         {
-            if (lessons.Count == 0)
+            if (lessons == null || lessons.Count == 0)
                 return new List<LessonsShortListResponse>();
 
             var allCards = lessons.SelectMany(l => l.Cards).ToList();

@@ -17,7 +17,8 @@ namespace Application.Interfaces.Services
         Task DeleteDraftAsync(long userId, Guid draftId, CancellationToken ct);
         Task<string> UpdateLessonImageAsync(long userId, Guid lessonId, Stream image, CancellationToken ct);
         Task UpdateFavoriteAsync(long userId, UpdateFavoriteRequest request, CancellationToken ct);
-        Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<LessonsShortListResponse>> GetLessonsShortListByMeAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, GetUserShortListRequest request, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetDraftsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetFavoriteLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetLatestLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);

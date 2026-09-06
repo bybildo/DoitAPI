@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.User.Request;
+using Application.DTOs.User.Response;
 using Application.DTOs.Users.Responses;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
@@ -19,11 +20,11 @@ namespace Application.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<UserInfoResponse> GetUserInfoAsync(long userId, CancellationToken cancellationToken)
+        public async Task<MyUserInfoResponse> GetMyUserInfoAsync(long userId, CancellationToken cancellationToken)
         {
             var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
 
-            return new UserInfoResponse()
+            return new MyUserInfoResponse()
             {
                 Name = user.Name,
                 Username = user.Username,
@@ -32,7 +33,7 @@ namespace Application.Services
             };
         }
 
-        public async Task<ShortUserInfoResponse> GetShortUserInfoAsync(long userId, CancellationToken cancellationToken)
+        public async Task<ShortUserInfoResponse> GetMyShortUserInfoAsync(long userId, CancellationToken cancellationToken)
         {
             var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
 
@@ -47,6 +48,22 @@ namespace Application.Services
             };
         }
 
+        public async Task<ProfileUserInfoResponse> GetProfileUserInfoAsync(Guid publicUserId, CancellationToken cancellationToken)
+        {
+            var user = await _userRepository.GetByPublicIdAsync(publicUserId, cancellationToken);
+
+            if (user == null)
+                throw new Exception(DomainErrors.UserDoesNotExist);
+
+            return new ProfileUserInfoResponse()
+            {
+                Name = user.Name,
+                Username = user.Username,
+                ImageUrl = user.PictureUrl
+            };
+        }
+
+        #region Update
         public async Task UpdateNameAsync(long userId, UpdateNameRequest request, CancellationToken cancellationToken)
         {
             var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
@@ -90,6 +107,7 @@ namespace Application.Services
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
+        #endregion
 
         public async Task<bool> IsUsernameValidAsync(string username, CancellationToken cancellationToken)
         {

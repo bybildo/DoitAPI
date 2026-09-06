@@ -1,6 +1,6 @@
 ﻿using Application.DTOs.External.FileStorage;
 using Application.DTOs.User.Request;
-using Application.DTOs.Users.Responses;
+using Application.DTOs.User.Response;
 using Application.Interfaces.Services;
 using Domain.Enums;
 using Domain.Exceptions;
@@ -23,13 +23,23 @@ namespace WebApi.Controllers
         }
 
         [HttpGet("myInfo")]
-        public async Task<UserInfoResponse> GetFullInfo(CancellationToken ct)
+        [Authorize]
+        public async Task<MyUserInfoResponse> GetMyFullInfo(CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
-            return await _userService.GetUserInfoAsync(userId, ct);
+            return await _userService.GetMyUserInfoAsync(userId, ct);
         }
 
+        [HttpGet("Info/{userId:guid}")]
+        [AllowAnonymous]
+        public async Task<ProfileUserInfoResponse> GetUserInfo([FromRoute] Guid userId, CancellationToken ct)
+        {
+            return await _userService.GetProfileUserInfoAsync(userId, ct);
+        }
+
+        #region Update My Info
         [HttpPut("name")]
+        [Authorize]
         public async Task<IActionResult> UpdateName([FromBody] UpdateNameRequest request, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
@@ -38,6 +48,7 @@ namespace WebApi.Controllers
         }
 
         [HttpPut("username")]
+        [Authorize]
         public async Task<IActionResult> UpdateUsername([FromBody] UpdateUsernameRequest request, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
@@ -79,5 +90,6 @@ namespace WebApi.Controllers
 
             return url;
         }
+        #endregion
     }
 }

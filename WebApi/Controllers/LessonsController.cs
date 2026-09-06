@@ -160,7 +160,15 @@ namespace WebApi.Controllers
         public async Task<List<LessonsShortListResponse>> GetShortList([FromQuery] int? limit, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
-            return await _lessonService.GetLessonsShortListByUserIdAsync(userId, limit, ct);
+            return await _lessonService.GetLessonsShortListByMeAsync(userId, limit, ct);
+        }
+
+        [HttpPost("list/userShortList")]
+        [AllowAnonymous]
+        public async Task<List<LessonsShortListResponse>> GetUserShortList([FromBody] GetUserShortListRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _lessonService.GetLessonsShortListByUserIdAsync(userId, request, ct);
         }
 
         [HttpGet("list/myDraftList")]

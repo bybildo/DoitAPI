@@ -99,6 +99,22 @@ namespace Infrastructure.Persistence.Repositories
             return await ApplyLimitAndExecuteAsync(query, limit, ct);
         }
 
+        public async Task<List<Lesson>> GetListByUserIdAsync(long userId, long? whereFromUserId, int? limit, LessonSortType sortType, CancellationToken ct)
+        {
+            var query = GetBaseLessonQuery(userId)
+                .Where(x => x.UserId == whereFromUserId || (x.Privacy == PrivacyType.Public || x.UserId == userId));
+
+            query = sortType switch
+            {
+                LessonSortType.Newest => query.OrderByDescending(x => x.CreatedAt),
+                LessonSortType.Oldest => query.OrderBy(x => x.CreatedAt),
+                LessonSortType.Popular => query.OrderByDescending(x => x.TrendingScore),
+                _ => query.OrderByDescending(x => x.CreatedAt)
+            };
+
+            return await ApplyLimitAndExecuteAsync(query, limit, ct);
+        }
+
         public async Task<List<LessonDraft>> GetDraftsListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             IQueryable<LessonDraft> query = _dbContext.LessonDrafts

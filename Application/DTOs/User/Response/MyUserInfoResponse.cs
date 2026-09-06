@@ -1,8 +1,8 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Application.DTOs.Users.Responses
+namespace Application.DTOs.User.Response
 {
-    public record UserInfoResponse
+    public record MyUserInfoResponse
     {
         [Required]
         required public string Name { get; set; }
