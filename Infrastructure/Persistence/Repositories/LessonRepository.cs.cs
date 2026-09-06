@@ -102,8 +102,8 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Lesson>> GetListByUserIdAsync(long userId, long? whereFromUserId, int? limit, LessonSortType sortType, CancellationToken ct)
         {
             var query = GetBaseLessonQuery(userId)
-                .Where(x => x.UserId == whereFromUserId || (x.Privacy == PrivacyType.Public || x.UserId == userId));
-
+                .Where(x => x.UserId == whereFromUserId && (x.Privacy == PrivacyType.Public || x.UserId == userId));
+                
             query = sortType switch
             {
                 LessonSortType.Newest => query.OrderByDescending(x => x.CreatedAt),

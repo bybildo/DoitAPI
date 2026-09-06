@@ -545,7 +545,6 @@ namespace Application.Services
                 throw new EntityNotFoundException(DomainErrors.UserDoesNotExist);
 
             var lessons = await _lessonRepository.GetListByUserIdAsync(userId, fromUser.Id, request.Limit, request.SortType, ct);
-
             return await ShortListResponseProcess(userId, lessons, ct);
         }
 
