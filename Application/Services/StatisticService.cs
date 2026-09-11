@@ -117,8 +117,12 @@ namespace Application.Services
                 case TeachingMethodsType.Writing:
                     {
                         if (userAnswer == null) return null;
+                        var targetCollocation = cardSide == CardSideType.Term ? expectedCard.Definition : expectedCard.Term;
+                        bool isSentence = targetCollocation != null && StringUtils.IsSentence(targetCollocation.WordsCount);
+
                         (isCorrect, bool isTypo) = isTypingPermissible(expectedCard, userAnswer, cardSide);
 
+                        if (isSentence && !isCorrect) return null;
                         if (!isCorrect) return Rating.Again;
 
                         double baseReactionTimeMs = 2000;
@@ -142,7 +146,12 @@ namespace Application.Services
                         if (userAnswer == null) return null;
                         (isCorrect, bool isTypo) = isTypingPermissible(expectedCard, userAnswer, cardSide);
 
+                        var targetCollocation = cardSide == CardSideType.Term ? expectedCard.Definition : expectedCard.Term;
+                        bool isSentence = targetCollocation != null && StringUtils.IsSentence(targetCollocation.WordsCount);
+
+                        if (isSentence && !isCorrect) return null;
                         if (!isCorrect) return Rating.Again;
+
 
                         string expectedText = cardSide == CardSideType.Term ? expectedCard.Definition?.Text : expectedCard.Term?.Text;
                         int lengthForCalculation = expectedText != null ? expectedText.Length : 0;

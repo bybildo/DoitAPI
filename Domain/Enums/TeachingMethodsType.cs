@@ -10,6 +10,8 @@
         AuditionWriting,
         Matching,
         TrueOrFalse,
-        Memory
+        Memory,
+        RestoreOrder,
+        CompleteSentence
     }
 }

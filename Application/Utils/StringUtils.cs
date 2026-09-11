@@ -112,5 +112,11 @@ namespace Application.Utils
                 ? normalized[..UserConstants.MAX_USERNAME_LENGTH]
                 : normalized;
         }
+
+        private readonly static int MinWordsInSentence = 4;
+        public static bool IsSentence(int wordsCount)
+        {
+            return wordsCount >= MinWordsInSentence;
+        }
     }
 }

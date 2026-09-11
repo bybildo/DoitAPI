@@ -150,6 +150,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("UsesTotal")
                         .HasColumnType("integer");
 
+                    b.Property<int>("WordsCount")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Text")
@@ -211,6 +214,9 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("HasSentences")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(500)

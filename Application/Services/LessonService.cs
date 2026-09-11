@@ -108,6 +108,7 @@ namespace Application.Services
                 return card;
             }).ToList();
 
+            bool isLessonHasSentences = CheckIfLessonHasSentences(cards);
             bool isHasImage = cards.Any(c => !string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl));
 
             var lessonTags = tags.Select(t => new LessonTag(t)).ToList();
@@ -126,7 +127,8 @@ namespace Application.Services
             {
                 Privacy = lessonRequest.Privacy,
                 ImageUrl = lessonRequest.ImageUrl ?? string.Empty,
-                IsHavePictures = isHasImage
+                IsHavePictures = isHasImage,
+                HasSentences = isLessonHasSentences
             };
 
             cards.ForEach(c => c.Lesson = lesson);
@@ -292,11 +294,33 @@ namespace Application.Services
             }
 
             lesson.IsHavePictures = lesson.Cards.Any(c => !string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl));
+            lesson.HasSentences = CheckIfLessonHasSentences(lesson.Cards);
 
             if (topic.Id == SystemTopicIds.Language)
                 await _audioService.UploadAudioToLessonCards(lesson, ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        private static bool CheckIfLessonHasSentences(IEnumerable<Card> cards)
+        {
+            const int minCardsWithSentences = 3;
+            int count = 0;
+
+            foreach (var card in cards)
+            {
+                bool termIsSentence = card.Term != null && StringUtils.IsSentence(card.Term.WordsCount);
+                bool defIsSentence = card.Definition != null && StringUtils.IsSentence(card.Definition.WordsCount);
+
+                if (termIsSentence || defIsSentence)
+                {
+                    count++;
+                    if (count >= minCardsWithSentences)
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         public async Task MarkerDeleteLessonAsync(long userId, Guid lessonId, CancellationToken ct)

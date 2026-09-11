@@ -28,6 +28,7 @@ namespace WebApi.Controllers
             return Ok(lessonId);
         }
 
+        // Видача урокуі випадковим користувачам
         //[HttpPost("list")]
         //[Authorize]
         //public async Task<IActionResult> AddMasive([FromBody] AddLessonRequest[] requests, CancellationToken ct)

@@ -36,6 +36,8 @@ namespace Domain.Entities
         public int AllTimeScore { get; private set; } = 0;
         public int TrendingScore { get; private set; } = 0;
 
+        public bool HasSentences { get; set; } = false;
+
         public DateTime? DeletedAt { get; set; }
 
         private Lesson() { }
