@@ -152,23 +152,18 @@ namespace Application.Services
             var openedAt = userLessonSettings?.OpenedAt ?? null;
             var isFavorite = userLessonSettings?.IsFavorite ?? false;
 
-            var cardsStatisticsDict = await _cardStatisticsRepository.GetDictionaryForCardsAsync(userId, lesson.Cards, ct);
-
             var memorizationType = lesson.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard;
 
-            var cardsProgressDict = new Dictionary<long, int>(lesson.Cards.Count);
-            foreach (var card in lesson.Cards)
-                if (cardsStatisticsDict.TryGetValue(card.Id, out var stats))
-                    cardsProgressDict.Add(card.Id, LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, memorizationType));
+            var fromLangCode = lesson.TopicId == SystemTopicIds.Language ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode : null;
+            var toLangCode = lesson.TopicId == SystemTopicIds.Language ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.ToLanguage).LanguageCode : null;
 
-            List<TeachingMethodsType> teachingMethods = new() { TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing,
+            var cardsWithProgress = await GetCardsWithProgressAsync(userId, lesson, lesson.Cards, memorizationType, fromLangCode, toLangCode, ct);
+
+            List<TeachingMethodsType> teachingMethods = new() {TeachingMethodsType.FSRS, TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing,
             TeachingMethodsType.AuditionChoosing, TeachingMethodsType.AuditionWriting, TeachingMethodsType.Matching, TeachingMethodsType.TrueOrFalse, TeachingMethodsType.Memory };
 
             List<string> tags = new();
             tags.AddRange(lesson.LessonTags.Select(x => x.Tag.Text).ToList());
-
-            var fromLangCode = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode;
-            var toLangCode = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.ToLanguage).LanguageCode;
 
             var lessonResponse = new LessonResponse()
             {
@@ -184,36 +179,13 @@ namespace Application.Services
                 LastRepetitionAt = openedAt,
                 IsFavorite = isFavorite,
                 Privacy = lesson.Privacy,
-                Progress = lesson.Cards.Count > 0 ? cardsProgressDict.Values.Sum() / lesson.Cards.Count : 0,
+                Progress = cardsWithProgress.Length > 0 ? (int)cardsWithProgress.Average(x => x.Progress.Percent) : 0,
                 Tags = tags,
                 MemorizationType = memorizationType,
                 FromLanguage = lesson.LanguageDirection?.FromLanguage ?? string.Empty,
                 ToLanguage = lesson.LanguageDirection?.ToLanguage ?? string.Empty,
                 LessonImageUrl = lesson.ImageUrl,
-                Cards = lesson.Cards.Select((c, index) => new CardWithProgressResponse()
-                {
-                    Index = index,
-                    Card = new CardResponse()
-                    {
-                        Id = c.Id,
-                        Term = c.Term?.Text,
-                        Definition = c.Definition?.Text,
-                        TermImageUrl = c.TermImageUrl,
-                        DefinitionImageUrl = c.DefinitionImageUrl,
-                        TermAudioUrl = lesson.TopicId == SystemTopicIds.Language ? c.Term?.CollocationAudios
-                            .FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
-                        DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language ? c.Definition?.CollocationAudios
-                            .FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null,
-                    },
-                    Progress = cardsStatisticsDict.ContainsKey(c.Id) ? new()
-                    {
-                        Status = cardsStatisticsDict[c.Id].Status,
-                        NextRepetitionAt = cardsStatisticsDict[c.Id].Due,
-                        Stability = cardsStatisticsDict[c.Id].Stability,
-                        Difficulty = cardsStatisticsDict[c.Id].Difficulty,
-                        Percent = cardsProgressDict[c.Id]
-                    } : new()
-                }).ToArray(),
+                Cards = cardsWithProgress,
             };
 
             return lessonResponse;
@@ -417,11 +389,59 @@ namespace Application.Services
         #endregion
 
         #region Cards
+        private async Task<CardWithProgressResponse[]> GetCardsWithProgressAsync(long userId, Lesson lesson, List<Card> cards, LearningMemorizationType memorizationType,
+            string? fromLangCode, string? toLangCode, CancellationToken ct)
+        {
+            var cardsStatisticsDict = await _cardStatisticsRepository.GetDictionaryForCardsAsync(userId, cards, ct);
+
+            var cardsProgressDict = new Dictionary<long, int>(cards.Count);
+
+            foreach (var card in cards)
+            {
+                if (cardsStatisticsDict.TryGetValue(card.Id, out var stats))
+                {
+                    cardsProgressDict[card.Id] = LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, memorizationType);
+                }
+            }
+
+            return cards.Select((card, index) => new CardWithProgressResponse
+            {
+                Index = index,
+
+                Card = new CardResponse
+                {
+                    Id = card.Id,
+                    Term = card.Term?.Text,
+                    Definition = card.Definition?.Text,
+                    TermImageUrl = card.TermImageUrl,
+                    DefinitionImageUrl = card.DefinitionImageUrl,
+                    TermAudioUrl = lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
+                        ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
+                    DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language && toLangCode != null
+                        ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null
+                },
+
+                Progress = cardsStatisticsDict.TryGetValue(card.Id, out var stats)
+                    ? new()
+                    {
+                        Status = stats.Status,
+                        NextRepetitionAt = stats.Due,
+                        Stability = stats.Stability,
+                        Difficulty = stats.Difficulty,
+                        Percent = cardsProgressDict[card.Id]
+                    }
+                    : new()
+            }).ToArray();
+        }
+
         public async Task<List<CardResponse>> GetCardsByLessonIdAsync(long userId, Guid lessonId, CancellationToken ct)
         {
             var lesson = await _lessonRepository.GetByPublicIdAsyncWithCards(lessonId, ct, userId);
 
             if (lesson == null)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            if (lesson.Privacy == PrivacyType.Private && lesson.UserId != userId)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
             var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
@@ -453,6 +473,121 @@ namespace Application.Services
 
             await _unitOfWork.SaveChangesAsync(ct);
             return cards;
+        }
+
+        public async Task<FsrsSessionResponse> GetFsrsCardsByLessonIdAsync(long userId, GetFsrsCardsRequest request, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GeByPublicIdForFsrs(request.lessonId, userId, ct);
+            if (lesson == null) throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var existingUserLessonSettings = lesson.UserLessonSettings.FirstOrDefault();
+            var existingUserSettings = lesson.User.UserSettings;
+
+            if (existingUserLessonSettings == null)
+            {
+                existingUserLessonSettings = new UserLessonSettings(userId, lesson.Id, DateTime.UtcNow);
+                await _lessonRepository.AddUserLessonSettingsAsync(existingUserLessonSettings, ct);
+            }
+            else
+                existingUserLessonSettings.OpenedAt = DateTime.UtcNow;
+
+            double quota = 15;
+
+            if (!request.isQuotaIgnored)
+            {
+                var dailyQuota = existingUserLessonSettings.DailyQuota ?? existingUserSettings?.DefaultDailyQuota ?? 15;
+
+                if (existingUserLessonSettings.CurrentQuota >= dailyQuota)
+                    throw new QuotaFulfilledException("");
+
+                quota = dailyQuota - existingUserLessonSettings.CurrentQuota;
+            }
+
+            var memorizationType = existingUserLessonSettings?.MemorizationType ?? LearningMemorizationType.Standard;
+
+            var fromLangCode = lesson.TopicId == SystemTopicIds.Language ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode : null;
+            var toLangCode = lesson.TopicId == SystemTopicIds.Language ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.ToLanguage).LanguageCode : null;
+
+            var cardWithProgress = await GetCardsWithProgressAsync(userId, lesson, lesson.Cards, memorizationType, fromLangCode, toLangCode, ct);
+
+            if (cardWithProgress.All(x => x.Progress.NextRepetitionAt > DateTime.UtcNow))
+                throw new AllCardsStudiedException("");
+
+            var repeatedCards = new List<CardWithProgressResponse>();
+            var newCards = new List<CardWithProgressResponse>();
+
+            foreach (var card in cardWithProgress.Where(x => x.Progress.NextRepetitionAt < DateTime.UtcNow))
+            {
+                repeatedCards.Add(card);
+                quota -= FsrsConstants.RepeatedCoefficient;
+            }
+
+            if (quota > 0)
+            {
+                var availableNewCards = cardWithProgress.Where(x => x.Progress.Status == CardProgressStatusType.New).ToArray();
+                ArrayUtils.Shuffle(availableNewCards);
+
+                foreach (var card in availableNewCards)
+                {
+                    if (quota <= 0) break;
+                    newCards.Add(card);
+                    quota -= FsrsConstants.NewCoefficient;
+                }
+            }
+
+            var relearningCards = repeatedCards.Where(x => x.Progress.Status == CardProgressStatusType.Relearning).ToList();
+            newCards.AddRange(relearningCards);
+            repeatedCards = repeatedCards.Where(x => x.Progress.Status != CardProgressStatusType.Relearning).ToList();
+
+            var teachingMethods = TeachingMethodUtils.CalculateTeachingMethods(repeatedCards.Concat(newCards).ToList());
+
+            const int newCardsChunk = 3;
+            const int repeatedCardsChunk = 4;
+
+            int newIndex = 0, repeatedIndex = 0;
+            var resultCards = new List<CardFsrsTeachingResponse>();
+
+            while (newIndex < newCards.Count || repeatedIndex < repeatedCards.Count)
+            {
+                var newCardRange = newCards.Skip(newIndex).Take(newCardsChunk).ToList();
+                var repeatedCardRange = repeatedCards.Skip(repeatedIndex).Take(repeatedCardsChunk).ToList();
+
+                resultCards.AddRange(newCardRange.Select(x => GetCardFsrsTeaching(x, TeachingMethodsType.FlashCards)));
+                resultCards.AddRange(repeatedCardRange.Select(x => GetCardFsrsTeaching(x, teachingMethods[x])));
+                resultCards.AddRange(newCardRange.Select(x => GetCardFsrsTeaching(x, teachingMethods[x])));
+
+                newIndex += newCardsChunk;
+                repeatedIndex += repeatedCardsChunk;
+            }
+
+            var allCards = lesson.Cards.Select(card => new CardResponse
+            {
+                Id = card.Id,
+                Term = card.Term?.Text,
+                Definition = card.Definition?.Text,
+                TermImageUrl = card.TermImageUrl,
+                DefinitionImageUrl = card.DefinitionImageUrl,
+                TermAudioUrl = lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
+                    ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
+                DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language && toLangCode != null
+                    ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null
+            }).ToList();
+
+            return new FsrsSessionResponse
+            {
+                Queue = resultCards,
+                AllCards = allCards
+            };
+        }
+
+        private CardFsrsTeachingResponse GetCardFsrsTeaching(CardWithProgressResponse cardWithProgress, TeachingMethodsType teachingMethodsType)
+        {
+            return new CardFsrsTeachingResponse()
+            {
+                Card = cardWithProgress.Card,
+                Status = cardWithProgress.Progress.Status,
+                TeachingMethod = teachingMethodsType
+            };
         }
         #endregion
 
@@ -702,6 +837,34 @@ namespace Application.Services
                 existingSettings.IsFavorite = request.IsFavorite;
 
             await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task AddCurrentQuoteAsync(long userId, long lessonId, double quote, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByIdAsyncWithUserSettings(lessonId, userId, ct);
+
+            if (lesson == null)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
+            if (existingSettings == null)
+            {
+                var newSettings = new UserLessonSettings(userId, lesson.Id)
+                {
+                    CurrentQuota = quote
+                };
+
+                await _lessonRepository.AddUserLessonSettingsAsync(newSettings, ct);
+            }
+            else
+            {
+                Console.WriteLine($"BEFORE: {existingSettings.CurrentQuota}");
+                existingSettings.CurrentQuota += quote;
+                Console.WriteLine($"AFTER: {existingSettings.CurrentQuota}");
+            }
+
+            await _unitOfWork.SaveChangesAsync(ct);
+            Console.WriteLine("SAVED TO DB!");
         }
 
         public async Task UpdateLessonScoresAsync(CancellationToken ct)

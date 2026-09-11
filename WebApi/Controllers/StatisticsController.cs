@@ -8,11 +8,13 @@ namespace WebApi.Controllers
     [Route("api/statistics")]
     public class StatisticsController : BaseController
     {
+        ILessonService _lessonService;
         IStatisticService _statisticService;
 
-        public StatisticsController(IStatisticService statisticService)
+        public StatisticsController(IStatisticService statisticService, ILessonService lessonService)
         {
             _statisticService = statisticService;
+            _lessonService = lessonService;
         }
 
         [HttpPatch]
@@ -20,8 +22,22 @@ namespace WebApi.Controllers
         public async Task<bool> UpdateCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
-            bool isCorrect = await _statisticService.UpdateStatisticsAsync(userId, request, ct);
-            return isCorrect;
+            var result = await _statisticService.UpdateStatisticsAsync(userId, request, ct);
+            return result.isSuccess;
+        }
+
+        [HttpPatch("fsrs")]
+        [Authorize]
+        public async Task<bool> UpdateFsrsCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            var result = await _statisticService.UpdateStatisticsAsync(userId, request, ct);
+            Console.WriteLine($"RESULT: isSuccess={result.isSuccess}, quota={result.quota}, lessonId={result.lessonId}");
+
+            if (result.lessonId != null)
+               await _lessonService.AddCurrentQuoteAsync(userId, result.lessonId.Value, result.quota, ct);
+
+            return result.isSuccess;
         }
     }
 }

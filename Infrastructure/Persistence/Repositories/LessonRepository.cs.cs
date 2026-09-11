@@ -43,6 +43,16 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
+        public async Task<Lesson?> GeByPublicIdForFsrs(Guid publicLessonId, long userId, CancellationToken ct)
+        {
+            return await _dbContext.Lessons
+                .Include(x => x.User).ThenInclude(x => x.UserSettings)
+                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
+                .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
+                .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
+                .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
+        }
+
         public async Task<Lesson?> GetByPublicIdAsyncWithDetails(long currentUserId, Guid publicLessonId, CancellationToken ct)
         {
             return await _dbContext.Lessons

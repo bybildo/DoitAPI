@@ -10,6 +10,7 @@
         public string? PictureUrl { get; set; }
 
         public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = [];
+        public UserSettings UserSettings { get; private set; }
 
         private User() { }
 

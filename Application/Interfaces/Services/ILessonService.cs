@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Cards.Responses;
+﻿using Application.DTOs.Cards.Request;
+using Application.DTOs.Cards.Responses;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 
@@ -11,6 +12,7 @@ namespace Application.Interfaces.Services
         Task MarkerDeleteLessonAsync(long userId, Guid lessonId, CancellationToken ct);
         Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct);
         Task<List<CardResponse>> GetCardsByLessonIdAsync(long userId, Guid lessonId, CancellationToken ct);
+        Task<FsrsSessionResponse> GetFsrsCardsByLessonIdAsync(long userId, GetFsrsCardsRequest request, CancellationToken ct);
         Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct);
         Task AddOrUpdateDraftAsync(long userId, AddLessonDraftRequest request, CancellationToken ct);
         Task<LessonDraftResponse?> GetDraftAsync(long userId, Guid draftId, CancellationToken ct);
@@ -24,6 +26,7 @@ namespace Application.Interfaces.Services
         Task<List<LessonsShortListResponse>> GetLatestLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetAllTimePopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetWeekPopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct);
+        Task AddCurrentQuoteAsync(long userId, long lessonId, double quote, CancellationToken ct);
         Task UpdateLessonScoresAsync(CancellationToken ct);
         Task<Guid> CopyLessonAsync(long userId, CopyLessonRequest request, CancellationToken ct);
 

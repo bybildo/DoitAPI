@@ -32,7 +32,7 @@ namespace Application.Services
             _fsrsService = fsrsService;
         }
 
-        public async Task<bool> UpdateStatisticsAsync(long userId, UpdateCardStatisticsRequest request, CancellationToken ct)
+        public async Task<(bool isSuccess, double quota, long? lessonId)> UpdateStatisticsAsync(long userId, UpdateCardStatisticsRequest request, CancellationToken ct)
         {
             var card = await _cardRepository.GetByIdAsync(request.CardId, ct);
 
@@ -46,7 +46,7 @@ namespace Application.Services
             bool isNewCard = cardStatistic == null;
 
             var rating = CalculateRating(request.TeachingMethod, request.IsCorrect, request.DurationMs, request.MistakesCount, card, request.UserAnswer, request.CardSide.Value);
-            if (rating == null) return false;
+            if (rating == null) return (false, 0, null);
 
             if (parameters == null)
             {
@@ -91,7 +91,8 @@ namespace Application.Services
 
             await _unitOfWork.SaveChangesAsync(ct);
 
-            return rating != Rating.Again;
+            double quotaConsumed = isNewCard ? 1.0 : 0.5;
+            return (rating != Rating.Again, quotaConsumed, card.LessonId);
         }
 
         private Rating? CalculateRating(TeachingMethodsType teachingMethod, bool isCorrect, double durationMs, int? mistakesCount, Card expectedCard, string? userAnswer, CardSideType cardSide)

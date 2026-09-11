@@ -14,6 +14,9 @@ namespace Domain.Entities
         public bool IsFavorite { get; set; } = false;
         public DateTime? OpenedAt { get; set; } = null;
 
+        public double CurrentQuota { get; set; } = 0;
+        public double? DailyQuota { get; set; } = null;
+
         private UserLessonSettings() { }
 
         public UserLessonSettings(long userId, long lessonId)

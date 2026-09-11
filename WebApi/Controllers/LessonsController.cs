@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Cards.Responses;
+﻿using Application.DTOs.Cards.Request;
+using Application.DTOs.Cards.Responses;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.Interfaces.Services;
@@ -123,6 +124,14 @@ namespace WebApi.Controllers
         {
             var userId = await GetUserIdAsync(true);
             return await _lessonService.GetCardsByLessonIdAsync(userId, lessonId, ct);
+        }
+
+        [HttpPost("cardsFSRS")]
+        [AllowAnonymous]
+        public async Task<FsrsSessionResponse> GetCardsFSRS([FromBody] GetFsrsCardsRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _lessonService.GetFsrsCardsByLessonIdAsync(userId, request, ct);
         }
         #endregion
 

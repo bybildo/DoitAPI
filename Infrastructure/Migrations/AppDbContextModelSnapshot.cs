@@ -485,6 +485,12 @@ namespace Infrastructure.Migrations
                     b.Property<long>("LessonId")
                         .HasColumnType("bigint");
 
+                    b.Property<double>("CurrentQuota")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("DailyQuota")
+                        .HasColumnType("double precision");
+
                     b.Property<bool>("IsFavorite")
                         .HasColumnType("boolean");
 
@@ -499,6 +505,19 @@ namespace Infrastructure.Migrations
                     b.HasIndex("LessonId", "OpenedAt");
 
                     b.ToTable("UserLessonSettings");
+                });
+
+            modelBuilder.Entity("Domain.Entities.UserSettings", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("DefaultDailyQuota")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserSettings");
                 });
 
             modelBuilder.Entity("Domain.Entities.Card", b =>
@@ -692,6 +711,17 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserSettings", b =>
+                {
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithOne("UserSettings")
+                        .HasForeignKey("Domain.Entities.UserSettings", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.Collocation", b =>
                 {
                     b.Navigation("CollocationAudios");
@@ -714,6 +744,9 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {
                     b.Navigation("UserLessonSettings");
+
+                    b.Navigation("UserSettings")
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
