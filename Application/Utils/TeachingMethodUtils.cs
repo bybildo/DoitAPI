@@ -1,10 +1,46 @@
 ﻿using Application.DTOs.Cards.Responses;
+using Domain.Constants;
+using Domain.Entities;
 using Domain.Enums;
 
 namespace Application.Utils
 {
     public static class TeachingMethodUtils
     {
+        public static List<TeachingMethodsType> GetAvailableTeachingMethods(Lesson lesson)
+        {
+            var methods = new List<TeachingMethodsType>();
+            bool isLanguageTopic = lesson.TopicId == SystemTopicIds.Language;
+
+            methods.Add(TeachingMethodsType.FSRS);
+            methods.Add(TeachingMethodsType.FlashCards);
+            methods.Add(TeachingMethodsType.Choosing);
+
+            if (lesson.HasSentences)
+            {
+                methods.Add(TeachingMethodsType.RestoreOrder);
+                methods.Add(TeachingMethodsType.CompleteSentence);
+            }
+            else
+                methods.Add(TeachingMethodsType.Writing);
+
+            if (isLanguageTopic)
+            {
+                methods.Add(TeachingMethodsType.AuditionChoosing);
+
+                if (!lesson.HasSentences)
+                {
+                    methods.Add(TeachingMethodsType.AuditionWriting);
+                }
+            }
+
+            methods.Add(TeachingMethodsType.Matching);
+            methods.Add(TeachingMethodsType.TrueOrFalse);
+            methods.Add(TeachingMethodsType.Memory);
+
+            return methods;
+        }
+
         public static Dictionary<CardWithProgressResponse, TeachingMethodsType> CalculateTeachingMethods(List<CardWithProgressResponse> cards)
         {
             var result = new Dictionary<CardWithProgressResponse, TeachingMethodsType>();
@@ -27,7 +63,8 @@ namespace Application.Utils
             {
                 foreach (var card in cardsByDifficulty[diff])
                 {
-                    result[card] = diff.GetRandomMethod();
+                    var pickedMethod = diff.GetRandomMethod();
+                    result[card] = AdjustMethodForCardContent(card, pickedMethod);
                 }
             }
 
@@ -47,23 +84,45 @@ namespace Application.Utils
 
                     foreach (var card in chunk)
                     {
-                        if (methodForChunk == TeachingMethodsType.Matching)
-                            result[card] = TeachingMethodsType.Matching;
-                        else
-                           
-                            result[card] = TeachingMethodsType.AuditionChoosing;
+                        var method = methodForChunk == TeachingMethodsType.Matching
+                            ? TeachingMethodsType.Matching
+                            : TeachingMethodsType.AuditionChoosing;
+
+                        result[card] = AdjustMethodForCardContent(card, method);
                     }
                     mIndex += chunkSize;
                 }
                 else
                 {
                     var card = mediumCards[mIndex];
-                    result[card] = TeachingMethodsType.AuditionChoosing;
+                    result[card] = AdjustMethodForCardContent(card, TeachingMethodsType.AuditionChoosing);
                     mIndex++;
                 }
             }
 
             return result;
+        }
+
+        private static TeachingMethodsType AdjustMethodForCardContent(CardWithProgressResponse card, TeachingMethodsType method)
+        {
+            bool isSentence = StringUtils.IsSentence(card.Card.TermWordCount) || StringUtils.IsSentence(card.Card.DefinitionWordCount);
+
+            if (!isSentence)
+                return method;
+
+            if (method == TeachingMethodsType.Writing || method == TeachingMethodsType.AuditionWriting)
+            {
+                return Random.Shared.Next(2) == 0
+                    ? TeachingMethodsType.RestoreOrder
+                    : TeachingMethodsType.CompleteSentence;
+            }
+
+            if (method == TeachingMethodsType.Matching)
+            {
+                return TeachingMethodsType.Choosing;
+            }
+
+            return method;
         }
 
         private static DifficultyLevel CalculateCardDifficulty(CardProgressResponse progress)

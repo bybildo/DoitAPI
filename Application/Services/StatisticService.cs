@@ -219,6 +219,61 @@ namespace Application.Services
 
                         return Rating.Hard;
                     }
+                case TeachingMethodsType.RestoreOrder:
+                    {
+                        if (!isCorrect) return Rating.Again;
+
+                        if (mistakesCount > 0)
+                        {
+                            return mistakesCount > 1 ? Rating.Again : Rating.Hard;
+                        }
+
+                        var targetCollocation = cardSide == CardSideType.Term ? expectedCard.Definition : expectedCard.Term;
+                        int wordsCount = targetCollocation?.WordsCount ?? 0;
+
+                        if (wordsCount < 4) wordsCount = 4;
+
+                        double baseReactionTimeMs = 2500;
+                        double timePerWordMs = 1600;
+
+                        double easyThresholdMs = baseReactionTimeMs + (wordsCount * timePerWordMs);
+                        double goodThresholdMs = easyThresholdMs * 1.5;
+
+                        if (durationMs < easyThresholdMs) return Rating.Easy;
+                        if (durationMs < goodThresholdMs) return Rating.Good;
+
+                        return Rating.Hard;
+                    }
+                case TeachingMethodsType.CompleteSentence:
+                    {
+                        if (!isCorrect) return Rating.Again;
+
+                        if (mistakesCount > 0)
+                        {
+                            return mistakesCount > 1 ? Rating.Again : Rating.Hard;
+                        }
+
+                        var targetCollocation = cardSide == CardSideType.Term ? expectedCard.Definition : expectedCard.Term;
+                        int wordsCount = targetCollocation?.WordsCount ?? 0;
+
+                        if (wordsCount < 4) wordsCount = 4;
+
+                        int blanksCount = string.IsNullOrEmpty(userAnswer) ? 1 : userAnswer.Split(',').Length;
+
+                        double baseReactionTimeMs = 2000;
+
+                        double readingTimeMs = wordsCount * 300;
+
+                        double interactionTimeMs = blanksCount * 2500;
+
+                        double easyThresholdMs = baseReactionTimeMs + readingTimeMs + interactionTimeMs;
+                        double goodThresholdMs = easyThresholdMs * 1.5;
+
+                        if (durationMs < easyThresholdMs) return Rating.Easy;
+                        if (durationMs < goodThresholdMs) return Rating.Good;
+
+                        return Rating.Hard;
+                    }
                 default:
                     return null;
             }

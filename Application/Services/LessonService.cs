@@ -161,8 +161,7 @@ namespace Application.Services
 
             var cardsWithProgress = await GetCardsWithProgressAsync(userId, lesson, lesson.Cards, memorizationType, fromLangCode, toLangCode, ct);
 
-            List<TeachingMethodsType> teachingMethods = new() {TeachingMethodsType.FSRS, TeachingMethodsType.FlashCards, TeachingMethodsType.Choosing, TeachingMethodsType.Writing,
-            TeachingMethodsType.AuditionChoosing, TeachingMethodsType.AuditionWriting, TeachingMethodsType.Matching, TeachingMethodsType.TrueOrFalse, TeachingMethodsType.Memory };
+            List<TeachingMethodsType> teachingMethods = TeachingMethodUtils.GetAvailableTeachingMethods(lesson);
 
             List<string> tags = new();
             tags.AddRange(lesson.LessonTags.Select(x => x.Tag.Text).ToList());
@@ -304,23 +303,29 @@ namespace Application.Services
 
         private static bool CheckIfLessonHasSentences(IEnumerable<Card> cards)
         {
-            const int minCardsWithSentences = 3;
-            int count = 0;
+            var cardList = cards as IReadOnlyCollection<Card> ?? cards.ToList();
 
-            foreach (var card in cards)
+            if (cardList.Count == 0)
+                return false;
+
+            const double minPercentageThreshold = 30.0;
+
+            int sentenceCardsCount = 0;
+
+            foreach (var card in cardList)
             {
                 bool termIsSentence = card.Term != null && StringUtils.IsSentence(card.Term.WordsCount);
                 bool defIsSentence = card.Definition != null && StringUtils.IsSentence(card.Definition.WordsCount);
 
                 if (termIsSentence || defIsSentence)
                 {
-                    count++;
-                    if (count >= minCardsWithSentences)
-                        return true;
+                    sentenceCardsCount++;
                 }
             }
 
-            return false;
+            double actualPercentage = (double)sentenceCardsCount / cardList.Count * 100;
+            Console.WriteLine(actualPercentage >= minPercentageThreshold);
+            return actualPercentage >= minPercentageThreshold;
         }
 
         public async Task MarkerDeleteLessonAsync(long userId, Guid lessonId, CancellationToken ct)
@@ -399,7 +404,8 @@ namespace Application.Services
             {
                 Privacy = PrivacyType.Private,
                 ImageUrl = sourceLesson.ImageUrl,
-                IsHavePictures = sourceLesson.IsHavePictures
+                IsHavePictures = sourceLesson.IsHavePictures,
+                HasSentences = sourceLesson.HasSentences
             };
 
             newCards.ForEach(c => c.Lesson = newLesson);
@@ -442,9 +448,10 @@ namespace Application.Services
                     TermAudioUrl = lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
                         ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
                     DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language && toLangCode != null
-                        ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null
+                        ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null,
+                    TermWordCount = card.Term?.WordsCount ?? 0,
+                    DefinitionWordCount = card.Definition?.WordsCount ?? 0
                 },
-
                 Progress = cardsStatisticsDict.TryGetValue(card.Id, out var stats)
                     ? new()
                     {
@@ -492,6 +499,8 @@ namespace Application.Services
                             .FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
                     DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language ? card.Definition?.CollocationAudios
                             .FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null,
+                    TermWordCount = card.Term?.WordsCount ?? 0,
+                    DefinitionWordCount = card.Definition?.WordsCount ?? 0
                 })
                .ToList();
 
@@ -594,7 +603,10 @@ namespace Application.Services
                 TermAudioUrl = lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
                     ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
                 DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language && toLangCode != null
-                    ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null
+                    ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null,
+                TermWordCount = card.Term?.WordsCount ?? 0,
+                DefinitionWordCount = card.Definition?.WordsCount ?? 0
+
             }).ToList();
 
             return new FsrsSessionResponse
