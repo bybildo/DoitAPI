@@ -14,6 +14,7 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext = dbContext;
         }
 
+        #region Lessons
         public async Task AddAsync(Lesson lesson, CancellationToken ct)
         {
             _dbContext.Add(lesson);
@@ -29,30 +30,6 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Lessons.FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
-        public async Task<Lesson?> GetByIdAsyncWithUserSettings(long id, long userId, CancellationToken ct)
-        {
-            return await _dbContext.Lessons
-             .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
-             .FirstOrDefaultAsync(x => x.Id == id, ct);
-        }
-
-        public async Task<Lesson?> GetByPublicIdAsyncWithUserSettings(Guid publicLessonId, long userId, CancellationToken ct)
-        {
-            return await _dbContext.Lessons
-                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
-                .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
-        }
-
-        public async Task<Lesson?> GeByPublicIdForFsrs(Guid publicLessonId, long userId, CancellationToken ct)
-        {
-            return await _dbContext.Lessons
-                .Include(x => x.User).ThenInclude(x => x.UserSettings)
-                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
-                .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
-                .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
-                .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
-        }
-
         public async Task<Lesson?> GetByPublicIdAsyncWithDetails(long currentUserId, Guid publicLessonId, CancellationToken ct)
         {
             return await _dbContext.Lessons
@@ -65,7 +42,9 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == currentUserId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
+        #endregion
 
+        #region Cards
         public async Task<Lesson?> GetByPublicIdAsyncWithCards(Guid publicLessonId, CancellationToken ct, long? userId = null)
         {
             return await _dbContext.Lessons
@@ -74,32 +53,37 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
-
-        public async Task AddUserLessonSettingsAsync(UserLessonSettings userLessonSettings, CancellationToken ct)
+        
+        public async Task<Lesson?> GeByPublicIdForFsrs(Guid publicLessonId, long userId, CancellationToken ct)
         {
-            _dbContext.Add(userLessonSettings);
+            return await _dbContext.Lessons
+                .Include(x => x.User).ThenInclude(x => x.UserSettings)
+                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
+                .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
+                .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
+                .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
+        #endregion
 
-        private IQueryable<Lesson> GetBaseLessonQuery(long userId)
+        #region Draft
+
+        public async Task<List<LessonDraft>> GetDraftsListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
-            return _dbContext.Lessons
-                .AsSplitQuery()
+            IQueryable<LessonDraft> query = _dbContext.LessonDrafts
                 .AsNoTracking()
-                .Include(x => x.Topic)
-                .Include(x => x.Cards.OrderBy(c => c.Index))
-                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId));
-        }
+                .Where(x => x.UserId == userId)
+                .OrderByDescending(x => x.CreatedAt);
 
-        private async Task<List<Lesson>> ApplyLimitAndExecuteAsync(IQueryable<Lesson> query, int? limit, CancellationToken ct)
-        {
-            if (limit.HasValue && limit.Value > 0)
+            if (limit is > 0)
             {
                 query = query.Take(limit.Value);
             }
 
             return await query.ToListAsync(ct);
         }
+        #endregion
 
+        #region LessonsList
         public async Task<List<Lesson>> GetListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             var query = GetBaseLessonQuery(userId)
@@ -123,21 +107,6 @@ namespace Infrastructure.Persistence.Repositories
             };
 
             return await ApplyLimitAndExecuteAsync(query, limit, ct);
-        }
-
-        public async Task<List<LessonDraft>> GetDraftsListByUserIdAsync(long userId, int? limit, CancellationToken ct)
-        {
-            IQueryable<LessonDraft> query = _dbContext.LessonDrafts
-                .AsNoTracking()
-                .Where(x => x.UserId == userId)
-                .OrderByDescending(x => x.CreatedAt);
-
-            if (limit is > 0)
-            {
-                query = query.Take(limit.Value);
-            }
-
-            return await query.ToListAsync(ct);
         }
 
         public async Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct)
@@ -182,6 +151,27 @@ namespace Infrastructure.Persistence.Repositories
 
             return await ApplyLimitAndExecuteAsync(query, limit, ct);
         }
+        #endregion
+
+        #region UserLessonSettings
+        public async Task<Lesson?> GetByIdAsyncWithUserSettings(long id, long userId, CancellationToken ct)
+        {
+            return await _dbContext.Lessons
+             .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
+             .FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<Lesson?> GetByPublicIdAsyncWithUserSettings(Guid publicLessonId, long userId, CancellationToken ct)
+        {
+            return await _dbContext.Lessons
+                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
+                .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
+        }
+
+        public async Task AddUserLessonSettingsAsync(UserLessonSettings userLessonSettings, CancellationToken ct)
+        {
+            _dbContext.Add(userLessonSettings);
+        }
 
         public async Task UpdateAllScoresAsync(CancellationToken ct)
         {
@@ -196,6 +186,27 @@ namespace Infrastructure.Persistence.Repositories
                         lesson => _dbContext.UserLessonSettings
                             .Count(x => x.LessonId == lesson.Id && x.OpenedAt >= weekAgo)
                 ), ct);
+        }
+        #endregion
+
+        private IQueryable<Lesson> GetBaseLessonQuery(long userId)
+        {
+            return _dbContext.Lessons
+                .AsSplitQuery()
+                .AsNoTracking()
+                .Include(x => x.Topic)
+                .Include(x => x.Cards.OrderBy(c => c.Index))
+                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId));
+        }
+
+        private async Task<List<Lesson>> ApplyLimitAndExecuteAsync(IQueryable<Lesson> query, int? limit, CancellationToken ct)
+        {
+            if (limit.HasValue && limit.Value > 0)
+            {
+                query = query.Take(limit.Value);
+            }
+
+            return await query.ToListAsync(ct);
         }
     }
 }
