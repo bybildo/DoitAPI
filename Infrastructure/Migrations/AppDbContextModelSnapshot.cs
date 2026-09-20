@@ -554,7 +554,7 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.CardStatistics", b =>
                 {
                     b.HasOne("Domain.Entities.Card", "Card")
-                        .WithMany()
+                        .WithMany("Statistics")
                         .HasForeignKey("CardId")
                         .OnDelete(DeleteBehavior.Cascade);
 
@@ -597,13 +597,13 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.Lesson", b =>
                 {
                     b.HasOne("Domain.Entities.Topic", "Topic")
-                        .WithMany()
+                        .WithMany("Lessons")
                         .HasForeignKey("TopicId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Domain.Entities.User", "User")
-                        .WithMany()
+                        .WithMany("Lessons")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .IsRequired();
@@ -728,6 +728,11 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Card", b =>
+                {
+                    b.Navigation("Statistics");
+                });
+
             modelBuilder.Entity("Domain.Entities.Collocation", b =>
                 {
                     b.Navigation("CollocationAudios");
@@ -747,8 +752,15 @@ namespace Infrastructure.Migrations
                     b.Navigation("LessonTags");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Topic", b =>
+                {
+                    b.Navigation("Lessons");
+                });
+
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {
+                    b.Navigation("Lessons");
+
                     b.Navigation("UserLessonSettings");
 
                     b.Navigation("UserSettings")

@@ -1,4 +1,5 @@
-﻿using Application.Interfaces.Repositories;
+﻿using Application.DTOs.Search.Requests;
+using Application.Interfaces.Repositories;
 using Domain.Entities;
 using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -109,6 +110,26 @@ namespace Infrastructure.Persistence.Repositories
             return await ApplyLimitAndExecuteAsync(query, limit, ct);
         }
 
+        public async Task<List<Lesson>> GetListByTitleAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
+        {
+            var searchText = searchRequest.Text.Trim();
+
+            var query = GetBaseLessonQuery(userId).Where(x => x.Privacy == PrivacyType.Public || x.UserId == userId);
+            query = query.Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
+            if (searchRequest.InteractedOnly)
+                query = query.Where(x => x.UserLessonSettings.Any(s => s.UserId == userId));
+
+            query = searchRequest.SortType switch
+            {
+                LessonSortType.Newest => query.OrderByDescending(x => x.CreatedAt),
+                LessonSortType.Oldest => query.OrderBy(x => x.CreatedAt),
+                LessonSortType.Popular => query.OrderByDescending(x => x.TrendingScore),
+                _ => query.OrderByDescending(x => x.CreatedAt)
+            };
+
+            return await ApplyLimitAndExecuteAsync(query, searchRequest.Take, searchRequest.Skip, ct);
+        }
+
         public async Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct)
         {
             var query = GetBaseLessonQuery(userId)
@@ -199,11 +220,26 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId));
         }
 
-        private async Task<List<Lesson>> ApplyLimitAndExecuteAsync(IQueryable<Lesson> query, int? limit, CancellationToken ct)
+        private async Task<List<Lesson>> ApplyLimitAndExecuteAsync(IQueryable<Lesson> query, int? take, CancellationToken ct)
         {
-            if (limit.HasValue && limit.Value > 0)
+            if (take.HasValue && take.Value > 0)
             {
-                query = query.Take(limit.Value);
+                query = query.Take(take.Value);
+            }
+
+            return await query.ToListAsync(ct);
+        }
+
+        private async Task<List<Lesson>> ApplyLimitAndExecuteAsync(IQueryable<Lesson> query, int? take, int? skip, CancellationToken ct)
+        {
+            if (skip.HasValue && skip.Value > 0)
+            {
+                query = query.Skip(skip.Value);
+            }
+
+            if (take.HasValue && take.Value > 0)
+            {
+                query = query.Take(take.Value);
             }
 
             return await query.ToListAsync(ct);

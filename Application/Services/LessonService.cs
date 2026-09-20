@@ -2,6 +2,7 @@
 using Application.DTOs.Cards.Responses;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
+using Application.DTOs.Search.Requests;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
@@ -524,6 +525,8 @@ namespace Application.Services
             else
                 existingUserLessonSettings.OpenedAt = DateTime.UtcNow;
 
+            await _unitOfWork.SaveChangesAsync();
+
             double quota = 15;
 
             if (!request.isQuotaIgnored)
@@ -625,6 +628,44 @@ namespace Application.Services
                 TeachingMethod = teachingMethodsType
             };
         }
+
+        public async Task<List<CardForSearchResponse>> GetCardsForSearchRequestAsync(long userId, SearchRequest request, CancellationToken ct)
+        {
+            var statistics = await _cardStatisticsRepository.GetBySearchRequestAsync(userId, request, ct);
+
+            return statistics
+                .Select(stats => new CardForSearchResponse
+                {
+                    Card = new CardResponse
+                    {
+                        Id = stats.Card!.Id,
+
+                        Term = stats.Card.Term?.Text ?? string.Empty,
+                        Definition = stats.Card.Definition?.Text ?? string.Empty,
+
+                        TermImageUrl = stats.Card.TermImageUrl,
+                        DefinitionImageUrl = stats.Card.DefinitionImageUrl,
+
+                        TermAudioUrl = stats.Card.Term?.CollocationAudios
+                            .FirstOrDefault()?.Url,
+
+                        DefinitionAudioUrl = stats.Card.Definition?.CollocationAudios
+                            .FirstOrDefault()?.Url,
+
+                        TermWordCount = stats.Card.Term?.WordsCount ?? 0,
+                        DefinitionWordCount = stats.Card.Definition?.WordsCount ?? 0
+                    },
+
+                    HasStatistic = request.InteractedOnly,
+
+                    Progress = request.InteractedOnly ? LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, stats.Card.Lesson.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard) : 0,
+
+                    Due = stats.Due,
+
+                    LessonId = request.InteractedOnly ? stats.Card!.Lesson.PublicId : null,
+                })
+                .ToList();
+        }
         #endregion
 
         #region Draft
@@ -716,6 +757,12 @@ namespace Application.Services
                 throw new EntityNotFoundException(DomainErrors.UserDoesNotExist);
 
             var lessons = await _lessonRepository.GetListByUserIdAsync(userId, fromUser.Id, request.Limit, request.SortType, ct);
+            return await ShortListResponseProcess(userId, lessons, ct);
+        }
+
+        public async Task<List<LessonsShortListResponse>> GetLessonsShortListByTitleAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
+        {
+            var lessons = await _lessonRepository.GetListByTitleAsync(userId, searchRequest, ct);
             return await ShortListResponseProcess(userId, lessons, ct);
         }
 

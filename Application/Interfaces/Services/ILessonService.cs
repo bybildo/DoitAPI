@@ -1,7 +1,9 @@
 ﻿using Application.DTOs.Cards.Request;
 using Application.DTOs.Cards.Responses;
+using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
+using Application.DTOs.Search.Requests;
 
 namespace Application.Interfaces.Services
 {
@@ -13,6 +15,7 @@ namespace Application.Interfaces.Services
         Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct);
         Task<List<CardResponse>> GetCardsByLessonIdAsync(long userId, Guid lessonId, CancellationToken ct);
         Task<FsrsSessionResponse> GetFsrsCardsByLessonIdAsync(long userId, GetFsrsCardsRequest request, CancellationToken ct);
+        Task<List<CardForSearchResponse>> GetCardsForSearchRequestAsync(long userId, SearchRequest request, CancellationToken ct);
         Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct);
         Task AddOrUpdateDraftAsync(long userId, AddLessonDraftRequest request, CancellationToken ct);
         Task<LessonDraftResponse?> GetDraftAsync(long userId, Guid draftId, CancellationToken ct);
@@ -21,6 +24,7 @@ namespace Application.Interfaces.Services
         Task UpdateFavoriteAsync(long userId, UpdateFavoriteRequest request, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetLessonsShortListByMeAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, GetUserShortListRequest request, CancellationToken ct);
+        Task<List<LessonsShortListResponse>> GetLessonsShortListByTitleAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetDraftsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetFavoriteLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetLatestLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);

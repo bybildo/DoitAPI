@@ -5,7 +5,7 @@
         public int Id { get; private set; }
         public string Name { get; private set; }
         public int UsesTotal { get; private set; }
-
+        public List<Lesson> Lessons { get; private set; }
 
         private Topic() { }
 

@@ -1,4 +1,5 @@
-﻿using Domain.Entities;
+﻿using Application.DTOs.Search.Requests;
+using Domain.Entities;
 
 namespace Application.Interfaces.Repositories
 {

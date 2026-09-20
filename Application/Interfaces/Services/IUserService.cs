@@ -1,4 +1,5 @@
-﻿using Application.DTOs.User.Request;
+﻿using Application.DTOs.Search.Requests;
+using Application.DTOs.User.Request;
 using Application.DTOs.User.Response;
 using Application.DTOs.Users.Responses;
 
@@ -8,6 +9,7 @@ namespace Application.Interfaces.Services
     {
         Task<MyUserInfoResponse> GetMyUserInfoAsync(long userId, CancellationToken cancellationToken);
         Task<ShortUserInfoResponse> GetMyShortUserInfoAsync(long userId, CancellationToken cancellationToken);
+        Task<List<ProfileUserInfoResponse>> GetUsersBySearchRequestAsync(long userId, SearchRequest request, CancellationToken cancellationToken);
         Task UpdateNameAsync(long userId, UpdateNameRequest request, CancellationToken cancellationToken);
         Task UpdateUsernameAsync(long userId, UpdateUsernameRequest request, CancellationToken cancellationToken);
         Task<bool> IsUsernameValidAsync(string username, CancellationToken cancellationToken);

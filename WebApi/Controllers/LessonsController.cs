@@ -165,6 +165,7 @@ namespace WebApi.Controllers
         #endregion
 
         #region LessonsList
+
         [HttpGet("list/myShortList")]
         [Authorize]
         public async Task<List<LessonsShortListResponse>> GetShortList([FromQuery] int? limit, CancellationToken ct)

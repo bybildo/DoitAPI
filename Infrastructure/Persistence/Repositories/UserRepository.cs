@@ -1,4 +1,5 @@
-﻿using Application.Interfaces.Repositories;
+﻿using Application.DTOs.Search.Requests;
+using Application.Interfaces.Repositories;
 using DocumentFormat.OpenXml.InkML;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,29 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Users.Where(x => x.PublicId == publicUserId).FirstOrDefaultAsync(ct);
         }
 
+        public async Task<List<User>> GetBySearchRequestAsync(long userId, SearchRequest request, CancellationToken ct)
+        {
+            string searchText = request.Text.Trim();
+
+            var query = _dbContext.Users
+                .Where(x => EF.Functions.ILike(x.Name, $"{searchText}%") || EF.Functions.ILike(x.Username, $"{searchText}%"));
+
+            if (request.InteractedOnly)
+            {
+                query = query.Where(x => x.Lessons.Any(l => l.UserLessonSettings.Any(s => s.UserId == userId)));
+            }
+
+            query = query.OrderBy(x => EF.Functions.ILike(x.Name, searchText) || EF.Functions.ILike(x.Username, searchText) ? 0 : 1);
+
+            if (request.Skip > 0)
+                query = query.Skip(request.Skip);
+
+            if (request.Take > 0)
+                query = query.Take(request.Take);
+
+            return await query.ToListAsync(ct);
+        }
+
         public async Task<bool> IsUsernameTakenAsync(string username, CancellationToken ct)
         {
             return await _dbContext.Users.AnyAsync(x => EF.Functions.ILike(x.Username, username), ct);
@@ -46,7 +70,7 @@ namespace Infrastructure.Persistence.Repositories
                 if (username.Length <= baseName.Length)
                     continue;
 
-                if (int.TryParse(username.AsSpan(baseName.Length),out var suffix))
+                if (int.TryParse(username.AsSpan(baseName.Length), out var suffix))
                     usedSuffixes.Add(suffix);
             }
 
@@ -54,7 +78,7 @@ namespace Infrastructure.Persistence.Repositories
 
             while (usedSuffixes.Contains(firstAvailable))
                 firstAvailable++;
-            
+
             return firstAvailable;
         }
     }

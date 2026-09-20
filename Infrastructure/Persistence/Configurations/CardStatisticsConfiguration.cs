@@ -18,7 +18,7 @@ namespace Infrastructure.Persistence.Configurations
                    .IsRequired();
 
             builder.HasOne(c => c.Card)
-                   .WithMany()
+                   .WithMany(c => c.Statistics)
                    .HasForeignKey(c => c.CardId)
                    .OnDelete(DeleteBehavior.Cascade);
 

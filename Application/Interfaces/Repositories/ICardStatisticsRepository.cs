@@ -1,4 +1,5 @@
-﻿using Domain.Entities;
+﻿using Application.DTOs.Search.Requests;
+using Domain.Entities;
 
 namespace Application.Interfaces.Repositories
 {
@@ -9,5 +10,6 @@ namespace Application.Interfaces.Repositories
         Task UpdateAsync(CardStatistics cardStatistics, CancellationToken ct);
         Task<Dictionary<long, CardStatistics>> GetDictionaryForCardsAsync(long userId, List<Card> cards, CancellationToken ct);
         Task<Dictionary<long, double>> GetStabilityDictionaryForCardsAsync(long userId, List<Card> cards, CancellationToken ct);
+        Task<List<CardStatistics>> GetBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
     }
 }

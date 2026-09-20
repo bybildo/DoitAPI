@@ -2,7 +2,6 @@
 using Application.Interfaces.Services;
 using Application.Utils;
 using Domain.Entities;
-using System.Text.RegularExpressions;
 
 namespace Application.Services
 {

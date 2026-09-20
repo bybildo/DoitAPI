@@ -19,7 +19,10 @@ using WebApi.Middlewares;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.OperationFilter<FromQueryComplexObjectOperationFilter>();
+});
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -75,6 +78,7 @@ builder.Services.AddScoped<ITopicFsrsWeightsRepository, TopicFsrsWeightsReposito
 builder.Services.AddScoped<ITagRepository, TagRepository>();
 builder.Services.AddScoped<IDocumentExtractorService, DocumentExtractorService>();
 builder.Services.AddScoped<ILessonDraftRepository, LessonDraftRepository>();
+builder.Services.AddScoped<ISearchService, SearchService>();
 
 builder.Services.AddScoped<IDocumentExtractorFactory, DocumentExtractorFactory>();
 builder.Services.AddScoped<IDocumentTextExtractor, WordTextExtractor>();

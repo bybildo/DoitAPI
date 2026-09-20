@@ -16,12 +16,12 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(x => x.PublicId).IsRequired();
 
             builder.HasOne(x => x.User)
-                .WithMany()
+                .WithMany(x => x.Lessons)
                 .HasForeignKey(x => x.UserId)
                 .OnDelete(DeleteBehavior.SetNull);
 
             builder.HasOne(x => x.Topic)
-                 .WithMany()
+                 .WithMany(t => t.Lessons)
                  .HasForeignKey(x => x.TopicId)
                  .OnDelete(DeleteBehavior.Restrict);
 

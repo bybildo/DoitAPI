@@ -20,6 +20,8 @@ namespace Infrastructure.Persistence.Configurations
 
             builder.Property(u => u.Email).IsRequired();
             builder.Property(u => u.PublicId).IsRequired();
+
+
         }
     }
 }

@@ -1,4 +1,6 @@
-﻿using Domain.Entities;
+﻿using Application.DTOs.Search.Requests;
+using DocumentFormat.OpenXml.Spreadsheet;
+using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories
@@ -79,6 +81,40 @@ namespace Infrastructure.Persistence.Repositories
             }
 
             return tagMap;
+        }
+
+        public async Task<List<(Tag Tag, int UsesTotal)>> GetListByTextAsyncForSearch(long userId, SearchRequest searchRequest, CancellationToken ct)
+        {
+            var text = searchRequest.Text.Trim();
+
+            var query = _dbContext.Tags
+                .Where(x => EF.Functions.ILike(x.Text, $"%{text}%"));
+
+            var result = query.Select(tag => new
+            {
+                Tag = tag,
+                UsesTotal = searchRequest.InteractedOnly
+                    ? tag.LessonTags.Count(lt =>
+                        lt.Lesson.UserLessonSettings.Any(s => s.UserId == userId))
+                    : tag.UsesTotal,
+                Relevance =
+                    tag.Text.ToLower() == text.ToLower() ? 0 :
+                    tag.Text.ToLower().StartsWith(text.ToLower()) ? 1 : 2
+            });
+
+            result = result
+                .OrderBy(x => x.Relevance)
+                .ThenByDescending(x => x.UsesTotal);
+
+            if (searchRequest.Skip > 0)
+                result = result.Skip(searchRequest.Skip);
+
+            if (searchRequest.Take > 0)
+                result = result.Take(searchRequest.Take);
+
+            var data = await result.ToListAsync(ct);
+
+            return data.Select(x => (x.Tag, x.UsesTotal)).ToList();
         }
     }
 }

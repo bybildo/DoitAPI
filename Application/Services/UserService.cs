@@ -1,4 +1,5 @@
-﻿using Application.DTOs.User.Request;
+﻿using Application.DTOs.Search.Requests;
+using Application.DTOs.User.Request;
 using Application.DTOs.User.Response;
 using Application.DTOs.Users.Responses;
 using Application.Interfaces.External;
@@ -6,6 +7,7 @@ using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
 using Domain.Constants;
+using System.Runtime.CompilerServices;
 
 namespace Application.Services
 {
@@ -20,6 +22,7 @@ namespace Application.Services
             _unitOfWork = unitOfWork;
         }
 
+        #region Get
         public async Task<MyUserInfoResponse> GetMyUserInfoAsync(long userId, CancellationToken cancellationToken)
         {
             var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
@@ -62,6 +65,13 @@ namespace Application.Services
                 ImageUrl = user.PictureUrl
             };
         }
+
+        public async Task<List<ProfileUserInfoResponse>> GetUsersBySearchRequestAsync(long userId, SearchRequest request, CancellationToken cancellationToken)
+        {
+            var users = await _userRepository.GetBySearchRequestAsync(userId, request, cancellationToken);
+            return users.Select(x => new ProfileUserInfoResponse() { Name = x.Name, Username = x.Username, ImageUrl = x.PictureUrl }).ToList();
+        }
+        #endregion
 
         #region Update
         public async Task UpdateNameAsync(long userId, UpdateNameRequest request, CancellationToken cancellationToken)

@@ -1,0 +1,64 @@
+﻿using Application.DTOs.Cards.Responses;
+using Application.DTOs.Lessons.Responses;
+using Application.DTOs.Search.Requests;
+using Application.DTOs.Tag.Responses;
+using Application.DTOs.Topics.Responses;
+using Application.DTOs.User.Response;
+using Application.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace WebApi.Controllers
+{
+    [Route("api/search")]
+    public class SearchController : BaseController
+    {
+        private readonly ISearchService _searchService;
+
+        public SearchController(ISearchService searchService)
+        {
+            _searchService = searchService;
+        }
+
+        [HttpGet("lesson")]
+        [AllowAnonymous]
+        public async Task<List<LessonsShortListResponse>> SearchLessonShortList([FromQuery] SearchRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _searchService.SearchLessonShortListAsync(userId, request, ct);
+        }
+
+        [HttpGet("topic")]
+        [AllowAnonymous]
+        public async Task<List<TopicSearchResponse>> SearchTopicShortList([FromQuery] SearchRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _searchService.SearchTopicShortListAsync(userId, request, ct);
+        }
+
+        [HttpGet("tag")]
+        [AllowAnonymous]
+        public async Task<List<TagSearchResponse>> SearchTagShortList([FromQuery] SearchRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _searchService.SearchTagShortListAsync(userId, request, ct);
+        }
+
+        [HttpGet("user")]
+        [AllowAnonymous]
+        public async Task<List<ProfileUserInfoResponse>> SearchUserShortList([FromQuery] SearchRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _searchService.SearchUserShortListAsync(userId, request, ct);
+        }
+
+
+        [HttpGet("collocation")]
+        [AllowAnonymous]
+        public async Task<List<CardForSearchResponse>> SearchСollocationShortList([FromQuery] SearchRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _searchService.SearchCollocationShortListAsync(userId, request, ct);
+        }
+    }
+}

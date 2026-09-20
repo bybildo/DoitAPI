@@ -18,6 +18,7 @@ namespace Domain.Entities
         public Collocation? Definition { get; init; }
         public string? DefinitionImageUrl { get; private set; }
 
+        public ICollection<CardStatistics> Statistics { get; init; }
         private Card() { }
 
         public Card(long? termId, long? definitionId, string? termPictureUrl = null, string? definitionPictureUrl = null)
