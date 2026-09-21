@@ -21,7 +21,8 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(u => u.Email).IsRequired();
             builder.Property(u => u.PublicId).IsRequired();
 
-
+            builder.HasIndex(x => x.Name, "IX_Users_Name_GIN").HasMethod("gin").HasOperators("gin_trgm_ops");
+            builder.HasIndex(x => x.Username, "IX_Users_Username_GIN").HasMethod("gin").HasOperators("gin_trgm_ops");
         }
     }
 }

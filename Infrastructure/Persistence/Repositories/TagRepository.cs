@@ -90,12 +90,15 @@ namespace Infrastructure.Persistence.Repositories
             var query = _dbContext.Tags
                 .Where(x => EF.Functions.ILike(x.Text, $"%{text}%"));
 
+            if (searchRequest.InteractedOnly)
+                query = query.Where(tag => tag.LessonTags.Any(lt =>
+                    lt.Lesson.UserLessonSettings.Any(s => s.UserId == userId)));
+
             var result = query.Select(tag => new
             {
                 Tag = tag,
                 UsesTotal = searchRequest.InteractedOnly
-                    ? tag.LessonTags.Count(lt =>
-                        lt.Lesson.UserLessonSettings.Any(s => s.UserId == userId))
+                    ? tag.LessonTags.Count(lt => lt.Lesson.UserLessonSettings.Any(s => s.UserId == userId))
                     : tag.UsesTotal,
                 Relevance =
                     tag.Text.ToLower() == text.ToLower() ? 0 :

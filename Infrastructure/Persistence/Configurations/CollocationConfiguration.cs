@@ -17,6 +17,8 @@ namespace Infrastructure.Persistence.Configurations
                 .HasMaxLength(LessonConstants.MaxLetterInCardLength);
 
             builder.HasIndex(x => x.Text).IsUnique();
+
+            builder.HasIndex(x => x.Text, "IX_Collocations_Text_GIN").HasMethod("gin").HasOperators("gin_trgm_ops");
         }
     }
 }

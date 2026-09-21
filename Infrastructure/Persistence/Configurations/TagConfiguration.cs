@@ -12,6 +12,8 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(x => x.Id).ValueGeneratedOnAdd();
             builder.Property(x => x.Text).IsRequired().HasMaxLength(50);
             builder.HasIndex(x => x.Text).IsUnique();
+
+            builder.HasIndex(x => x.Text, "IX_Tags_Text_GIN").HasMethod("gin").HasOperators("gin_trgm_ops");
         }
     }
 }

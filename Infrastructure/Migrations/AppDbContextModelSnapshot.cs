@@ -21,6 +21,7 @@ namespace Infrastructure.Migrations
                 .HasAnnotation("ProductVersion", "8.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Domain.Entities.Card", b =>
@@ -158,6 +159,11 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Text")
                         .IsUnique();
 
+                    b.HasIndex(new[] { "Text" }, "IX_Collocations_Text_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Text" }, "IX_Collocations_Text_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Text" }, "IX_Collocations_Text_GIN"), new[] { "gin_trgm_ops" });
+
                     b.ToTable("Collocations");
                 });
 
@@ -258,6 +264,11 @@ namespace Infrastructure.Migrations
                     b.HasIndex("TopicId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex(new[] { "Title" }, "IX_Lessons_Title_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Title" }, "IX_Lessons_Title_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Title" }, "IX_Lessons_Title_GIN"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("Lessons");
                 });
@@ -386,6 +397,11 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Text")
                         .IsUnique();
 
+                    b.HasIndex(new[] { "Text" }, "IX_Tags_Text_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Text" }, "IX_Tags_Text_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Text" }, "IX_Tags_Text_GIN"), new[] { "gin_trgm_ops" });
+
                     b.ToTable("Tags");
                 });
 
@@ -408,6 +424,11 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex(new[] { "Name" }, "IX_Topics_Name_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Name" }, "IX_Topics_Name_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Name" }, "IX_Topics_Name_GIN"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("Topics");
                 });
@@ -479,6 +500,16 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("Username")
                         .IsUnique();
+
+                    b.HasIndex(new[] { "Name" }, "IX_Users_Name_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Name" }, "IX_Users_Name_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Name" }, "IX_Users_Name_GIN"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex(new[] { "Username" }, "IX_Users_Username_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Username" }, "IX_Users_Username_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Username" }, "IX_Users_Username_GIN"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("Users");
                 });

@@ -51,6 +51,8 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasQueryFilter(x => x.DeletedAt == null);
 
             builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
+
+            builder.HasIndex(x => x.Title, "IX_Lessons_Title_GIN").HasMethod("gin").HasOperators("gin_trgm_ops");
         }
     }
 }

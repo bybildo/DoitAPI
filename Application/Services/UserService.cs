@@ -60,6 +60,7 @@ namespace Application.Services
 
             return new ProfileUserInfoResponse()
             {
+                Id = user.PublicId,
                 Name = user.Name,
                 Username = user.Username,
                 ImageUrl = user.PictureUrl
@@ -69,7 +70,13 @@ namespace Application.Services
         public async Task<List<ProfileUserInfoResponse>> GetUsersBySearchRequestAsync(long userId, SearchRequest request, CancellationToken cancellationToken)
         {
             var users = await _userRepository.GetBySearchRequestAsync(userId, request, cancellationToken);
-            return users.Select(x => new ProfileUserInfoResponse() { Name = x.Name, Username = x.Username, ImageUrl = x.PictureUrl }).ToList();
+            return users.Select(x => new ProfileUserInfoResponse()
+            {
+                Id = x.PublicId,
+                Name = x.Name,
+                Username = x.Username,
+                ImageUrl = x.PictureUrl
+            }).ToList();
         }
         #endregion
 

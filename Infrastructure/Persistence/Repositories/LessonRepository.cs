@@ -119,15 +119,23 @@ namespace Infrastructure.Persistence.Repositories
             if (searchRequest.InteractedOnly)
                 query = query.Where(x => x.UserLessonSettings.Any(s => s.UserId == userId));
 
-            query = searchRequest.SortType switch
+            var result = query.Select(lesson => new
             {
-                LessonSortType.Newest => query.OrderByDescending(x => x.CreatedAt),
-                LessonSortType.Oldest => query.OrderBy(x => x.CreatedAt),
-                LessonSortType.Popular => query.OrderByDescending(x => x.TrendingScore),
-                _ => query.OrderByDescending(x => x.CreatedAt)
+                Lesson = lesson,
+                Relevance =
+                    lesson.Title.ToLower() == searchText.ToLower() ? 0 :
+                    lesson.Title.ToLower().StartsWith(searchText.ToLower()) ? 1 : 2
+            });
+
+            result = searchRequest.SortType switch
+            {
+                LessonSortType.Newest => result.OrderBy(x => x.Relevance).ThenByDescending(x => x.Lesson.CreatedAt),
+                LessonSortType.Oldest => result.OrderBy(x => x.Relevance).ThenBy(x => x.Lesson.CreatedAt),
+                LessonSortType.Popular => result.OrderBy(x => x.Relevance).ThenByDescending(x => x.Lesson.TrendingScore),
+                _ => result.OrderBy(x => x.Relevance).ThenByDescending(x => x.Lesson.CreatedAt)
             };
 
-            return await ApplyLimitAndExecuteAsync(query, searchRequest.Take, searchRequest.Skip, ct);
+            return await ApplyLimitAndExecuteAsync(result.Select(x => x.Lesson), searchRequest.Take, searchRequest.Skip, ct);
         }
 
         public async Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct)
