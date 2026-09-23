@@ -766,6 +766,15 @@ namespace Application.Services
             return await ShortListResponseProcess(userId, lessons, ct);
         }
 
+        public async Task<List<LessonsShortListResponse>> GetLessonsShortListByIdsAsync(long userId, List<Guid> ids, CancellationToken ct)
+        {
+            var lessons = await _lessonRepository.GetListByIdsAsync(userId, ids, ct);
+
+            lessons = lessons.Where(x => x.UserId == userId || x.Privacy == PrivacyType.Public).ToList();
+
+            return await ShortListResponseProcess(userId, lessons, ct);
+        }
+
         public async Task<List<LessonsShortListResponse>> GetDraftsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             var lessonsDrafts = await _lessonRepository.GetDraftsListByUserIdAsync(userId, limit, ct);

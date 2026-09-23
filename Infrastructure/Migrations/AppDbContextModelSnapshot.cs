@@ -135,6 +135,74 @@ namespace Infrastructure.Migrations
                     b.ToTable("CardStatistics");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Collection", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<short>("Level")
+                        .HasColumnType("smallint");
+
+                    b.Property<long?>("ParentCollectionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("PrivacyType")
+                        .HasColumnType("smallint");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentCollectionId");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex(new[] { "Title" }, "IX_Collections_Title_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Title" }, "IX_Collections_Title_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Title" }, "IX_Collections_Title_GIN"), new[] { "gin_trgm_ops" });
+
+                    b.ToTable("Collections");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CollectionLesson", b =>
+                {
+                    b.Property<long>("CollectionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("LessonId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("CollectionId", "LessonId");
+
+                    b.HasIndex("LessonId");
+
+                    b.ToTable("CollectionCards");
+                });
+
             modelBuilder.Entity("Domain.Entities.Collocation", b =>
                 {
                     b.Property<long>("Id")
@@ -614,6 +682,43 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Collection", b =>
+                {
+                    b.HasOne("Domain.Entities.Collection", "ParentCollection")
+                        .WithMany("ChildCollections")
+                        .HasForeignKey("ParentCollectionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ParentCollection");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CollectionLesson", b =>
+                {
+                    b.HasOne("Domain.Entities.Collection", "Collection")
+                        .WithMany("CollectionLessons")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Lesson", "Lesson")
+                        .WithMany("CollectionLessons")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("Lesson");
+                });
+
             modelBuilder.Entity("Domain.Entities.CollocationAudio", b =>
                 {
                     b.HasOne("Domain.Entities.Collocation", "Collocation")
@@ -764,6 +869,13 @@ namespace Infrastructure.Migrations
                     b.Navigation("Statistics");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Collection", b =>
+                {
+                    b.Navigation("ChildCollections");
+
+                    b.Navigation("CollectionLessons");
+                });
+
             modelBuilder.Entity("Domain.Entities.Collocation", b =>
                 {
                     b.Navigation("CollocationAudios");
@@ -772,6 +884,8 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.Lesson", b =>
                 {
                     b.Navigation("Cards");
+
+                    b.Navigation("CollectionLessons");
 
                     b.Navigation("LessonTags");
 

@@ -64,6 +64,8 @@ builder.Services.AddScoped<ISpeechService, AzureSpeechService>();
 builder.Services.AddScoped<IAudioService, AzureCloudinaryAudioService>();
 builder.Services.AddScoped<ICollocationService, CollocationService>();
 builder.Services.AddScoped<IUsernameGenerator, WordUsernameGenerator>();
+builder.Services.AddScoped<ISearchService, SearchService>();
+builder.Services.AddScoped<ICollectionService, CollectionService>();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();
@@ -78,7 +80,7 @@ builder.Services.AddScoped<ITopicFsrsWeightsRepository, TopicFsrsWeightsReposito
 builder.Services.AddScoped<ITagRepository, TagRepository>();
 builder.Services.AddScoped<IDocumentExtractorService, DocumentExtractorService>();
 builder.Services.AddScoped<ILessonDraftRepository, LessonDraftRepository>();
-builder.Services.AddScoped<ISearchService, SearchService>();
+builder.Services.AddScoped<ICollectionRepository, CollectionRepository>();
 
 builder.Services.AddScoped<IDocumentExtractorFactory, DocumentExtractorFactory>();
 builder.Services.AddScoped<IDocumentTextExtractor, WordTextExtractor>();

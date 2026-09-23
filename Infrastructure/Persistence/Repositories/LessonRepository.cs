@@ -43,6 +43,12 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == currentUserId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
+
+        public async Task<List<Lesson>> GetLessonsByPublicIdsAsync(List<Guid> publicIds, CancellationToken ct)
+        {
+            if (publicIds.Count == 0) return [];
+            return await _dbContext.Lessons.Where(x => publicIds.Contains(x.PublicId)).ToListAsync(ct);
+        }
         #endregion
 
         #region Cards
@@ -54,7 +60,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
-        
+
         public async Task<Lesson?> GeByPublicIdForFsrs(Guid publicLessonId, long userId, CancellationToken ct)
         {
             return await _dbContext.Lessons
@@ -98,7 +104,7 @@ namespace Infrastructure.Persistence.Repositories
         {
             var query = GetBaseLessonQuery(userId)
                 .Where(x => x.UserId == whereFromUserId && (x.Privacy == PrivacyType.Public || x.UserId == userId));
-                
+
             query = sortType switch
             {
                 LessonSortType.Newest => query.OrderByDescending(x => x.CreatedAt),
@@ -136,6 +142,11 @@ namespace Infrastructure.Persistence.Repositories
             };
 
             return await ApplyLimitAndExecuteAsync(result.Select(x => x.Lesson), searchRequest.Take, searchRequest.Skip, ct);
+        }
+
+        public async Task<List<Lesson>> GetListByIdsAsync(long userId, List<Guid> ids, CancellationToken ct)
+        {
+            return await GetBaseLessonQuery(userId).Where(x => ids.Contains(x.PublicId)).ToListAsync(ct);
         }
 
         public async Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct)

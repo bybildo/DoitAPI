@@ -1,0 +1,48 @@
+﻿using Domain.Constants;
+using Domain.Enums;
+using Domain.Exceptions;
+
+namespace Domain.Entities
+{
+    public class Collection
+    {
+        public long Id { get; set; }
+        public Guid PublicId { get; set; } = Guid.NewGuid();
+
+        public long UserId { get; set; }
+        public User User { get; set; }
+
+        public string Title { get; set; }
+        public string Description { get; set; }
+        
+        public sbyte Level { get; set; } = 0;
+        public PrivacyType PrivacyType { get; set; } = PrivacyType.Private;
+
+        public long? ParentCollectionId { get; set; }
+        public Collection? ParentCollection { get; set; }
+
+        public ICollection<Collection> ChildCollections { get; set; } = new List<Collection>();
+        public ICollection<CollectionLesson> CollectionLessons { get; set; } = new List<CollectionLesson>();
+
+        private Collection() { }
+
+        public Collection(string title, string description, Collection? parentCollection = null)
+        {
+            if (title.Length > LessonConstants.MaxTitleLength || title.Length < 2)
+                throw new EntityCreationException("Title must be between 2 and" + LessonConstants.MaxTitleLength + " characters.");
+
+            if (description.Length > LessonConstants.MaxDescriptionLength || description.Length < 2)
+                throw new EntityCreationException("Description must be between 2 and" + LessonConstants.MaxDescriptionLength + " characters.");
+
+            if (parentCollection != null)
+                if (parentCollection.Level > CollectionConstants.LastFolderLevelWithSubfolders)
+                    throw new EntityCreationException("Parent collection cannot have more than " + CollectionConstants.LastFolderLevelWithSubfolders + " subfolders.");
+
+            Title = title;
+            Description = description;
+            ParentCollection = parentCollection;
+            ParentCollectionId = parentCollection?.Id;
+            Level = parentCollection == null ? (sbyte)0 : parentCollection.Level++;
+        }
+    }
+}

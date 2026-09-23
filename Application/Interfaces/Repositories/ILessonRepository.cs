@@ -15,6 +15,8 @@ namespace Application.Interfaces.Repositories
         Task<Lesson?> GetByPublicIdAsyncWithUserSettings(Guid publicLessonId, long userId, CancellationToken ct);
         Task<Lesson?> GetByPublicIdAsyncWithDetails(long currentUserId, Guid publicLessonId, CancellationToken ct);
         Task<Lesson?> GetByPublicIdAsyncWithCards(Guid publicLessonId, CancellationToken ct, long? userId = null);
+        Task<List<Lesson>> GetLessonsByPublicIdsAsync(List<Guid> publicIds, CancellationToken ct);
+        Task<List<Lesson>> GetListByIdsAsync(long userId, List<Guid> ids, CancellationToken ct);
         Task AddUserLessonSettingsAsync(UserLessonSettings userLessonSettings, CancellationToken ct);
         Task<List<Lesson>> GetListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<Lesson>> GetListByUserIdAsync(long userId, long? whereFromUserId, int? limit, LessonSortType sortType, CancellationToken ct);
