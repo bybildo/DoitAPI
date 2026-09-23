@@ -17,6 +17,8 @@ namespace Domain.Entities
         public double CurrentQuota { get; set; } = 0;
         public double? DailyQuota { get; set; } = null;
 
+        public sbyte Progress { get; set; } = 0;
+
         private UserLessonSettings() { }
 
         public UserLessonSettings(long userId, long lessonId)

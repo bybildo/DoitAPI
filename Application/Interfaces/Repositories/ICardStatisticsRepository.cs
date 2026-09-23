@@ -11,5 +11,6 @@ namespace Application.Interfaces.Repositories
         Task<Dictionary<long, CardStatistics>> GetDictionaryForCardsAsync(long userId, List<Card> cards, CancellationToken ct);
         Task<Dictionary<long, double>> GetStabilityDictionaryForCardsAsync(long userId, List<Card> cards, CancellationToken ct);
         Task<List<CardStatistics>> GetBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
+        Task<double> CalculateProgressSumAsync(long userId, long lessonId, double targetStabilityDays, CancellationToken ct);
     }
 }

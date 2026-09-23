@@ -746,7 +746,7 @@ namespace Application.Services
         public async Task<List<LessonsShortListResponse>> GetLessonsShortListByMeAsync(long userId, int? limit, CancellationToken ct)
         {
             var lessons = await _lessonRepository.GetListByUserIdAsync(userId, userId, limit, LessonSortType.Newest, ct);
-            return await ShortListResponseProcess(userId, lessons, ct);
+            return ShortListResponseProcess(userId, lessons, ct);
         }
 
         public async Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, GetUserShortListRequest request, CancellationToken ct)
@@ -757,13 +757,13 @@ namespace Application.Services
                 throw new EntityNotFoundException(DomainErrors.UserDoesNotExist);
 
             var lessons = await _lessonRepository.GetListByUserIdAsync(userId, fromUser.Id, request.Limit, request.SortType, ct);
-            return await ShortListResponseProcess(userId, lessons, ct);
+            return ShortListResponseProcess(userId, lessons, ct);
         }
 
         public async Task<List<LessonsShortListResponse>> GetLessonsShortListByTitleAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
         {
             var lessons = await _lessonRepository.GetListByTitleAsync(userId, searchRequest, ct);
-            return await ShortListResponseProcess(userId, lessons, ct);
+            return ShortListResponseProcess(userId, lessons, ct);
         }
 
         public async Task<List<LessonsShortListResponse>> GetLessonsShortListByIdsAsync(long userId, List<Guid> ids, CancellationToken ct)
@@ -772,7 +772,7 @@ namespace Application.Services
 
             lessons = lessons.Where(x => x.UserId == userId || x.Privacy == PrivacyType.Public).ToList();
 
-            return await ShortListResponseProcess(userId, lessons, ct);
+            return ShortListResponseProcess(userId, lessons, ct);
         }
 
         public async Task<List<LessonsShortListResponse>> GetDraftsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
@@ -797,54 +797,41 @@ namespace Application.Services
         public async Task<List<LessonsShortListResponse>> GetFavoriteLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             var lessons = await _lessonRepository.GetFavoriteListAsync(userId, limit, ct);
-            return await ShortListResponseProcess(userId, lessons, ct);
+            return ShortListResponseProcess(userId, lessons, ct);
         }
 
         public async Task<List<LessonsShortListResponse>> GetLatestLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             var lessons = await _lessonRepository.GetLatestListByUserIdAsync(userId, limit, ct);
-            return await ShortListResponseProcess(userId, lessons, ct);
+            return ShortListResponseProcess(userId, lessons, ct);
         }
 
         public async Task<List<LessonsShortListResponse>> GetAllTimePopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct)
         {
             var lessons = await _lessonRepository.GetPopularListAsync(userId, limit, ct);
-            return await ShortListResponseProcess(userId, lessons, ct);
+            return ShortListResponseProcess(userId, lessons, ct);
         }
 
         public async Task<List<LessonsShortListResponse>> GetWeekPopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct)
         {
             var lessons = await _lessonRepository.GetWeekPopularListAsync(userId, limit, ct);
-            return await ShortListResponseProcess(userId, lessons, ct);
+            return ShortListResponseProcess(userId, lessons, ct);
         }
 
-        private async Task<List<LessonsShortListResponse>> ShortListResponseProcess(long userId, List<Lesson> lessons, CancellationToken ct)
+        private List<LessonsShortListResponse> ShortListResponseProcess(long userId, List<Lesson> lessons, CancellationToken ct)
         {
             if (lessons == null || lessons.Count == 0)
                 return new List<LessonsShortListResponse>();
 
-            var allCards = lessons.SelectMany(l => l.Cards).ToList();
-            var cardsStatisticsDict = await _cardStatisticsRepository.GetStabilityDictionaryForCardsAsync(userId, allCards, ct);
-
-            List<LessonsShortListResponse> lessonsShortResponses = lessons.Select(x =>
+            var lessonsShortResponses = lessons.Select(x =>
             {
-                var memorizationType = x.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard;
+                var userSettings = x.UserLessonSettings.FirstOrDefault();
 
-                var lessonStabilities = new List<double>(x.Cards.Count);
-                foreach (var card in x.Cards)
-                {
-                    if (cardsStatisticsDict.TryGetValue(card.Id, out var stability))
-                        lessonStabilities.Add(stability);
-                    else
-                        lessonStabilities.Add(0);
-                }
+                int progress = userSettings?.Progress ?? 0;
 
-                var progress = LearningMemorizationTypeHelper.CalculateProgressValue(lessonStabilities, memorizationType);
+                var openedAt = userSettings?.OpenedAt;
 
-                var openedAt = x.UserLessonSettings.FirstOrDefault()?.OpenedAt ?? null;
-
-                return
-                new LessonsShortListResponse()
+                return new LessonsShortListResponse()
                 {
                     Id = x.PublicId,
                     Title = x.Title,

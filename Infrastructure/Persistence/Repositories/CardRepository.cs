@@ -28,6 +28,15 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
+        public async Task<Card?> GetByIdWithLessonAsync(long userId, long id, CancellationToken ct)
+        {
+            return await _dbContext.Cards
+                .Include(x => x.Term)
+                .Include(x => x.Definition)
+                .Include(x => x.Lesson).ThenInclude(x => x.UserLessonSettings.Where(x => x.UserId == userId))
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
         public async Task<List<Card>> GetByLessonIdAsync(long lessonId, CancellationToken ct)
         {
             return await _dbContext.Cards.Where(x => x.LessonId == lessonId).OrderBy(x => x.Index).ToListAsync(ct);
@@ -70,6 +79,11 @@ namespace Infrastructure.Persistence.Repositories
         public async Task DeleteListAsync(List<Card> cards, CancellationToken ct)
         {
             _dbContext.Cards.RemoveRange(cards);
+        }
+
+        public async Task<int> GetCountByLessonPublicIdAsync(Guid publicLessonId, CancellationToken ct)
+        {
+            return await _dbContext.Cards.Where(x => x.Lesson.PublicId == publicLessonId).CountAsync(ct);
         }
     }
 }

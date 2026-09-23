@@ -99,6 +99,22 @@ namespace Infrastructure.Persistence.Repositories
             return statsDictionary.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Stability);
         }
 
+        public async Task<double> CalculateProgressSumAsync(long userId, long lessonId, double targetStabilityDays, CancellationToken ct)
+        {
+            double progressSum = await _dbContext.Cards
+                .Where(c => c.LessonId == lessonId)
+                .Select(c => _dbContext.CardStatistics
+                    .Where(s => s.UserId == userId &&
+                                (s.CardId == c.Id ||
+                                (c.TermId != null && c.DefinitionId != null && s.TermId == c.TermId && s.DefinitionId == c.DefinitionId)))
+                    .Select(s => s.Stability)
+                    .FirstOrDefault())
+                .SumAsync(stability => (double?)(
+                    (stability / targetStabilityDays) * 100 > 100 ? 100 : (stability / targetStabilityDays) * 100), ct) ?? 0;
+
+            return progressSum;
+        }
+
         #region Search
         public async Task<List<CardStatistics>> GetBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
         {

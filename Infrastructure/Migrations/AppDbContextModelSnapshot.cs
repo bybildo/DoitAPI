@@ -605,6 +605,9 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime?>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<short>("Progress")
+                        .HasColumnType("smallint");
+
                     b.HasKey("UserId", "LessonId");
 
                     b.HasIndex("LessonId", "OpenedAt");

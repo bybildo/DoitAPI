@@ -19,9 +19,10 @@ namespace Application.Services
         private IUnitOfWork _unitOfWork;
         private ICardRepository _cardRepository;
         private IFsrsService _fsrsService;
+        private ILessonRepository _lessonRepository;
 
-        public StatisticService(ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,
-            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository)
+        public StatisticService(ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,  
+            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository, ILessonRepository lessonRepository)
         {
             _topicRepository = topicRepository;
             _topicFsrsWeightsRepository = topicFsrsWeightsRepository;
@@ -30,18 +31,24 @@ namespace Application.Services
             _unitOfWork = unitOfWork;
             _cardRepository = cardRepository;
             _fsrsService = fsrsService;
+            _lessonRepository = lessonRepository;
         }
 
         public async Task<(bool isSuccess, double quota, long? lessonId)> UpdateStatisticsAsync(long userId, UpdateCardStatisticsRequest request, CancellationToken ct)
         {
-            var card = await _cardRepository.GetByIdAsync(request.CardId, ct);
+            var card = await _cardRepository.GetByIdWithLessonAsync(userId, request.CardId, ct);
 
             if (card == null)
                 throw new EntityNotFoundException(DomainErrors.CardDoesNotExist);
 
+            if (card.Lesson.UserId != userId && card.Lesson.Privacy != PrivacyType.Public)
+                throw new EntityNotFoundException(DomainErrors.PermisionDenied);
+
+            var lessonCardsCount = await _cardRepository.GetCountByLessonPublicIdAsync(card.Lesson.PublicId, ct);
+
             var parameters = await _topicFsrsWeightsRepository.GetByCardIdAsync(userId, request.CardId, ct);
 
-            var cardStatistic = await _cardStatisticsRepository.GetStatisticForCardAsync(userId, card.Id, card.TermId, card.DefinitionId,ct);
+            var cardStatistic = await _cardStatisticsRepository.GetStatisticForCardAsync(userId, card.Id, card.TermId, card.DefinitionId, ct);
 
             bool isNewCard = cardStatistic == null;
 
@@ -88,6 +95,20 @@ namespace Application.Services
                 await _cardStatisticsRepository.UpdateAsync(cardStatistic, ct);
 
             await _reviewLogRepository.AddAsync(reviewLog, ct);
+
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            var userSettings = card.Lesson.UserLessonSettings.FirstOrDefault();
+            if (userSettings == null)
+            {
+                userSettings = new UserLessonSettings(userId, card.LessonId);
+                await _lessonRepository.AddUserLessonSettingsAsync(userSettings, ct);
+            }
+
+            double targetStabilityDays = LearningMemorizationTypeHelper.GetTargetStabilityDays(userSettings.MemorizationType);
+            double progressSum = await _cardStatisticsRepository.CalculateProgressSumAsync(userId, card.LessonId, targetStabilityDays, ct);
+
+            userSettings.Progress = (sbyte)(lessonCardsCount > 0 ? progressSum / lessonCardsCount : 0);
 
             await _unitOfWork.SaveChangesAsync(ct);
 
