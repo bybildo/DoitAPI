@@ -20,9 +20,10 @@ namespace Application.Services
         private ICardRepository _cardRepository;
         private IFsrsService _fsrsService;
         private ILessonRepository _lessonRepository;
+        private IPrivacyService _privacyService;
 
         public StatisticService(ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,  
-            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository, ILessonRepository lessonRepository)
+            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository, ILessonRepository lessonRepository, IPrivacyService privacyService)
         {
             _topicRepository = topicRepository;
             _topicFsrsWeightsRepository = topicFsrsWeightsRepository;
@@ -32,6 +33,7 @@ namespace Application.Services
             _cardRepository = cardRepository;
             _fsrsService = fsrsService;
             _lessonRepository = lessonRepository;
+            _privacyService = privacyService;
         }
 
         public async Task<(bool isSuccess, double quota, long? lessonId)> UpdateStatisticsAsync(long userId, UpdateCardStatisticsRequest request, CancellationToken ct)
@@ -41,7 +43,7 @@ namespace Application.Services
             if (card == null)
                 throw new EntityNotFoundException(DomainErrors.CardDoesNotExist);
 
-            if (card.Lesson.UserId != userId && card.Lesson.Privacy != PrivacyType.Public)
+            if (!_privacyService.HasAccess(userId, card.Lesson))
                 throw new EntityNotFoundException(DomainErrors.PermisionDenied);
 
             var lessonCardsCount = await _cardRepository.GetCountByLessonPublicIdAsync(card.Lesson.PublicId, ct);

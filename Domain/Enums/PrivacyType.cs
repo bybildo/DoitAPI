@@ -3,6 +3,9 @@
     public enum PrivacyType
     {
         Public,
-        Private
+        Private,
+        ByLink,
+        ByPassword,
+        ByUsername
     }
 }

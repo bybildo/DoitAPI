@@ -41,6 +41,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
                 .Include(x => x.LessonTags).ThenInclude(x => x.Tag)
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == currentUserId))
+                .Include(x => x.UserLessonAccess.Where(s => s.UserId == currentUserId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
@@ -58,6 +59,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
                 .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
+                .Include(x => x.UserLessonAccess.Where(s => s.UserId == userId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
@@ -103,7 +105,8 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Lesson>> GetListByUserIdAsync(long userId, long? whereFromUserId, int? limit, LessonSortType sortType, CancellationToken ct)
         {
             var query = GetBaseLessonQuery(userId)
-                .Where(x => x.UserId == whereFromUserId && (x.Privacy == PrivacyType.Public || x.UserId == userId));
+                .Where(x => x.UserId == whereFromUserId)
+                .FilterByAccess(userId);
 
             query = sortType switch
             {
@@ -120,7 +123,7 @@ namespace Infrastructure.Persistence.Repositories
         {
             var searchText = searchRequest.Text.Trim();
 
-            var query = GetBaseLessonQuery(userId).Where(x => x.Privacy == PrivacyType.Public || x.UserId == userId);
+            var query = GetBaseLessonQuery(userId).FilterByAccess(userId);
             query = query.Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
             if (searchRequest.InteractedOnly)
                 query = query.Where(x => x.UserLessonSettings.Any(s => s.UserId == userId));
@@ -152,7 +155,7 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct)
         {
             var query = GetBaseLessonQuery(userId)
-            .Where(x => x.Privacy == PrivacyType.Public || x.UserId == userId)
+            .FilterByAccess(userId)
             .Where(x => x.UserLessonSettings.Any(s => s.UserId == userId && s.IsFavorite))
             .OrderByDescending(x => x.CreatedAt);
 
@@ -162,7 +165,7 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Lesson>> GetLatestListByUserIdAsync(long userId, int? limit, CancellationToken ct)
         {
             var query = GetBaseLessonQuery(userId)
-                .Where(x => x.Privacy == PrivacyType.Public || x.UserId == userId)
+                .FilterByAccess(userId)
                 .Where(x => x.UserLessonSettings.Any(s => s.UserId == userId && s.OpenedAt != null))
 
                 .OrderByDescending(x => x.UserLessonSettings
@@ -236,7 +239,8 @@ namespace Infrastructure.Persistence.Repositories
                 .AsNoTracking()
                 .Include(x => x.Topic)
                 .Include(x => x.Cards.OrderBy(c => c.Index))
-                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId));
+                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
+                .Include(x => x.UserLessonAccess.Where(s => s.UserId == userId));
         }
 
         private async Task<List<Lesson>> ApplyLimitAndExecuteAsync(IQueryable<Lesson> query, int? take, CancellationToken ct)
@@ -262,6 +266,18 @@ namespace Infrastructure.Persistence.Repositories
             }
 
             return await query.ToListAsync(ct);
+        }
+    }
+
+    public static class LessonQueryExtensions
+    {
+        public static IQueryable<Lesson> FilterByAccess(this IQueryable<Lesson> query, long userId)
+        {
+            return query.Where(x =>
+                x.Privacy == PrivacyType.Public ||
+                x.UserId == userId ||
+                x.UserLessonAccess.Any(a => a.UserId == userId)
+            );
         }
     }
 }

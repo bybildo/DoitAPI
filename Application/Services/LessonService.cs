@@ -30,10 +30,11 @@ namespace Application.Services
         ILessonDraftRepository _lessonDraftRepository;
         IFileStorageService _fileStorageService;
         IAudioService _audioService;
+        IPrivacyService _privacyService;
 
         public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userAuthRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
-            IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository, IUserRepository userRepository)
+            IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository, IUserRepository userRepository, IPrivacyService privacyService  )
         {
             _lessonRepository = lessonRepository;
             _collocationService = collocationService;
@@ -47,6 +48,7 @@ namespace Application.Services
             _audioService = audioService;
             _cardRepository = cardRepository;
             _userRepository = userRepository;
+            _privacyService = privacyService;
         }
 
         #region Lessons
@@ -148,7 +150,7 @@ namespace Application.Services
         {
             var lesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, lessonId, ct);
 
-            if (lesson == null || (lesson.Privacy == PrivacyType.Private && lesson.UserId != userId))
+            if (lesson == null || !_privacyService.HasAccess(userId, lesson))
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
             var userLessonSettings = lesson.UserLessonSettings.FirstOrDefault();
@@ -360,7 +362,7 @@ namespace Application.Services
         {
             var sourceLesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, request.LessonId, ct);
 
-            if (sourceLesson == null || (sourceLesson.Privacy == PrivacyType.Private && sourceLesson.UserId != userId))
+            if (sourceLesson == null || !_privacyService.HasAccess(userId, sourceLesson))
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
             string copyLessonTitle = sourceLesson.Title;
@@ -473,7 +475,7 @@ namespace Application.Services
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
-            if (lesson.Privacy == PrivacyType.Private && lesson.UserId != userId)
+            if (!_privacyService.HasAccess(userId, lesson))
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
             var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
@@ -770,7 +772,7 @@ namespace Application.Services
         {
             var lessons = await _lessonRepository.GetListByIdsAsync(userId, ids, ct);
 
-            lessons = lessons.Where(x => x.UserId == userId || x.Privacy == PrivacyType.Public).ToList();
+            lessons = lessons.Where(x => _privacyService.HasAccess(userId, x)).ToList();
 
             return ShortListResponseProcess(userId, lessons, ct);
         }

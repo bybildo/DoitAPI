@@ -582,6 +582,24 @@ namespace Infrastructure.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserLessonAccess", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("LessonId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "LessonId");
+
+                    b.HasIndex("LessonId");
+
+                    b.ToTable("UserLessonAccesses");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserLessonSettings", b =>
                 {
                     b.Property<long>("UserId")
@@ -837,6 +855,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserLessonAccess", b =>
+                {
+                    b.HasOne("Domain.Entities.Lesson", "Lesson")
+                        .WithMany("UserLessonAccess")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany("UserLessonAccess")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserLessonSettings", b =>
                 {
                     b.HasOne("Domain.Entities.Lesson", "Lesson")
@@ -892,6 +929,8 @@ namespace Infrastructure.Migrations
 
                     b.Navigation("LessonTags");
 
+                    b.Navigation("UserLessonAccess");
+
                     b.Navigation("UserLessonSettings");
                 });
 
@@ -908,6 +947,8 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {
                     b.Navigation("Lessons");
+
+                    b.Navigation("UserLessonAccess");
 
                     b.Navigation("UserLessonSettings");
 

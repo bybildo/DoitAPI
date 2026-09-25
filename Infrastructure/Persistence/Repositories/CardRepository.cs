@@ -34,6 +34,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.Term)
                 .Include(x => x.Definition)
                 .Include(x => x.Lesson).ThenInclude(x => x.UserLessonSettings.Where(x => x.UserId == userId))
+                .Include(x => x.Lesson).ThenInclude(x => x.UserLessonAccess.Where(x => x.UserId == userId))
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 

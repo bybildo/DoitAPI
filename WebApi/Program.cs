@@ -66,6 +66,7 @@ builder.Services.AddScoped<ICollocationService, CollocationService>();
 builder.Services.AddScoped<IUsernameGenerator, WordUsernameGenerator>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddScoped<ICollectionService, CollectionService>();
+builder.Services.AddScoped<IPrivacyService, PrivacyService>();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();
