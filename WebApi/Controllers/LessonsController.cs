@@ -251,5 +251,15 @@ namespace WebApi.Controllers
             return Ok();
         }
         #endregion
+
+        #region PrivacySettings
+        [HttpGet("{lessonId:guid}/privacySettings")]
+        [Authorize]
+        public async Task<PrivacySettingsResponse> GetPrivacySettings([FromRoute] Guid lessonId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _lessonService.GetPrivacySettingsAsync(userId, lessonId, ct);
+        }
+        #endregion
     }
 }

@@ -16,5 +16,11 @@
             UserId = userId;
             LessonId = lessonId;
         }
+
+        public UserLessonAccess(long userId, Lesson lesson)
+        {
+            UserId = userId;
+            Lesson = lesson;
+        }
     }
 }

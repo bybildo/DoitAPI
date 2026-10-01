@@ -47,6 +47,7 @@ namespace Infrastructure.Persistence.Configurations
 
             builder.Property(x => x.Privacy).HasConversion<byte>().IsRequired();
             builder.Property(x => x.ImageUrl).HasMaxLength(500);
+            builder.Property(x => x.Password).HasMaxLength(LessonConstants.MaxPassageLength);
 
             builder.HasQueryFilter(x => x.DeletedAt == null);
 

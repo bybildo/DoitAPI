@@ -7,8 +7,11 @@ namespace Application.Interfaces.Repositories
     {
         Task<User?> GetByIdAsync(long id, CancellationToken ct);
         Task<User?> GetByPublicIdAsync(Guid publicUserId, CancellationToken ct);
+        Task<List<User>> GetByIdsAsync(List<long> ids, CancellationToken ct);
+        Task<List<long>> GetIdsByPublicIdsAsync(List<Guid> publicIds, CancellationToken ct);
         Task<int?> GetFirstAvailableUsernameSuffixAsync(string baseName, CancellationToken ct);
         Task<bool> IsUsernameTakenAsync(string username, CancellationToken ct);
         Task<List<User>> GetBySearchRequestAsync(long userId, SearchRequest request, CancellationToken ct);
+        Task<List<long>> GetIdsByUsernamesAsync(List<string> usernames, CancellationToken ct);
     }
 }

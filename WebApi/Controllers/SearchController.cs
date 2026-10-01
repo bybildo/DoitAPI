@@ -3,7 +3,7 @@ using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.DTOs.Tag.Responses;
 using Application.DTOs.Topics.Responses;
-using Application.DTOs.User.Response;
+using Application.DTOs.Users.Responses;
 using Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -46,7 +46,7 @@ namespace WebApi.Controllers
 
         [HttpGet("user")]
         [AllowAnonymous]
-        public async Task<List<ProfileUserInfoResponse>> SearchUserShortList([FromQuery] SearchRequest request, CancellationToken ct)
+        public async Task<List<ShortUserInfoResponse>> SearchUserShortList([FromQuery] SearchRequest request, CancellationToken ct)
         {
             var userId = await GetUserIdAsync(true);
             return await _searchService.SearchUserShortListAsync(userId, request, ct);

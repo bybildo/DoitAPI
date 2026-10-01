@@ -299,6 +299,10 @@ namespace Infrastructure.Migrations
                     b.Property<bool>("IsHavePictures")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Password")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<byte>("Privacy")
                         .HasColumnType("smallint");
 

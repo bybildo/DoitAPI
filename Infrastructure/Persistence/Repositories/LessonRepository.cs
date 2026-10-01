@@ -31,7 +31,7 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Lessons.FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
-        public async Task<Lesson?> GetByPublicIdAsyncWithDetails(long currentUserId, Guid publicLessonId, CancellationToken ct)
+        public async Task<Lesson?> GetByPublicWithDetailsAsync(long currentUserId, Guid publicLessonId, CancellationToken ct)
         {
             return await _dbContext.Lessons
                 .AsSplitQuery()
@@ -42,6 +42,15 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.LessonTags).ThenInclude(x => x.Tag)
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == currentUserId))
                 .Include(x => x.UserLessonAccess.Where(s => s.UserId == currentUserId))
+                .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
+        }
+
+        public async Task<Lesson?> GetByPublicIdWithAccessAsync(Guid publicLessonId, CancellationToken ct)
+        {
+            return await _dbContext.Lessons
+                .AsSplitQuery()
+                .Include(x => x.User)
+                .Include(x => x.UserLessonAccess)
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 

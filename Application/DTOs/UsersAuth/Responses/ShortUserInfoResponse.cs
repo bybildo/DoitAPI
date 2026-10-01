@@ -10,5 +10,6 @@ namespace Application.DTOs.Users.Responses
         public string Name { get; set; }
         [Required]
         public string PictureUrl { get; set; }
+        public string Username { get; set; }
     }
 }

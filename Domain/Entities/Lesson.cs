@@ -19,6 +19,8 @@ namespace Domain.Entities
         public string Title { get; private set; }
         public string Description { get; private set; }
 
+        public string? Password { get; private set; }
+
         public LanguageDirection? LanguageDirection { get; private set; }
 
         public List<Card> Cards { get; private set; } = new();
@@ -26,7 +28,7 @@ namespace Domain.Entities
         public DateTime CreatedAt { get; private set; }
         public DateTime UpdatedAt { get; set; }
 
-        public PrivacyType Privacy { get; set; } = PrivacyType.Private;
+        public PrivacyType Privacy { get; private set; } = PrivacyType.Private;
         public string? ImageUrl { get; set; }
         public bool IsHavePictures { get; set; } = false;
 
@@ -45,7 +47,7 @@ namespace Domain.Entities
         private Lesson() { }
 
         public Lesson(Guid lessonId, long? userId, string title, string description, int topicId, List<Card> cards,
-            string? fromLanguage = null, string? toLanguage = null, List<LessonTag> lessonTags = null)
+            PrivacyType privacy, string? passwordHash, string? fromLanguage, string? toLanguage, List<LessonTag> lessonTags)
         {
             if (lessonId == Guid.Empty)
                 throw new InternalServerException("Lesson ID is empty");
@@ -54,6 +56,9 @@ namespace Domain.Entities
                 throw new EntityCreationException(DomainErrors.EmptyUserId);
 
             ValidateBasicDetails(title, description, topicId, fromLanguage, toLanguage);
+
+            if (privacy == PrivacyType.ByPassword && string.IsNullOrWhiteSpace(passwordHash))
+                throw new EntityCreationException(DomainErrors.PasswordRequired);
 
             if (cards == null || cards.Count == 0)
                 throw new EntityCreationException(DomainErrors.EmptyCards);
@@ -69,6 +74,8 @@ namespace Domain.Entities
             this.Title = title.Trim();
             this.Description = description?.Trim() ?? string.Empty;
             this.TopicId = topicId;
+            this.Privacy = privacy;
+            this.Password = privacy == PrivacyType.ByPassword ? passwordHash : null;
 
             if (topicId == SystemTopicIds.Language)
                 this.LanguageDirection = new LanguageDirection(fromLanguage, toLanguage);
@@ -80,15 +87,19 @@ namespace Domain.Entities
             this.UpdatedAt = DateTime.UtcNow;
         }
 
-        public void UpdateDetails(string title, string description, int topicId, PrivacyType privacy, string? imageUrl,
-            string? fromLanguage = null, string? toLanguage = null)
+        public void UpdateDetails(string title, string description, int topicId, PrivacyType privacy, string? passwordHash, string? imageUrl,
+        string? fromLanguage, string? toLanguage)
         {
             ValidateBasicDetails(title, description, topicId, fromLanguage, toLanguage);
+
+            if (privacy == PrivacyType.ByPassword && string.IsNullOrWhiteSpace(passwordHash))
+                throw new EntityCreationException(DomainErrors.PasswordRequired);
 
             this.Title = title.Trim();
             this.Description = description?.Trim() ?? string.Empty;
             this.TopicId = topicId;
             this.Privacy = privacy;
+            this.Password = privacy == PrivacyType.ByPassword ? passwordHash : null;
             this.ImageUrl = imageUrl ?? string.Empty;
 
             if (topicId == SystemTopicIds.Language)

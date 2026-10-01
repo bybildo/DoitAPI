@@ -2,6 +2,7 @@
 using Domain.Constants;
 using Domain.Enums;
 using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography.X509Certificates;
 
 namespace Application.DTOs.Lessons.Requests
 {
@@ -29,5 +30,10 @@ namespace Application.DTOs.Lessons.Requests
 
         [Url]
         public string? ImageUrl { get; init; }
+
+        [MaxLength(LessonConstants.MaxPassageLength)]
+        public string? Password { get; init; }
+
+        public List<string> AccessUsers { get; init; } = new();
     }
 }

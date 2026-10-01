@@ -7,7 +7,6 @@ using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
 using Domain.Constants;
-using System.Runtime.CompilerServices;
 
 namespace Application.Services
 {
@@ -67,15 +66,15 @@ namespace Application.Services
             };
         }
 
-        public async Task<List<ProfileUserInfoResponse>> GetUsersBySearchRequestAsync(long userId, SearchRequest request, CancellationToken cancellationToken)
+        public async Task<List<ShortUserInfoResponse>> GetUsersBySearchRequestAsync(long userId, SearchRequest request, CancellationToken cancellationToken)
         {
             var users = await _userRepository.GetBySearchRequestAsync(userId, request, cancellationToken);
-            return users.Select(x => new ProfileUserInfoResponse()
+            return users.Select(x => new ShortUserInfoResponse()
             {
-                Id = x.PublicId,
+                Id = x.PublicId.ToString(),
                 Name = x.Name,
                 Username = x.Username,
-                ImageUrl = x.PictureUrl
+                PictureUrl = x.PictureUrl
             }).ToList();
         }
         #endregion

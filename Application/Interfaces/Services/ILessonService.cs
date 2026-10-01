@@ -34,6 +34,10 @@ namespace Application.Interfaces.Services
         Task AddCurrentQuoteAsync(long userId, long lessonId, double quote, CancellationToken ct);
         Task UpdateLessonScoresAsync(CancellationToken ct);
         Task<Guid> CopyLessonAsync(long userId, CopyLessonRequest request, CancellationToken ct);
+        Task AddUserAccessToLessonAsync(long userId, Guid lessonId, List<string> usernames, CancellationToken ct);
+        Task DeleteUserAccessAsync(long userId, Guid lessonId, List<Guid> usernames, CancellationToken ct);
+        Task ClearAccess(long userId, Guid lessonId, CancellationToken ct);
+        Task<PrivacySettingsResponse> GetPrivacySettingsAsync(long userId, Guid lessonId, CancellationToken ct);
 
         Task EmitateActivityAsync(int count, CancellationToken ct);
     }

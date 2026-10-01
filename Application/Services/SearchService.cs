@@ -5,6 +5,7 @@ using Application.DTOs.Search.Requests;
 using Application.DTOs.Tag.Responses;
 using Application.DTOs.Topics.Responses;
 using Application.DTOs.User.Response;
+using Application.DTOs.Users.Responses;
 using Application.Interfaces.Services;
 
 namespace Application.Services
@@ -39,7 +40,7 @@ namespace Application.Services
             return await _tagService.GetTagListByTextForSearchAsync(userId, request, ct);
         }
 
-        public async Task<List<ProfileUserInfoResponse>> SearchUserShortListAsync(long userId, SearchRequest request, CancellationToken ct)
+        public async Task<List<ShortUserInfoResponse>> SearchUserShortListAsync(long userId, SearchRequest request, CancellationToken ct)
         {
             return await _userService.GetUsersBySearchRequestAsync(userId, request, ct);
         }

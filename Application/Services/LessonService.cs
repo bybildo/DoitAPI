@@ -3,6 +3,7 @@ using Application.DTOs.Cards.Responses;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
+using Application.DTOs.Users.Responses;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
@@ -13,6 +14,7 @@ using Domain.Enums;
 using Domain.Exceptions;
 using Domain.ValueObjects;
 using Infrastructure.Persistence.Repositories;
+using System.Linq;
 
 namespace Application.Services
 {
@@ -34,7 +36,7 @@ namespace Application.Services
 
         public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userAuthRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
-            IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository, IUserRepository userRepository, IPrivacyService privacyService  )
+            IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository, IUserRepository userRepository, IPrivacyService privacyService)
         {
             _lessonRepository = lessonRepository;
             _collocationService = collocationService;
@@ -123,12 +125,13 @@ namespace Application.Services
                 lessonRequest.Description,
                 topic.Id,
                 cards,
+                lessonRequest.Privacy,
+                lessonRequest.Password,
                 lessonRequest.FromLanguage,
                 lessonRequest.ToLanguage,
                 lessonTags
             )
             {
-                Privacy = lessonRequest.Privacy,
                 ImageUrl = lessonRequest.ImageUrl ?? string.Empty,
                 IsHavePictures = isHasImage,
                 HasSentences = isLessonHasSentences
@@ -143,14 +146,36 @@ namespace Application.Services
             await _lessonRepository.AddAsync(lesson, ct);
             await _unitOfWork.SaveChangesAsync(ct);
 
+            if (lessonRequest.Privacy == PrivacyType.ByUsername && lessonRequest.AccessUsers.Any())
+            {
+                var userIds = await _userRepository.GetIdsByUsernamesAsync(lessonRequest.AccessUsers, ct);
+                var userLessonAccesses = userIds.Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
+                await _privacyService.AddUsersAccessAsync(userLessonAccesses, ct);
+            }
+
             return lesson.PublicId;
         }
 
         public async Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, lessonId, ct);
+            var lesson = await _lessonRepository.GetByPublicWithDetailsAsync(userId, lessonId, ct);
 
-            if (lesson == null || !_privacyService.HasAccess(userId, lesson))
+            if (lesson == null)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            bool hasAccess = _privacyService.HasAccess(userId, lesson);
+
+            if (!hasAccess && lesson.Privacy == PrivacyType.ByLink)
+            {
+                var userAccess = new UserLessonAccess(userId, lesson.Id);
+
+                lesson.UserLessonAccess.Add(userAccess);
+                await _privacyService.AddUserAccessAsync(userAccess, ct);
+
+                hasAccess = true;
+            }
+
+            if (!hasAccess)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
             var userLessonSettings = lesson.UserLessonSettings.FirstOrDefault();
@@ -197,10 +222,12 @@ namespace Application.Services
 
         public async Task UpdateLessonAsync(long userId, UpdateLessonRequest lessonRequest, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, lessonRequest.FromLessonId, ct);
+            var lesson = await _lessonRepository.GetByPublicWithDetailsAsync(userId, lessonRequest.FromLessonId, ct);
 
             if (lesson == null || lesson.User.Id != userId)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var beforePrivacy = lesson.Privacy;
 
             var topic = await _topicService.GetTopicByNameAsync(lessonRequest.Topic, ct);
             if (topic == null)
@@ -284,6 +311,7 @@ namespace Application.Services
                 lessonRequest.Description,
                 topic.Id,
                 lessonRequest.Privacy,
+                lessonRequest.Password,
                 lessonRequest.ImageUrl,
                 lessonRequest.FromLanguage,
                 lessonRequest.ToLanguage
@@ -302,6 +330,24 @@ namespace Application.Services
                 await _audioService.UploadAudioToLessonCards(lesson, ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            if (lesson.Privacy != PrivacyType.ByUsername && beforePrivacy == PrivacyType.ByUsername
+               || lesson.Privacy != PrivacyType.ByPassword && beforePrivacy == PrivacyType.ByPassword)
+                await ClearAccess(userId, lesson, ct);
+
+            if (lessonRequest.Privacy == PrivacyType.ByUsername)
+            {
+                var newUserIds = await _userRepository.GetIdsByUsernamesAsync(lessonRequest.AccessUsers, ct);
+                var oldUserIds = await _privacyService.GetExistingAccessUserIdsAsync(lesson.Id, ct);
+
+                var addedUserIds = newUserIds.Where(x => !oldUserIds.Contains(x)).Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
+                var removedUserIds = oldUserIds.Where(x => !newUserIds.Contains(x)).Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
+
+                await _privacyService.AddUsersAccessAsync(addedUserIds, ct, false);
+                await _privacyService.DeleteUserAccessAsync(removedUserIds, ct, false);
+
+                await _unitOfWork.SaveChangesAsync(ct);
+            }
         }
 
         private static bool CheckIfLessonHasSentences(IEnumerable<Card> cards)
@@ -360,7 +406,7 @@ namespace Application.Services
 
         public async Task<Guid> CopyLessonAsync(long userId, CopyLessonRequest request, CancellationToken ct)
         {
-            var sourceLesson = await _lessonRepository.GetByPublicIdAsyncWithDetails(userId, request.LessonId, ct);
+            var sourceLesson = await _lessonRepository.GetByPublicWithDetailsAsync(userId, request.LessonId, ct);
 
             if (sourceLesson == null || !_privacyService.HasAccess(userId, sourceLesson))
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
@@ -401,11 +447,12 @@ namespace Application.Services
                 sourceLesson.Description,
                 sourceLesson.TopicId,
                 newCards,
+                PrivacyType.Private,
+                null,
                 sourceLesson.LanguageDirection?.FromLanguage,
                 sourceLesson.LanguageDirection?.ToLanguage,
                 newTags)
             {
-                Privacy = PrivacyType.Private,
                 ImageUrl = sourceLesson.ImageUrl,
                 IsHavePictures = sourceLesson.IsHavePictures,
                 HasSentences = sourceLesson.HasSentences
@@ -952,6 +999,95 @@ namespace Application.Services
         {
             await _lessonRepository.UpdateAllScoresAsync(ct);
         }
+        #endregion
+
+        #region UserLessonAceess
+
+        public async Task<PrivacySettingsResponse> GetPrivacySettingsAsync(long userId, Guid lessonId, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicIdWithAccessAsync(lessonId, ct);
+
+            if (lesson == null || lesson.UserId != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            if (lesson.Privacy == PrivacyType.ByPassword)
+                return new PrivacySettingsResponse() { Password = lesson.Password };
+
+            if (lesson.Privacy == PrivacyType.ByUsername)
+            {
+                if (lesson.UserLessonAccess.Any())
+                {
+                    var user = await _userRepository.GetByIdsAsync(lesson.UserLessonAccess.Select(x => x.UserId).ToList(), ct);
+                    return new PrivacySettingsResponse()
+                    {
+                        UserAccess = user.Select(x => new ShortUserInfoResponse()
+                        {
+                            Id = x.PublicId.ToString(),
+                            Name = x.Name,
+                            Username = x.Username,
+                            PictureUrl = x.PictureUrl
+                        }).ToList() };
+                }
+            }
+
+            return new PrivacySettingsResponse();
+        }
+
+        public async Task AddUserAccessToLessonAsync(long userId, Guid lessonId, List<string> usernames, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicIdAsync(lessonId, ct);
+            await AddUserAccessToLessonAsync(userId, lesson, usernames, ct);
+        }
+
+        private async Task AddUserAccessToLessonAsync(long userId, Lesson? lesson, List<string> usernames, CancellationToken ct)
+        {
+            if (lesson == null || lesson.UserId != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var userIds = await _userRepository.GetIdsByUsernamesAsync(usernames, ct);
+            var existingAccesses = await _privacyService.GetExistingAccessUserIdsAsync(lesson.Id, ct);
+            var newUserIds = userIds.Except(existingAccesses).ToList();
+
+            if (!newUserIds.Any()) return;
+
+            var userLessonAccesses = newUserIds.Select(x => new UserLessonAccess(x, lesson)).ToList();
+
+            await _privacyService.AddUsersAccessAsync(userLessonAccesses, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task DeleteUserAccessAsync(long userId, Guid lessonId, List<Guid> usernames, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicIdAsync(lessonId, ct);
+
+            if (lesson == null || lesson.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var userIds = await _userRepository.GetIdsByPublicIdsAsync(usernames, ct);
+            var existingAccesses = await _privacyService.GetExistingAccessUserIdsAsync(lesson.Id, ct);
+            var userIdsToDelete = userIds.Intersect(existingAccesses).ToList();
+
+            if (!userIdsToDelete.Any()) return;
+
+            var accessesToDelete = userIdsToDelete.Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
+
+            await _privacyService.DeleteUserAccessAsync(accessesToDelete, ct);
+        }
+
+        public async Task ClearAccess(long userId, Guid lessonId, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicIdAsync(lessonId, ct);
+            await ClearAccess(userId, lesson, ct);
+        }
+
+        private async Task ClearAccess(long userId, Lesson lesson, CancellationToken ct)
+        {
+            if (lesson == null || lesson.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            await _privacyService.ClearLessonAccessAsync(lesson.Id, ct);
+        }
+
         #endregion
     }
 }

@@ -25,6 +25,16 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Users.Where(x => x.PublicId == publicUserId).FirstOrDefaultAsync(ct);
         }
 
+        public async Task<List<long>> GetIdsByPublicIdsAsync(List<Guid> publicIds, CancellationToken ct)
+        {
+            return await _dbContext.Users.Where(x => publicIds.Contains(x.PublicId)).Select(x => x.Id).ToListAsync(ct);
+        }
+
+        public async Task<List<User>> GetByIdsAsync(List<long> ids, CancellationToken ct)
+        {
+            return await _dbContext.Users.Where(x => ids.Contains(x.Id)).ToListAsync(ct);
+        }
+
         public async Task<List<User>> GetBySearchRequestAsync(long userId, SearchRequest request, CancellationToken ct)
         {
             string searchText = request.Text.Trim();
@@ -37,11 +47,17 @@ namespace Infrastructure.Persistence.Repositories
                 query = query.Where(x => x.Lessons.Any(l => l.UserLessonSettings.Any(s => s.UserId == userId)));
             }
 
-            query = query.OrderBy(x => EF.Functions.ILike(x.Name, searchText) || EF.Functions.ILike(x.Username, searchText) ? 0 : 1);
+            query = query
+                .OrderBy(x =>
+                    EF.Functions.ILike(x.Username, searchText) ? 0 :
+                    EF.Functions.ILike(x.Username, $"{searchText}%") ? 1 :
+                    EF.Functions.ILike(x.Name, searchText) ? 2 :
+                    EF.Functions.ILike(x.Name, $"{searchText}%") ? 3 : 4
+                );
 
             if (request.Skip > 0)
                 query = query.Skip(request.Skip);
-
+                
             if (request.Take > 0)
                 query = query.Take(request.Take);
 
@@ -51,6 +67,11 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<bool> IsUsernameTakenAsync(string username, CancellationToken ct)
         {
             return await _dbContext.Users.AnyAsync(x => EF.Functions.ILike(x.Username, username), ct);
+        }
+
+        public async Task<List<long>> GetIdsByUsernamesAsync(List<string> usernames, CancellationToken ct)
+        {
+            return await _dbContext.Users.Where(x => usernames.Contains(x.Username)).Select(x => x.Id).ToListAsync(ct);
         }
 
         public async Task<int?> GetFirstAvailableUsernameSuffixAsync(string baseName, CancellationToken ct)
