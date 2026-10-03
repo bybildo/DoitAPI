@@ -21,6 +21,7 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public required LearningMemorizationType MemorizationType { get; init; }
         [Required] public required CardWithProgressResponse[] Cards { get; init; }
         [Required] public required bool IsFavorite { get; init; }
+        [Required] public required bool IsAuthor { get; init; }
         public required string? FromLanguage { get; init; }
         public required string? ToLanguage { get; init; }
         public required string? LessonImageUrl { get; init; }

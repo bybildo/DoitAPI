@@ -200,7 +200,7 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("LessonId");
 
-                    b.ToTable("CollectionCards");
+                    b.ToTable("CollectionLessons");
                 });
 
             modelBuilder.Entity("Domain.Entities.Collocation", b =>
@@ -274,6 +274,9 @@ namespace Infrastructure.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<int>("AllTimeScore")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CardsCount")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedAt")

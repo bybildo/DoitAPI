@@ -38,6 +38,8 @@ namespace Application.Interfaces.Services
         Task DeleteUserAccessAsync(long userId, Guid lessonId, List<Guid> usernames, CancellationToken ct);
         Task ClearAccess(long userId, Guid lessonId, CancellationToken ct);
         Task<PrivacySettingsResponse> GetPrivacySettingsAsync(long userId, Guid lessonId, CancellationToken ct);
+        Task UpdateAccessAsync(long userId, Guid lessonId, List<Guid> accessUsers, CancellationToken ct);
+        Task UpdatePasswordAsync(long userId, Guid lessonId, string password, CancellationToken ct);
 
         Task EmitateActivityAsync(int count, CancellationToken ct);
     }

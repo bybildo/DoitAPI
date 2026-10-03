@@ -25,6 +25,8 @@ namespace Infrastructure.Persistence.Configurations
                  .HasForeignKey(x => x.TopicId)
                  .OnDelete(DeleteBehavior.Restrict);
 
+            builder.Property(x => x.CardsCount).IsRequired();
+
             builder.Property(x => x.Title)
                 .IsRequired()
                 .HasMaxLength(LessonConstants.MaxTitleLength);

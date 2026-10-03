@@ -134,7 +134,8 @@ namespace Application.Services
             {
                 ImageUrl = lessonRequest.ImageUrl ?? string.Empty,
                 IsHavePictures = isHasImage,
-                HasSentences = isLessonHasSentences
+                HasSentences = isLessonHasSentences,
+                CardsCount = cards.Count,
             };
 
             cards.ForEach(c => c.Lesson = lesson);
@@ -148,7 +149,7 @@ namespace Application.Services
 
             if (lessonRequest.Privacy == PrivacyType.ByUsername && lessonRequest.AccessUsers.Any())
             {
-                var userIds = await _userRepository.GetIdsByUsernamesAsync(lessonRequest.AccessUsers, ct);
+                var userIds = await _userRepository.GetIdsByPublicIdsAsync(lessonRequest.AccessUsers, ct);
                 var userLessonAccesses = userIds.Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
                 await _privacyService.AddUsersAccessAsync(userLessonAccesses, ct);
             }
@@ -215,6 +216,7 @@ namespace Application.Services
                 ToLanguage = lesson.LanguageDirection?.ToLanguage ?? string.Empty,
                 LessonImageUrl = lesson.ImageUrl,
                 Cards = cardsWithProgress,
+                IsAuthor = lesson.User.Id == userId
             };
 
             return lessonResponse;
@@ -306,6 +308,8 @@ namespace Application.Services
                 await _cardRepository.DeleteListAsync(cardsToDelete, ct);
             }
 
+            lesson.CardsCount = lesson.Cards.Count;
+
             lesson.UpdateDetails(
                 lessonRequest.Title,
                 lessonRequest.Description,
@@ -332,21 +336,13 @@ namespace Application.Services
             await _unitOfWork.SaveChangesAsync(ct);
 
             if (lesson.Privacy != PrivacyType.ByUsername && beforePrivacy == PrivacyType.ByUsername
-               || lesson.Privacy != PrivacyType.ByPassword && beforePrivacy == PrivacyType.ByPassword)
+               || lesson.Privacy != PrivacyType.ByPassword && beforePrivacy == PrivacyType.ByPassword
+               || lesson.Privacy != PrivacyType.ByLink && beforePrivacy == PrivacyType.ByLink)
                 await ClearAccess(userId, lesson, ct);
 
             if (lessonRequest.Privacy == PrivacyType.ByUsername)
             {
-                var newUserIds = await _userRepository.GetIdsByUsernamesAsync(lessonRequest.AccessUsers, ct);
-                var oldUserIds = await _privacyService.GetExistingAccessUserIdsAsync(lesson.Id, ct);
-
-                var addedUserIds = newUserIds.Where(x => !oldUserIds.Contains(x)).Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
-                var removedUserIds = oldUserIds.Where(x => !newUserIds.Contains(x)).Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
-
-                await _privacyService.AddUsersAccessAsync(addedUserIds, ct, false);
-                await _privacyService.DeleteUserAccessAsync(removedUserIds, ct, false);
-
-                await _unitOfWork.SaveChangesAsync(ct);
+                await UpdateAccessAsync(lesson, lessonRequest.AccessUsers, ct);
             }
         }
 
@@ -455,7 +451,8 @@ namespace Application.Services
             {
                 ImageUrl = sourceLesson.ImageUrl,
                 IsHavePictures = sourceLesson.IsHavePictures,
-                HasSentences = sourceLesson.HasSentences
+                HasSentences = sourceLesson.HasSentences,
+                CardsCount = newCards.Count
             };
 
             newCards.ForEach(c => c.Lesson = newLesson);
@@ -886,7 +883,7 @@ namespace Application.Services
                     Title = x.Title,
                     Description = x.Description,
                     Topic = x.Topic.Name,
-                    CardsCount = x.Cards.Count,
+                    CardsCount = x.CardsCount,
                     ImageUrl = x.ImageUrl,
                     Progress = progress,
                     IsHavePictures = x.IsHavePictures,
@@ -1017,16 +1014,24 @@ namespace Application.Services
             {
                 if (lesson.UserLessonAccess.Any())
                 {
-                    var user = await _userRepository.GetByIdsAsync(lesson.UserLessonAccess.Select(x => x.UserId).ToList(), ct);
+                    var userIds = lesson.UserLessonAccess.Select(x => x.UserId).ToList();
+                    var users = await _userRepository.GetByIdsAsync(userIds, ct);
+                    var accessByUserId = lesson.UserLessonAccess.ToDictionary(x => x.UserId);
+
                     return new PrivacySettingsResponse()
                     {
-                        UserAccess = user.Select(x => new ShortUserInfoResponse()
-                        {
-                            Id = x.PublicId.ToString(),
-                            Name = x.Name,
-                            Username = x.Username,
-                            PictureUrl = x.PictureUrl
-                        }).ToList() };
+                        UserAccess = users
+                            .OrderByDescending(x => accessByUserId[x.Id].AddedAt)
+                            .Select(x => new UsersAcessesResponse
+                            {
+                                UserId = x.PublicId.ToString(),
+                                Name = x.Name,
+                                Username = x.Username,
+                                PictureUrl = x.PictureUrl,
+                                AddedAt = accessByUserId[x.Id].AddedAt
+                            })
+                            .ToList()
+                    };
                 }
             }
 
@@ -1088,6 +1093,40 @@ namespace Application.Services
             await _privacyService.ClearLessonAccessAsync(lesson.Id, ct);
         }
 
+        public async Task UpdateAccessAsync(long userId, Guid lessonId, List<Guid> accessUsers, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicIdAsync(lessonId, ct);
+
+            if (lesson == null || lesson.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            await UpdateAccessAsync(lesson, accessUsers, ct);
+        }
+
+        private async Task UpdateAccessAsync(Lesson lesson, List<Guid> accessUsers, CancellationToken ct)
+        {
+            var newUserIds = await _userRepository.GetIdsByPublicIdsAsync(accessUsers, ct);
+            var oldUserIds = await _privacyService.GetExistingAccessUserIdsAsync(lesson.Id, ct);
+
+            var addedUserIds = newUserIds.Where(x => !oldUserIds.Contains(x)).Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
+            var removedUserIds = oldUserIds.Where(x => !newUserIds.Contains(x)).Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
+
+            await _privacyService.AddUsersAccessAsync(addedUserIds, ct, false);
+            await _privacyService.DeleteUserAccessAsync(removedUserIds, ct, false);
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task UpdatePasswordAsync(long userId, Guid lessonId, string password, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicIdAsync(lessonId, ct);
+
+            if (lesson == null || lesson.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            lesson.Password = password;
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
         #endregion
     }
 }

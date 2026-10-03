@@ -260,6 +260,25 @@ namespace WebApi.Controllers
             var userId = await GetUserIdAsync();
             return await _lessonService.GetPrivacySettingsAsync(userId, lessonId, ct);
         }
+
+        [HttpPut("{lessonId:guid}/updateUserAccess")]
+        [Authorize]        
+        public async Task<IActionResult> UpdateUserAccess([FromBody] UpdateUserAccessRequest request, [FromRoute] Guid lessonId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _lessonService.UpdateAccessAsync(userId, lessonId, request.UserIds, ct);
+            return Ok();
+        }
+
+        [HttpPut("{lessonId:guid}/updatePasswordAccess")]
+        [Authorize]
+        public async Task<IActionResult> UpdatePasswordAccess([FromBody] UpdateLessonPasswordRequest request, [FromRoute] Guid lessonId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _lessonService.UpdatePasswordAsync(userId, lessonId, request.Password, ct);
+            return Ok();
+        }
+
         #endregion
     }
 }

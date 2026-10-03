@@ -19,11 +19,12 @@ namespace Domain.Entities
         public string Title { get; private set; }
         public string Description { get; private set; }
 
-        public string? Password { get; private set; }
+        public string? Password { get; set; }
 
         public LanguageDirection? LanguageDirection { get; private set; }
 
         public List<Card> Cards { get; private set; } = new();
+        public int CardsCount { get; set; }
 
         public DateTime CreatedAt { get; private set; }
         public DateTime UpdatedAt { get; set; }

@@ -34,6 +34,6 @@ namespace Application.DTOs.Lessons.Requests
         [MaxLength(LessonConstants.MaxPassageLength)]
         public string? Password { get; init; }
 
-        public List<string> AccessUsers { get; init; } = new();
+        public List<Guid> AccessUsers { get; init; } = new();
     }
 }
