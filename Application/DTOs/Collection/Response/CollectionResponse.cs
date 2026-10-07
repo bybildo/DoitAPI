@@ -11,10 +11,14 @@ namespace Application.DTOs.Collection.Response
         public string Title { get; init; }
         public string? Description { get; init; }
         [Required]
-        public int Progress { get; init; } 
+        public int Progress { get; init; }
+        [Required]
+        public int LessonCount {  get; init; }
+        [Required]
+        public int CollectionCount { get; init; }
 
         public Guid? ParentCollectionId { get; init; }
-        public List<CollectionResponse> ChildCollections { get; init; }
+        public List<ShortCollectionResponse> Child { get; init; }
         public List<LessonsShortListResponse> Lessons { get; init; }
     }
 }

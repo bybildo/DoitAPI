@@ -12,6 +12,7 @@
         public ICollection<Lesson> Lessons { get; private set; } = [];
         public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = [];
         public ICollection<UserLessonAccess> UserLessonAccess { get; private set; } = [];
+        public ICollection<UserCollectionAccess> UserCollectionAccess { get; private set; } = []; 
 
         public UserSettings UserSettings { get; private set; }
 

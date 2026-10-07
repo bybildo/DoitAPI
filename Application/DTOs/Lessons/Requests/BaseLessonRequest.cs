@@ -31,7 +31,7 @@ namespace Application.DTOs.Lessons.Requests
         [Url]
         public string? ImageUrl { get; init; }
 
-        [MaxLength(LessonConstants.MaxPassageLength)]
+        [MaxLength(LessonConstants.MaxPasswordLength)]
         public string? Password { get; init; }
 
         public List<Guid> AccessUsers { get; init; } = new();

@@ -42,6 +42,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.LessonTags).ThenInclude(x => x.Tag)
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == currentUserId))
                 .Include(x => x.UserLessonAccess.Where(s => s.UserId == currentUserId))
+                .Include(x => x.CollectionLessons).ThenInclude(cl => cl.Collection).ThenInclude(c => c.UserCollectionAccess.Where(ca => ca.UserId == currentUserId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
@@ -49,9 +50,19 @@ namespace Infrastructure.Persistence.Repositories
         {
             return await _dbContext.Lessons
                 .AsSplitQuery()
-                .Include(x => x.User)
                 .Include(x => x.UserLessonAccess)
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
+        }
+
+        public async Task<List<Lesson>> GetByPublicIdsWithUserAccessAsync(long userId, List<Guid> publicLessonIds, CancellationToken ct)
+        {
+            return await _dbContext.Lessons
+                .AsSplitQuery()
+                .Include(x => x.UserLessonAccess.Where(x => x.UserId == userId))
+                .Include(x => x.CollectionLessons).ThenInclude(cl => cl.Collection).ThenInclude(c => c.UserCollectionAccess.Where(ca => ca.UserId == userId))
+                .FilterByAccess(userId)
+                .Where(x => publicLessonIds.Contains(x.PublicId))
+                .ToListAsync(ct);
         }
 
         public async Task<List<Lesson>> GetLessonsByPublicIdsAsync(List<Guid> publicIds, CancellationToken ct)
@@ -69,6 +80,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
                 .Include(x => x.UserLessonAccess.Where(s => s.UserId == userId))
+                .Include(x => x.CollectionLessons).ThenInclude(cl => cl.Collection).ThenInclude(c => c.UserCollectionAccess.Where(ca => ca.UserId == userId))
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
@@ -168,7 +180,10 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<List<Lesson>> GetListByIdsAsync(long userId, List<Guid> ids, CancellationToken ct)
         {
-            return await GetBaseLessonQuery(userId).Where(x => ids.Contains(x.PublicId)).ToListAsync(ct);
+            return await GetBaseLessonQuery(userId)
+                .Include(x => x.CollectionLessons).ThenInclude(cl => cl.Collection).ThenInclude(c => c.UserCollectionAccess.Where(ca => ca.UserId == userId))
+                .Where(x => ids.Contains(x.PublicId))
+                .ToListAsync(ct);
         }
 
         public async Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct)
@@ -294,7 +309,13 @@ namespace Infrastructure.Persistence.Repositories
             return query.Where(x =>
                 x.Privacy == PrivacyType.Public ||
                 x.UserId == userId ||
-                x.UserLessonAccess.Any(a => a.UserId == userId)
+                x.UserLessonAccess.Any(a => a.UserId == userId) ||
+
+                x.CollectionLessons.Any(cl =>
+                    cl.Collection.UserId == x.UserId &&
+                    cl.Collection.PrivacyType != PrivacyType.Public &&
+                    cl.Collection.UserCollectionAccess.Any(ca => ca.UserId == userId)
+                )
             );
         }
 
@@ -303,7 +324,13 @@ namespace Infrastructure.Persistence.Repositories
             return query.Where(x =>
                 x.Privacy == PrivacyType.Public ||
                 x.Privacy == PrivacyType.ByPassword ||
-                x.UserLessonAccess.Any(a => a.UserId == userId)
+                x.UserLessonAccess.Any(a => a.UserId == userId) ||
+
+                x.CollectionLessons.Any(cl =>
+                    cl.Collection.UserId == x.UserId &&
+                    cl.Collection.PrivacyType != PrivacyType.Public &&
+                    cl.Collection.UserCollectionAccess.Any(ca => ca.UserId == userId)
+                )
             );
         }
 
@@ -313,7 +340,13 @@ namespace Infrastructure.Persistence.Repositories
                 x.UserId == userId ||
                 x.Privacy == PrivacyType.Public ||
                 x.Privacy == PrivacyType.ByPassword ||
-                x.UserLessonAccess.Any(a => a.UserId == userId)
+                x.UserLessonAccess.Any(a => a.UserId == userId) ||
+
+                x.CollectionLessons.Any(cl =>
+                    cl.Collection.UserId == x.UserId &&
+                    cl.Collection.PrivacyType != PrivacyType.Public &&
+                    cl.Collection.UserCollectionAccess.Any(ca => ca.UserId == userId)
+                )
             );
         }
     }

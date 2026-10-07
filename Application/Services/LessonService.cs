@@ -32,11 +32,11 @@ namespace Application.Services
         ILessonDraftRepository _lessonDraftRepository;
         IFileStorageService _fileStorageService;
         IAudioService _audioService;
-        IPrivacyService _privacyService;
+        ILessonPrivacyService _privacyService;
 
         public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userAuthRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
-            IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository, IUserRepository userRepository, IPrivacyService privacyService)
+            IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository, IUserRepository userRepository, ILessonPrivacyService privacyService)
         {
             _lessonRepository = lessonRepository;
             _collocationService = collocationService;
@@ -999,7 +999,6 @@ namespace Application.Services
         #endregion
 
         #region UserLessonAceess
-
         public async Task<PrivacySettingsResponse> GetPrivacySettingsAsync(long userId, Guid lessonId, CancellationToken ct)
         {
             var lesson = await _lessonRepository.GetByPublicIdWithAccessAsync(lessonId, ct);
@@ -1090,7 +1089,7 @@ namespace Application.Services
             if (lesson == null || lesson.User.Id != userId)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
-            await _privacyService.ClearLessonAccessAsync(lesson.Id, ct);
+            await _privacyService.ClearAccessAsync(lesson.Id, ct);
         }
 
         public async Task UpdateAccessAsync(long userId, Guid lessonId, List<Guid> accessUsers, CancellationToken ct)

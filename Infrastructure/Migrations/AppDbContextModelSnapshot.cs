@@ -154,6 +154,9 @@ namespace Infrastructure.Migrations
                     b.Property<long?>("ParentCollectionId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Password")
+                        .HasColumnType("text");
+
                     b.Property<byte>("PrivacyType")
                         .HasColumnType("smallint");
 
@@ -589,6 +592,24 @@ namespace Infrastructure.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserCollectionAccess", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CollectionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "CollectionId");
+
+                    b.HasIndex("CollectionId");
+
+                    b.ToTable("UserCollectionAccesses");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserLessonAccess", b =>
                 {
                     b.Property<long>("UserId")
@@ -862,6 +883,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserCollectionAccess", b =>
+                {
+                    b.HasOne("Domain.Entities.Collection", "Collection")
+                        .WithMany("UserCollectionAccess")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany("UserCollectionAccess")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserLessonAccess", b =>
                 {
                     b.HasOne("Domain.Entities.Lesson", "Lesson")
@@ -921,6 +961,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("ChildCollections");
 
                     b.Navigation("CollectionLessons");
+
+                    b.Navigation("UserCollectionAccess");
                 });
 
             modelBuilder.Entity("Domain.Entities.Collocation", b =>
@@ -954,6 +996,8 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {
                     b.Navigation("Lessons");
+
+                    b.Navigation("UserCollectionAccess");
 
                     b.Navigation("UserLessonAccess");
 

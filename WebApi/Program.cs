@@ -66,7 +66,8 @@ builder.Services.AddScoped<ICollocationService, CollocationService>();
 builder.Services.AddScoped<IUsernameGenerator, WordUsernameGenerator>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddScoped<ICollectionService, CollectionService>();
-builder.Services.AddScoped<IPrivacyService, PrivacyService>();
+builder.Services.AddScoped<ILessonPrivacyService, LessonPrivacyService>();
+builder.Services.AddScoped<ICollectionPrivacyService, CollectionPrivacyService>();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();
@@ -83,6 +84,7 @@ builder.Services.AddScoped<IDocumentExtractorService, DocumentExtractorService>(
 builder.Services.AddScoped<ILessonDraftRepository, LessonDraftRepository>();
 builder.Services.AddScoped<ICollectionRepository, CollectionRepository>();
 builder.Services.AddScoped<IUserLessonAccessRepository, UserLessonAccessRepository>();
+builder.Services.AddScoped<IUserCollectionAccessRepository, UserCollectionAccessRepository>();
 
 builder.Services.AddScoped<IDocumentExtractorFactory, DocumentExtractorFactory>();
 builder.Services.AddScoped<IDocumentTextExtractor, WordTextExtractor>();

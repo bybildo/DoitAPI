@@ -6,17 +6,17 @@ using Application.Interfaces.External;
 
 namespace Application.Services
 {
-    public class PrivacyService : IPrivacyService
+    public class LessonPrivacyService : ILessonPrivacyService
     {
+        private readonly ICollectionPrivacyService _collectionPrivacyService;
         private readonly IUserLessonAccessRepository _userLessonAccessRepository;
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IUserRepository _userRepository;
 
-        public PrivacyService(IUserLessonAccessRepository userLessonAccessRepository, IUnitOfWork unitOfWork, IUserRepository userRepository)
+        public LessonPrivacyService(IUserLessonAccessRepository userLessonAccessRepository,  IUnitOfWork unitOfWork, IUserRepository userRepository, ICollectionPrivacyService collectionPrivacyService )
         {
             _userLessonAccessRepository = userLessonAccessRepository;
             _unitOfWork = unitOfWork;
-            _userRepository = userRepository;
+            _collectionPrivacyService = collectionPrivacyService;
         }
 
         public bool HasAccess(long userId, Lesson lesson)
@@ -29,6 +29,10 @@ namespace Application.Services
 
             if (lesson.UserLessonAccess?.Any(x => x.UserId == userId) == true)
                 return true;
+
+            foreach (var collection in lesson.CollectionLessons)
+                if (_collectionPrivacyService.HasAccess(userId, collection.Collection))
+                    return true;
 
             return false;
         }
@@ -59,7 +63,7 @@ namespace Application.Services
                 await _unitOfWork.SaveChangesAsync(ct);
         }
 
-        public async Task ClearLessonAccessAsync(long lessonId, CancellationToken ct, bool saveChanges = true)
+        public async Task ClearAccessAsync(long lessonId, CancellationToken ct, bool saveChanges = true)
         {
             await _userLessonAccessRepository.DeleteAllByLessonIdAsync(lessonId, ct);
             if (saveChanges)

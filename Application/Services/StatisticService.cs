@@ -20,10 +20,10 @@ namespace Application.Services
         private ICardRepository _cardRepository;
         private IFsrsService _fsrsService;
         private ILessonRepository _lessonRepository;
-        private IPrivacyService _privacyService;
+        private ILessonPrivacyService _privacyService;
 
         public StatisticService(ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,  
-            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository, ILessonRepository lessonRepository, IPrivacyService privacyService)
+            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository, ILessonRepository lessonRepository, ILessonPrivacyService privacyService)
         {
             _topicRepository = topicRepository;
             _topicFsrsWeightsRepository = topicFsrsWeightsRepository;

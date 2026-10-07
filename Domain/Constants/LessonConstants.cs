@@ -10,6 +10,6 @@
         public const int MaxTagTextLength = 30;
         public const int MinTagTextLength = 2;
         public const int MaxGenerateLessonsLength = 2000;
-        public const int MaxPassageLength = 16;
+        public const int MaxPasswordLength = 16;
     }
 }

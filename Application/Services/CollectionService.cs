@@ -16,23 +16,31 @@ namespace Application.Services
         private readonly ICollectionRepository _collectionRepository;
         private readonly ILessonRepository _lessonRepository;
         private readonly ILessonService _lessonService;
+        private readonly IUserRepository _userRepository;
+        private readonly ICollectionPrivacyService _privacyService;
+        private readonly ILessonPrivacyService _lessonPrivacyService;
         private readonly IUnitOfWork _unitOfWork;
 
-        public CollectionService(ICollectionRepository collectionRepository, ILessonRepository lessonRepository, IUnitOfWork unitOfWork, ILessonService lessonService)
+        public CollectionService(ICollectionRepository collectionRepository, ILessonRepository lessonRepository, IUnitOfWork unitOfWork, ILessonService lessonService, IUserRepository userRepository, ILessonPrivacyService lessonPrivacyService,
+            ICollectionPrivacyService privacyService)
         {
             _collectionRepository = collectionRepository;
             _lessonRepository = lessonRepository;
-            _unitOfWork = unitOfWork;
             _lessonService = lessonService;
+            _userRepository = userRepository;
+            _privacyService = privacyService;
+            _lessonPrivacyService = lessonPrivacyService;
+            _unitOfWork = unitOfWork;
         }
 
+        #region Collections
         public async Task<Guid> AddCollectionAsync(long userId, AddCollectionRequest request, CancellationToken ct)
         {
             Collection? parentCollection = null;
 
             if (request.ParentId != null)
             {
-                parentCollection = await _collectionRepository.GetByPublicIdAsync(request.ParentId.Value, ct);
+                parentCollection = await _collectionRepository.GetByPublicIdWithAllAccessAsync(request.ParentId.Value, ct);
 
                 if (parentCollection == null || parentCollection.UserId != userId)
                     throw new EntityNotFoundException("Parent collection not found or access denied.");
@@ -43,16 +51,36 @@ namespace Application.Services
                 UserId = userId
             };
 
+            if (parentCollection != null)
+            {
+                collection.PrivacyType = parentCollection.PrivacyType;
+
+                if (parentCollection.UserCollectionAccess != null)
+                    foreach (var access in parentCollection.UserCollectionAccess)
+                        collection.UserCollectionAccess.Add(new UserCollectionAccess(access.UserId, collection));
+            }
+
             var id = await _collectionRepository.CreateAsync(collection, ct);
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(ct);
             return id;
         }
 
-        public async Task<Guid> AddToCollectionAsync(long userId, AddToCollectionRequest request, CancellationToken ct)
+        public async Task DeleteCollectionAsync(long userId, Guid collectionId, CancellationToken ct)
         {
-            var collection = await _collectionRepository.GetByPublicIdAsync(request.CollectionId, ct);
+            var collection = await _collectionRepository.GetByPublicIdAsync(collectionId, ct);
 
             if (collection == null || collection.UserId != userId)
+                throw new EntityNotFoundException("Collection not found or access denied.");
+
+            await _collectionRepository.DeleteAsync(collection, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task<Guid> AddToCollectionAsync(long userId, UpdateCollectionItemRequest request, CancellationToken ct)
+        {
+            var collection = await _collectionRepository.GetByPublicIdWithAllAccessAsync(request.CollectionId, ct);
+
+            if (collection == null || !_privacyService.HasAccess(userId, collection))
                 throw new EntityNotFoundException("Collection not found or access denied.");
 
             if (request.CollectionIds.Any())
@@ -60,11 +88,11 @@ namespace Application.Services
                 if (collection.Level > CollectionConstants.LastFolderLevelWithSubfolders)
                     throw new InvalidOperationException("This folder cannot contain subfolders.");
 
-                var subCollections = await _collectionRepository.GetByPublicIdsWithChildAsync(request.CollectionIds, ct);
+                var subCollections = await _collectionRepository.GetByPublicIdsWithChildAndUserAccessAsync(userId, request.CollectionIds, ct);
 
                 foreach (var subCollection in subCollections)
                 {
-                    if (subCollection.UserId != userId && subCollection.PrivacyType != PrivacyType.Public)
+                    if (!_privacyService.HasAccess(userId, subCollection))
                         throw new EntityNotFoundException("Subcollection not found.");
 
                     if (subCollection.ChildCollections.Any())
@@ -73,125 +101,234 @@ namespace Application.Services
                     var cloned = new Collection(subCollection.Title, subCollection.Description, collection)
                     {
                         UserId = userId,
-                        PrivacyType = Domain.Enums.PrivacyType.Private
+                        PrivacyType = collection.PrivacyType
                     };
+
+                    if (collection.UserCollectionAccess != null)
+                        foreach (var access in collection.UserCollectionAccess)
+                            cloned.UserCollectionAccess.Add(new UserCollectionAccess(access.UserId, cloned));
 
                     cloned.CollectionLessons = subCollection.CollectionLessons?.Select(cl => new CollectionLesson(cloned, cl.LessonId)).ToList() ?? new List<CollectionLesson>();
 
                     collection.ChildCollections.Add(cloned);
+
+                    if (subCollection.UserId == userId && subCollection.ParentCollectionId == null)
+                    {
+                        await _collectionRepository.DeleteAsync(subCollection, ct);
+                    }
                 }
             }
 
             if (request.LessonIds.Any())
             {
-                var lessons = await _lessonRepository.GetLessonsByPublicIdsAsync(request.LessonIds, ct);
+                var collections = await _lessonRepository.GetByPublicIdsWithUserAccessAsync(userId, request.LessonIds, ct);
 
-                if (lessons.Count != request.LessonIds.Count || lessons.Any(x => x.UserId != userId && x.Privacy != PrivacyType.Public))
+                if (collections.Count != request.LessonIds.Count || collections.Any(l => !_lessonPrivacyService.HasAccess(userId, l)))
                     throw new EntityNotFoundException("One of the lessons was not found.");
 
-                foreach (var lesson in lessons)
+                foreach (var lesson in collections)
                 {
                     collection.CollectionLessons.Add(new CollectionLesson(collection, lesson.Id));
                 }
             }
 
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(ct);
             return collection.PublicId;
+        }
+
+        public async Task RemoveFromCollectionAsync(long userId, UpdateCollectionItemRequest request, CancellationToken ct)
+        {
+            var collection = await _collectionRepository.GetByPublicIdWithItemsAsync(request.CollectionId, ct);
+
+            if (collection == null || !_privacyService.HasAccess(userId, collection))
+                throw new EntityNotFoundException("Collection not found or access denied.");
+
+            if (request.LessonIds.Any())
+            {
+                var lessonsToRemove = collection.CollectionLessons.Where(cl => request.LessonIds.Contains(cl.Lesson.PublicId)).ToList();
+
+                foreach (var lessonLink in lessonsToRemove)
+                    collection.CollectionLessons.Remove(lessonLink);
+            }
+
+            if (request.CollectionIds.Any())
+            {
+                var subCollectionsToRemove = collection.ChildCollections.Where(c => request.CollectionIds.Contains(c.PublicId)).ToList();
+
+                foreach (var subCollection in subCollectionsToRemove)
+                    await _collectionRepository.DeleteAsync(subCollection, ct);
+            }
+
+            await _unitOfWork.SaveChangesAsync(ct);
         }
 
         public async Task<CollectionResponse> GetCollectionAsync(long userId, Guid collectionId, CancellationToken ct)
         {
-            var collection = await _collectionRepository.GetByPublicIdWithDetailsAsync(collectionId, ct);
+            var raw = await _collectionRepository.GetCollectionRawDataAsync(collectionId, ct);
 
-            if (collection == null || (collection.UserId != userId && collection.PrivacyType != PrivacyType.Public))
+            if (raw == null || (raw.PrivacyType != PrivacyType.Public && raw.UserId != userId && !raw.AllowedUserIds.Contains(userId)))
+            {
+                throw new EntityNotFoundException("Collection not found or access denied.");
+            }
+
+            var allLessonPublicIds = raw.DirectLessonPublicIds
+                .Concat(raw.ChildCollections.SelectMany(ch => ch.ChildLessonPublicIds))
+                .Distinct()
+                .ToList();
+
+            var lessons = await _lessonService.GetLessonsShortListByIdsAsync(userId, allLessonPublicIds, ct);
+            var lessonMap = lessons.ToDictionary(l => l.Id);
+
+            var directLessons = raw.DirectLessonPublicIds
+                .Where(id => lessonMap.ContainsKey(id))
+                .Select(id => lessonMap[id])
+                .ToList();
+
+            var childResponses = raw.ChildCollections.Select(child =>
+            {
+                var childLessonProgresses = child.ChildLessonPublicIds
+                    .Where(id => lessonMap.ContainsKey(id))
+                    .Select(id => lessonMap[id].Progress ?? 0)
+                    .ToList();
+
+                int childProgress = childLessonProgresses.Count > 0 ? (int)childLessonProgresses.Average() : 0;
+
+                return new ShortCollectionResponse
+                {
+                    Id = child.PublicId,
+                    Title = child.Title,
+                    LessonCount = child.LessonCount,
+                    CollectionCount = child.CollectionCount,
+                    Progress = childProgress
+                };
+            }).ToList();
+
+            var allItemProgresses = directLessons
+                .Select(l => l.Progress ?? 0)
+                .Concat(childResponses.Select(c => c.Progress))
+                .ToList();
+
+            int totalProgress = allItemProgresses.Count > 0 ? (int)allItemProgresses.Average() : 0;
+
+            return new CollectionResponse
+            {
+                Id = raw.PublicId,
+                Title = raw.Title,
+                Description = raw.Description,
+                LessonCount = raw.LessonCount,
+                CollectionCount = raw.CollectionCount,
+                Progress = totalProgress,
+                ParentCollectionId = raw.ParentPublicId,
+                Child = childResponses,
+                Lessons = directLessons
+            };
+        }
+        #endregion
+
+        #region UserCollictionAccess
+
+        public async Task SetPrivacyAsync(long userId, SetPrivacyCollectionRequest request, CancellationToken ct)
+        {
+            var collection = await _collectionRepository.GetByPublicIdWithDetailsAsync(request.CollectionId, ct);
+
+            if (collection == null || collection.UserId != userId)
                 throw new EntityNotFoundException("Collection not found or access denied.");
 
-            var allLessonIds = GetLessonIdsRecursive(collection).Distinct().ToList();
+            if (collection.ParentCollection != null)
+                throw new EntityCreationException("This folder inherits access from the parent folder.");
 
-            var processedLessons = await _lessonService.GetLessonsShortListByIdsAsync(userId, allLessonIds, ct);
-            var lessonDict = processedLessons.ToDictionary(l => l.Id);
+            collection.PrivacyType = request.PrivacyType;
 
-            var mappingResult = MapCollectionRecursive(collection, lessonDict);
-            return mappingResult.Response;
-        }
-
-        private List<Guid> GetLessonIdsRecursive(Collection collection)
-        {
-            var ids = new List<Guid>();
-
-            if (collection.CollectionLessons != null)
-                ids.AddRange(collection.CollectionLessons.Select(cl => cl.Lesson.PublicId));
-
-            if (collection.ChildCollections != null)
+            if (request.PrivacyType == PrivacyType.ByPassword)
             {
-                foreach (var child in collection.ChildCollections)
-                {
-                    ids.AddRange(GetLessonIdsRecursive(child));
-                }
+                if (string.IsNullOrWhiteSpace(request.Password))
+                    throw new EntityCreationException("Password is required.");
+
+                collection.Password = request.Password;
             }
+            else
+                collection.Password = null;
 
-            return ids;
-        }
+            var targetUserGuids = request.PrivacyType == PrivacyType.ByUsername ? request.UsersIds : new List<Guid>();
 
-        private CollectionMappingResult MapCollectionRecursive(Collection collection, Dictionary<Guid, LessonsShortListResponse> lessonDict)
-        {
-            var childResponses = new List<CollectionResponse>();
-            int totalProgressSum = 0;
-            int totalLessonsCount = 0;
+            var newUserIds = await UpdateAccessAsync(collection, targetUserGuids, ct);
 
-            if (collection.ChildCollections != null)
+            if (collection.ChildCollections.Any())
             {
-                foreach (var child in collection.ChildCollections)
+                foreach (var childCollection in collection.ChildCollections)
                 {
-                    var childResult = MapCollectionRecursive(child, lessonDict);
+                    childCollection.PrivacyType = collection.PrivacyType;
+                    childCollection.Password = collection.Password;
+                    childCollection.UserCollectionAccess.Clear();
 
-                    childResponses.Add(childResult.Response);
-                    totalProgressSum += childResult.TotalProgressSum;
-                    totalLessonsCount += childResult.TotalLessonsCount;
-                }
-            }
-
-            var lessons = new List<LessonsShortListResponse>();
-
-            if (collection.CollectionLessons != null)
-            {
-                foreach (var cl in collection.CollectionLessons)
-                {
-                    if (lessonDict.TryGetValue(cl.Lesson.PublicId, out var lessonResponse))
+                    if (request.PrivacyType == PrivacyType.ByUsername)
                     {
-                        lessons.Add(lessonResponse);
-                        totalProgressSum += lessonResponse.Progress ?? 0;
-                        totalLessonsCount++;
+                        foreach (var uid in newUserIds)
+                        {
+                            childCollection.UserCollectionAccess.Add(new UserCollectionAccess(uid, childCollection));
+                        }
                     }
                 }
             }
 
-            var progress = totalLessonsCount > 0 ? (int)(totalProgressSum / totalLessonsCount) : 0;
-
-            var response = new CollectionResponse
-            {
-                Id = collection.PublicId,
-                Title = collection.Title,
-                Description = collection.Description,
-                ParentCollectionId = collection.ParentCollection?.PublicId,
-                ChildCollections = childResponses,
-                Lessons = lessons,
-                Progress = progress
-            };
-
-            return new CollectionMappingResult
-            {
-                Response = response,
-                TotalProgressSum = totalProgressSum,
-                TotalLessonsCount = totalLessonsCount
-            };
+            await _unitOfWork.SaveChangesAsync(ct);
         }
 
-        private class CollectionMappingResult
+        private async Task<List<long>> UpdateAccessAsync(Collection collection, List<Guid> accessUsers, CancellationToken ct)
         {
-            public CollectionResponse Response { get; set; }
-            public int TotalProgressSum { get; set; }
-            public int TotalLessonsCount { get; set; }
+            var newUserIds = accessUsers.Any() ? await _userRepository.GetIdsByPublicIdsAsync(accessUsers, ct) : new List<long>();
+            var oldUserIds = await _privacyService.GetExistingAccessUserIdsAsync(collection.Id, ct);
+
+            var newUserSet = new HashSet<long>(newUserIds);
+            var oldUserSet = new HashSet<long>(oldUserIds);
+
+            var addedAccesses = newUserSet.Where(id => !oldUserSet.Contains(id)).Select(id => new UserCollectionAccess(id, collection)).ToList();
+            var removedAccesses = oldUserSet.Where(id => !newUserSet.Contains(id)).Select(id => new UserCollectionAccess(id, collection)).ToList();
+
+            if (addedAccesses.Any()) await _privacyService.AddUsersAccessAsync(addedAccesses, ct, false);
+            if (removedAccesses.Any()) await _privacyService.DeleteUserAccessAsync(removedAccesses, ct, false);
+
+            return newUserIds;
         }
+
+        public async Task<PrivacySettingsResponse> GetPrivacySettingsAsync(long userId, Guid collectionId, CancellationToken ct)
+        {
+            var collection = await _collectionRepository.GetByPublicIdWithAllAccessAsync(collectionId, ct);
+
+            if (collection == null || collection.UserId != userId)
+                throw new EntityNotFoundException(DomainErrors.CollectionDoesNotExist);
+
+            if (collection.PrivacyType == PrivacyType.ByPassword)
+                return new PrivacySettingsResponse() { Password = collection.Password };
+
+            if (collection.PrivacyType == PrivacyType.ByUsername)
+            {
+                if (collection.UserCollectionAccess.Any())
+                {
+                    var userIds = collection.UserCollectionAccess.Select(x => x.UserId).ToList();
+                    var users = await _userRepository.GetByIdsAsync(userIds, ct);
+                    var accessByUserId = collection.UserCollectionAccess.ToDictionary(x => x.UserId);
+
+                    return new PrivacySettingsResponse()
+                    {
+                        UserAccess = users
+                            .OrderByDescending(x => accessByUserId[x.Id].AddedAt)
+                            .Select(x => new UsersAcessesResponse
+                            {
+                                UserId = x.PublicId.ToString(),
+                                Name = x.Name,
+                                Username = x.Username,
+                                PictureUrl = x.PictureUrl,
+                                AddedAt = accessByUserId[x.Id].AddedAt
+                            })
+                            .ToList()
+                    };
+                }
+            }
+
+            return new PrivacySettingsResponse();
+        }
+
+        #endregion
     }
 }

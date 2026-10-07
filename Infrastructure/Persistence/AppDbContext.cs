@@ -5,7 +5,7 @@ using System.Reflection;
 namespace Infrastructure.Persistence
 {
     /*
-    dotnet ef migrations add AddCardsCountToLessonTable --project Infrastructure --startup-project WebApi -o Migrations
+    dotnet ef migrations add AddPasswordAndAccessToCollection --project Infrastructure --startup-project WebApi -o Migrations
     dotnet ef database update --project Infrastructure --startup-project WebApi
     */
     public class AppDbContext : DbContext
@@ -28,6 +28,7 @@ namespace Infrastructure.Persistence
         public DbSet<Collection> Collections { get; set; }
         public DbSet<CollectionLesson> CollectionLessons { get; set; }
         public DbSet<UserLessonAccess> UserLessonAccesses { get; set; }
+        public DbSet<UserCollectionAccess> UserCollectionAccesses { get; set; }
             
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         { 

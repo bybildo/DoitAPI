@@ -14,6 +14,7 @@ namespace Domain.Entities
 
         public string Title { get; set; }
         public string Description { get; set; }
+        public string? Password { get; set; }
         
         public sbyte Level { get; set; } = 0;
         public PrivacyType PrivacyType { get; set; } = PrivacyType.Private;
@@ -23,6 +24,7 @@ namespace Domain.Entities
 
         public ICollection<Collection> ChildCollections { get; set; } = new List<Collection>();
         public ICollection<CollectionLesson> CollectionLessons { get; set; } = new List<CollectionLesson>();
+        public ICollection<UserCollectionAccess> UserCollectionAccess { get; set; } = new List<UserCollectionAccess>();
 
         private Collection() { }
 
@@ -42,7 +44,7 @@ namespace Domain.Entities
             Description = description;
             ParentCollection = parentCollection;
             ParentCollectionId = parentCollection?.Id;
-            Level = parentCollection == null ? (sbyte)0 : parentCollection.Level++;
+            Level = parentCollection == null ? (sbyte)0 : (sbyte)(parentCollection.Level + 1);
         }
     }
 }
