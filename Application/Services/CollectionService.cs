@@ -1,6 +1,8 @@
 ﻿using Application.DTOs.Collection.Request;
 using Application.DTOs.Collection.Response;
+using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Responses;
+using Application.DTOs.Search.Requests;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
@@ -223,6 +225,56 @@ namespace Application.Services
                 Lessons = directLessons
             };
         }
+        #endregion
+
+        #region CollectionList
+        public async Task<List<ShortCollectionResponse>> GetMyCollectionsAsync(long userId, PaginationRequest paginationRequest, CancellationToken ct)
+        {
+            var rawCollections = await _collectionRepository.GetMyCollectionsRawAsync(userId, paginationRequest, ct);
+            return await AttachProgressAsync(userId, rawCollections, ct);
+        }
+
+        public async Task<List<ShortCollectionResponse>> GetLastOpenCollectionsAsync(long userId, PaginationRequest paginationRequest, CancellationToken ct)
+        {
+            var rawCollections = await _collectionRepository.GetLastOpenCollectionsRawAsync(userId, paginationRequest, ct);
+            return await AttachProgressAsync(userId, rawCollections, ct);
+        }
+
+        public async Task<List<ShortCollectionResponse>> GetUserCollectionsAsync(long userId, Guid fromUserId, SearchRequest searchRequest, CancellationToken ct)
+        {
+            var rawCollections = await _collectionRepository.GetUserCollectionsRawAsync(userId, fromUserId, searchRequest, ct);
+            return await AttachProgressAsync(userId, rawCollections, ct);
+        }
+
+        public async Task<List<ShortCollectionResponse>> GetCollectionBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
+        {
+            var rawCollections = await _collectionRepository.GetCollectionBySearchRequestRawAsync(userId, searchRequest, ct);
+            return await AttachProgressAsync(userId, rawCollections, ct, searchRequest.InteractedOnly);
+        }
+
+        private async Task<List<ShortCollectionResponse>> AttachProgressAsync(long userId, List<ShortCollectionRawData> rawCollections, CancellationToken ct, bool isAttachProgress = true)
+        {
+            if (!rawCollections.Any())
+                return new List<ShortCollectionResponse>();
+
+            var collectionIds = rawCollections.Select(c => c.Id).ToList();
+
+            var progressDict = new Dictionary<Guid, int>();
+
+            if (isAttachProgress)
+                await _collectionRepository.GetProgressForCollectionsAsync(userId, collectionIds, ct);
+
+            return rawCollections.Select(c => new ShortCollectionResponse
+            {
+                Id = c.Id,
+                Title = c.Title,
+                LessonCount = c.LessonCount,
+                CollectionCount = c.CollectionCount,
+                OpenedAt = c.OpenedAt,
+                Progress = isAttachProgress && progressDict.TryGetValue(c.Id, out var p) ? p : 0
+            }).ToList();
+        }
+
         #endregion
 
         #region UserCollictionAccess

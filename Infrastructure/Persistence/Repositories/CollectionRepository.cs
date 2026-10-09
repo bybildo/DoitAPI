@@ -1,7 +1,11 @@
 ﻿using Application.DTOs.Collection.Response;
+using Application.DTOs.Internal;
+using Application.DTOs.Search.Requests;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
+using DocumentFormat.OpenXml.Presentation;
 using Domain.Entities;
+using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
 
@@ -112,6 +116,169 @@ namespace Infrastructure.Persistence.Repositories
                     }).ToList()
                 })
                 .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<List<ShortCollectionRawData>> GetMyCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct)
+        {
+            return await _dbContext.Collections
+                .AsNoTracking()
+                .Where(c => c.UserId == userId && c.ParentCollectionId == null)
+                .OrderByDescending(c => c.Id)
+                .Skip(req.Skip)
+                .Take(req.Take)
+                .Select(c => new ShortCollectionRawData
+                {
+                    Id = c.PublicId,
+                    Title = c.Title,
+                    LessonCount = c.CollectionLessons.Count,
+                    CollectionCount = c.ChildCollections.Count,
+                    OpenedAt = c.UserCollectionSettings
+                        .Where(s => s.UserId == userId)
+                        .Select(s => s.OpenedAt)
+                        .FirstOrDefault()
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<ShortCollectionRawData>> GetLastOpenCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct)
+        {
+            return await _dbContext.Collections
+                .AsNoTracking()
+                .Where(c => c.UserCollectionSettings.Any(s => s.UserId == userId && s.OpenedAt != null))
+                .OrderByDescending(c => c.UserCollectionSettings.Where(s => s.UserId == userId).Max(s => s.OpenedAt))
+                .Skip(req.Skip)
+                .Take(req.Take)
+                .Select(c => new ShortCollectionRawData
+                {
+                    Id = c.PublicId,
+                    Title = c.Title,
+                    LessonCount = c.CollectionLessons.Count,
+                    CollectionCount = c.ChildCollections.Count,
+                    OpenedAt = c.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => s.OpenedAt).FirstOrDefault()
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<ShortCollectionRawData>> GetUserCollectionsRawAsync(long userId, Guid fromUserId, SearchRequest req, CancellationToken ct)
+        {
+            var query = _dbContext.Collections.AsNoTracking()
+                .Where(c => c.User.PublicId == fromUserId && c.ParentCollectionId == null)
+                .Where(c => c.PrivacyType == PrivacyType.Public || c.UserId == userId || c.UserCollectionAccess.Any(a => a.UserId == userId));
+
+            if (!string.IsNullOrWhiteSpace(req.Text))
+            {
+                var searchText = req.Text.Trim();
+                query = query.Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
+            }
+
+            return await query
+                .OrderByDescending(c => c.Id)
+                .Skip(req.Skip)
+                .Take(req.Take)
+                .Select(c => new ShortCollectionRawData
+                {
+                    Id = c.PublicId,
+                    Title = c.Title,
+                    LessonCount = c.CollectionLessons.Count,
+                    CollectionCount = c.ChildCollections.Count,
+                    OpenedAt = c.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => s.OpenedAt).FirstOrDefault()
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<ShortCollectionRawData>> GetCollectionBySearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct)
+        {
+            var searchText = req.Text.Trim();
+
+            var query = _dbContext.Collections.AsNoTracking()
+                .Where(c => c.PrivacyType == PrivacyType.Public || c.UserId == userId || c.UserCollectionAccess.Any(a => a.UserId == userId))
+                .Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
+
+            if (req.InteractedOnly)
+            {
+                query = query.Where(x => x.UserCollectionSettings.Any(s => s.UserId == userId));
+            }
+
+            var result = query.Select(c => new
+            {
+                Collection = c,
+                Relevance = c.Title.ToLower() == searchText.ToLower() ? 0 :
+                            c.Title.ToLower().StartsWith(searchText.ToLower()) ? 1 : 2
+            });
+
+            result = req.SortType switch
+            {
+                LessonSortType.Newest => result.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.Id),
+                LessonSortType.Oldest => result.OrderBy(x => x.Relevance).ThenBy(x => x.Collection.Id),
+                LessonSortType.Popular => result.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.UserCollectionSettings.Count),
+                _ => result.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.Id)
+            };
+
+            return await result
+                .Skip(req.Skip)
+                .Take(req.Take)
+                .Select(x => new ShortCollectionRawData
+                {
+                    Id = x.Collection.PublicId,
+                    Title = x.Collection.Title,
+                    LessonCount = x.Collection.CollectionLessons.Count,
+                    CollectionCount = x.Collection.ChildCollections.Count,
+                    OpenedAt = x.Collection.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => s.OpenedAt).FirstOrDefault()
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<Dictionary<Guid, int>> GetProgressForCollectionsAsync(long userId, List<Guid> collectionPublicIds, CancellationToken ct)
+        {
+            if (!collectionPublicIds.Any())
+                return new Dictionary<Guid, int>();
+
+            var rawData = await _dbContext.Collections
+                .AsNoTracking()
+                .Where(c => collectionPublicIds.Contains(c.PublicId))
+                .Select(c => new
+                {
+                    c.PublicId,
+                    LessonIds = c.CollectionLessons
+                        .Select(cl => cl.LessonId)
+                        .Concat(c.ChildCollections.SelectMany(child => child.CollectionLessons.Select(cl => cl.LessonId)))
+                        .ToList()
+                })
+                .ToListAsync(ct);
+
+            var allLessonIds = rawData
+                .SelectMany(d => d.LessonIds)
+                .Distinct()
+                .ToList();
+
+            if (!allLessonIds.Any())
+            {
+                return collectionPublicIds.ToDictionary(id => id, _ => 0);
+            }
+
+            var lessonProgressDict = await _dbContext.UserLessonSettings
+                .AsNoTracking()
+                .Where(uls => uls.UserId == userId && allLessonIds.Contains(uls.LessonId))
+                .ToDictionaryAsync(uls => uls.LessonId, uls => (int)uls.Progress, ct);
+
+            var result = new Dictionary<Guid, int>();
+
+            foreach (var item in rawData)
+            {
+                if (!item.LessonIds.Any())
+                {
+                    result[item.PublicId] = 0;
+                    continue;
+                }
+
+                var totalSum = item.LessonIds
+                    .Sum(lessonId => lessonProgressDict.TryGetValue(lessonId, out var progress) ? progress : 0);
+
+                int averageProgress = (int)(totalSum / item.LessonIds.Count);
+                result[item.PublicId] = averageProgress;
+            }
+
+            return result;
         }
     }
 }

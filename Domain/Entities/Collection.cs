@@ -24,6 +24,7 @@ namespace Domain.Entities
 
         public ICollection<Collection> ChildCollections { get; set; } = new List<Collection>();
         public ICollection<CollectionLesson> CollectionLessons { get; set; } = new List<CollectionLesson>();
+        public ICollection<UserCollectionSettings> UserCollectionSettings { get; set; } = new List<UserCollectionSettings>(); 
         public ICollection<UserCollectionAccess> UserCollectionAccess { get; set; } = new List<UserCollectionAccess>();
 
         private Collection() { }

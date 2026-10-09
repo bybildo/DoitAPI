@@ -14,5 +14,7 @@ namespace Application.DTOs.Collection.Response
         public int LessonCount { get; init; }
         [Required]
         public int CollectionCount { get; init; }
+
+        public DateTime? OpenedAt { get; init; }
     }
 }

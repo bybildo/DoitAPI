@@ -1,4 +1,6 @@
 ﻿using Application.DTOs.Collection.Response;
+using Application.DTOs.Internal;
+using Application.DTOs.Search.Requests;
 using Domain.Entities;
 
 namespace Application.Interfaces.Repositories
@@ -14,5 +16,10 @@ namespace Application.Interfaces.Repositories
         Task<List<Collection>> GetByPublicIdsWithChildAndUserAccessAsync(long userId, List<Guid> publicIds, CancellationToken cancellationToken);
         Task<Collection> GetByPublicIdWithChildAndUserAccessAsync(long userId, Guid publicIds, CancellationToken cancellationToken);
         Task<CollectionRawData?> GetCollectionRawDataAsync(Guid collectionId, CancellationToken ct);
+        Task<List<ShortCollectionRawData>> GetMyCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
+        Task<List<ShortCollectionRawData>> GetLastOpenCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
+        Task<List<ShortCollectionRawData>> GetUserCollectionsRawAsync(long userId, Guid fromUserId, SearchRequest req, CancellationToken ct);
+        Task<List<ShortCollectionRawData>> GetCollectionBySearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct);
+        Task<Dictionary<Guid, int>> GetProgressForCollectionsAsync(long userId, List<Guid> collectionPublicIds, CancellationToken ct);
     }
 }

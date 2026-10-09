@@ -4,11 +4,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Search.Requests
 {
-    public record SearchRequest : PaginationRequest
+    public record SearchRequest : PaginationSortRequest
     {
-        [Required]
         public string Text { get; set; }
         public bool InteractedOnly { get; set; } = false;
-        public LessonSortType SortType { get; set; } = LessonSortType.Popular;
     }
 }

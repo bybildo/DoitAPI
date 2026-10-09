@@ -1,6 +1,8 @@
 ﻿using Application.DTOs.Collection.Request;
 using Application.DTOs.Collection.Response;
+using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Responses;
+using Application.DTOs.Search.Requests;
 using Azure.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -69,5 +71,37 @@ namespace WebApi.Controllers
             await _collectionService.SetPrivacyAsync(userId, request, ct);
             return Ok();
         }
+
+        #region CollectionList
+
+        [HttpGet("my")]
+        public async Task<List<ShortCollectionResponse>> GetMyCollections([FromQuery] PaginationRequest paginationRequest, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _collectionService.GetMyCollectionsAsync(userId, paginationRequest, ct);
+        }
+
+        [HttpGet("lastOpened")]
+        public async Task<List<ShortCollectionResponse>> GetLastOpenCollections([FromQuery] PaginationRequest paginationRequest, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _collectionService.GetLastOpenCollectionsAsync(userId, paginationRequest, ct);
+        }
+
+        [HttpGet("user/{fromUserId:guid}")]
+        public async Task<List<ShortCollectionResponse>> GetUserCollections([FromRoute] Guid fromUserId, [FromQuery] SearchRequest searchRequest, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _collectionService.GetUserCollectionsAsync(userId, fromUserId, searchRequest, ct);
+        }
+
+        [HttpGet("search")]
+        public async Task<List<ShortCollectionResponse>> GetCollectionsBySearch([FromQuery] SearchRequest searchRequest, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _collectionService.GetCollectionBySearchRequestAsync(userId, searchRequest, ct);
+        }
+
+        #endregion
     }
 }
