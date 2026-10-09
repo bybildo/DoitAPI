@@ -47,6 +47,11 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(x => x.UpdatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+            builder.HasOne(x => x.CopyFrom)
+                .WithMany()
+                .HasForeignKey(x => x.CopyFromId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             builder.Property(x => x.Privacy).HasConversion<byte>().IsRequired();
             builder.Property(x => x.ImageUrl).HasMaxLength(500);
             builder.Property(x => x.Password).HasMaxLength(LessonConstants.MaxPasswordLength);

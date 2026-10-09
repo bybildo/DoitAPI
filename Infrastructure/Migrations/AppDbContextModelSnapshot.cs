@@ -143,6 +143,9 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("CopyFromId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -172,6 +175,8 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CopyFromId");
 
                     b.HasIndex("ParentCollectionId");
 
@@ -282,6 +287,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("CardsCount")
                         .HasColumnType("integer");
 
+                    b.Property<long?>("CopyFromId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -335,6 +343,8 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CopyFromId");
 
                     b.HasIndex("PublicId")
                         .IsUnique();
@@ -754,6 +764,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Collection", b =>
                 {
+                    b.HasOne("Domain.Entities.Collection", "CopyFrom")
+                        .WithMany()
+                        .HasForeignKey("CopyFromId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Domain.Entities.Collection", "ParentCollection")
                         .WithMany("ChildCollections")
                         .HasForeignKey("ParentCollectionId")
@@ -764,6 +779,8 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CopyFrom");
 
                     b.Navigation("ParentCollection");
 
@@ -802,6 +819,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Lesson", b =>
                 {
+                    b.HasOne("Domain.Entities.Lesson", "CopyFrom")
+                        .WithMany()
+                        .HasForeignKey("CopyFromId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Domain.Entities.Topic", "Topic")
                         .WithMany("Lessons")
                         .HasForeignKey("TopicId")
@@ -836,6 +858,8 @@ namespace Infrastructure.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("LessonId");
                         });
+
+                    b.Navigation("CopyFrom");
 
                     b.Navigation("LanguageDirection");
 

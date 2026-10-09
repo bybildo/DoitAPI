@@ -22,5 +22,6 @@
         public const string UserAlreadyExists = "User.UserAlreadyExists";
         public const string PermisionDenied = "Access.PermisionDenied";
         public const string CollectionDoesNotExist = "Collection.DoesNotExist";
+        public const string CopyPrivacyExeption = "Access.CopyPrivacyExeption";
     }
 }

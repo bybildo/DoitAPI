@@ -37,6 +37,7 @@ namespace Infrastructure.Persistence.Repositories
                 .AsSplitQuery()
                 .Include(x => x.User)
                 .Include(x => x.Topic)
+                .Include(x => x.CopyFrom)
                 .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
                 .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
                 .Include(x => x.LessonTags).ThenInclude(x => x.Tag)

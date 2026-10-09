@@ -39,6 +39,11 @@ namespace Infrastructure.Persistence.Configurations
                 .HasConversion<byte>()
                 .IsRequired();
 
+            builder.HasOne(x => x.CopyFrom)
+             .WithMany()
+             .HasForeignKey(x => x.CopyFromId)
+             .OnDelete(DeleteBehavior.SetNull);
+
             builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
 
             builder.HasIndex(x => x.Title, "IX_Collections_Title_GIN").HasMethod("gin").HasOperators("gin_trgm_ops");

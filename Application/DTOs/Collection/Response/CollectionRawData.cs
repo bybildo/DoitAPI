@@ -1,4 +1,5 @@
-﻿using Domain.Enums;
+﻿using Application.DTOs.Lessons.Responses;
+using Domain.Enums;
 
 namespace Application.DTOs.Collection.Response
 {
@@ -13,6 +14,7 @@ namespace Application.DTOs.Collection.Response
         public PrivacyType PrivacyType { get; set; }
         public long UserId { get; set; }
         public List<long> AllowedUserIds { get; set; } = new();
+        public TitleGuidResponse? TitleGuidResponse { get; set; }
 
         public List<Guid> DirectLessonPublicIds { get; set; } = new();
         public List<ChildCollectionRawData> ChildCollections { get; set; } = new();

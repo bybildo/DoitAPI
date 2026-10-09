@@ -16,6 +16,7 @@ namespace Application.DTOs.Collection.Response
         public int LessonCount {  get; init; }
         [Required]
         public int CollectionCount { get; init; }
+        public TitleGuidResponse? TitleGuidResponse { get; init; }
 
         public Guid? ParentCollectionId { get; init; }
         public List<ShortCollectionResponse> Child { get; init; }

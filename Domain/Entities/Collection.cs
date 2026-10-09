@@ -22,6 +22,9 @@ namespace Domain.Entities
         public long? ParentCollectionId { get; set; }
         public Collection? ParentCollection { get; set; }
 
+        public long? CopyFromId { get; set; }
+        public Collection? CopyFrom { get; set; }
+
         public ICollection<Collection> ChildCollections { get; set; } = new List<Collection>();
         public ICollection<CollectionLesson> CollectionLessons { get; set; } = new List<CollectionLesson>();
         public ICollection<UserCollectionSettings> UserCollectionSettings { get; set; } = new List<UserCollectionSettings>(); 

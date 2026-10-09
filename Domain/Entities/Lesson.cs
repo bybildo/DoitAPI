@@ -33,6 +33,9 @@ namespace Domain.Entities
         public string? ImageUrl { get; set; }
         public bool IsHavePictures { get; set; } = false;
 
+        public long? CopyFromId { get; set; }
+        public Lesson? CopyFrom { get; set; }
+
         public ICollection<LessonTag> LessonTags { get; private set; } = new List<LessonTag>();
         public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = new List<UserLessonSettings>();
         public ICollection<CollectionLesson> CollectionLessons { get; private set; } = new List<CollectionLesson>();

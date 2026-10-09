@@ -195,6 +195,12 @@ namespace Application.Services
             List<string> tags = new();
             tags.AddRange(lesson.LessonTags.Select(x => x.Tag.Text).ToList());
 
+            TitleGuidResponse copyFrom = null;
+            if (lesson.CopyFrom != null && lesson.CopyFrom.Privacy == PrivacyType.Public)
+            {
+                copyFrom = new TitleGuidResponse() { Guid = lesson.CopyFrom.PublicId, Title = lesson.CopyFrom.Title };
+            }
+
             var lessonResponse = new LessonResponse()
             {
                 Id = lesson.PublicId,
@@ -216,7 +222,8 @@ namespace Application.Services
                 ToLanguage = lesson.LanguageDirection?.ToLanguage ?? string.Empty,
                 LessonImageUrl = lesson.ImageUrl,
                 Cards = cardsWithProgress,
-                IsAuthor = lesson.User.Id == userId
+                IsAuthor = lesson.User.Id == userId,
+                TitleGuidResponse = copyFrom
             };
 
             return lessonResponse;
@@ -407,6 +414,9 @@ namespace Application.Services
             if (sourceLesson == null || !_privacyService.HasAccess(userId, sourceLesson))
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
+            if (sourceLesson.UserId != userId || sourceLesson.Privacy != PrivacyType.Public)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
             string copyLessonTitle = sourceLesson.Title;
             if (!copyLessonTitle.EndsWith("(Copy)", StringComparison.OrdinalIgnoreCase))
                 copyLessonTitle += " (Copy)";
@@ -418,7 +428,7 @@ namespace Application.Services
                 lastLesson.Title == copyLessonTitle &&
                 DateTime.UtcNow - lastLesson.CreatedAt < TimeSpan.FromMinutes(1))
             {
-                throw new EntityAlreadyExistsException(DomainErrors.DuplicatedLesson);
+                throw new EntityAlreadyExistsException(DomainErrors.CopyPrivacyExeption);
             }
 
             var newCards = sourceLesson.Cards
@@ -452,7 +462,8 @@ namespace Application.Services
                 ImageUrl = sourceLesson.ImageUrl,
                 IsHavePictures = sourceLesson.IsHavePictures,
                 HasSentences = sourceLesson.HasSentences,
-                CardsCount = newCards.Count
+                CardsCount = newCards.Count,
+                CopyFromId = sourceLesson.Id
             };
 
             newCards.ForEach(c => c.Lesson = newLesson);

@@ -118,6 +118,10 @@ namespace Application.Services
                     {
                         await _collectionRepository.DeleteAsync(subCollection, ct);
                     }
+                    else
+                    {
+                        cloned.CopyFromId = subCollection.Id;
+                    }
                 }
             }
 
@@ -221,6 +225,7 @@ namespace Application.Services
                 CollectionCount = raw.CollectionCount,
                 Progress = totalProgress,
                 ParentCollectionId = raw.ParentPublicId,
+                TitleGuidResponse = raw.TitleGuidResponse,
                 Child = childResponses,
                 Lessons = directLessons
             };

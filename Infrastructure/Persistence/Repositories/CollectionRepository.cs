@@ -1,5 +1,6 @@
 ﻿using Application.DTOs.Collection.Response;
 using Application.DTOs.Internal;
+using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
@@ -99,6 +100,7 @@ namespace Infrastructure.Persistence.Repositories
                     PrivacyType = c.PrivacyType,
                     UserId = c.UserId,
                     AllowedUserIds = c.UserCollectionAccess.Select(uca => uca.UserId).ToList(),
+                    TitleGuidResponse = c.CopyFrom != null && c.CopyFrom.PrivacyType == PrivacyType.Public ? new TitleGuidResponse() { Guid = c.CopyFrom.PublicId, Title = c.CopyFrom.Title } : null,
 
                     DirectLessonPublicIds = c.CollectionLessons
                         .Select(cl => cl.Lesson.PublicId)
