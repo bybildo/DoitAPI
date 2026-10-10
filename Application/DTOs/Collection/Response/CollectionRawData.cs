@@ -5,6 +5,7 @@ namespace Application.DTOs.Collection.Response
 {
     public class CollectionRawData
     {
+        public long Id { get; set; }
         public Guid PublicId { get; set; }
         public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }

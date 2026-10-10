@@ -26,6 +26,13 @@ namespace WebApi.Controllers
             return await _collectionService.AddCollectionAsync(userId, request, ct);
         }
 
+        [HttpPost("copy/{collectionId:guid}")]
+        public async Task<Guid> AddCollection([FromRoute] Guid collectionId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _collectionService.CopyCollectionAsync(userId, collectionId, ct);
+        }
+
         [HttpDelete("{collectionId:guid}")]
         public async Task<IActionResult> RemoveCollection([FromRoute] Guid collectionId, CancellationToken ct)
         {
@@ -89,16 +96,18 @@ namespace WebApi.Controllers
         }
 
         [HttpGet("user/{fromUserId:guid}")]
+        [AllowAnonymous]
         public async Task<List<ShortCollectionResponse>> GetUserCollections([FromRoute] Guid fromUserId, [FromQuery] SearchRequest searchRequest, CancellationToken ct)
         {
-            var userId = await GetUserIdAsync();
+            var userId = await GetUserIdAsync(true);
             return await _collectionService.GetUserCollectionsAsync(userId, fromUserId, searchRequest, ct);
         }
 
         [HttpGet("search")]
+        [AllowAnonymous]
         public async Task<List<ShortCollectionResponse>> GetCollectionsBySearch([FromQuery] SearchRequest searchRequest, CancellationToken ct)
         {
-            var userId = await GetUserIdAsync();
+            var userId = await GetUserIdAsync(true);
             return await _collectionService.GetCollectionBySearchRequestAsync(userId, searchRequest, ct);
         }
 

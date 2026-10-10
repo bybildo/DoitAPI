@@ -3,12 +3,10 @@ using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.Interfaces.Repositories;
-using Application.Interfaces.Services;
-using DocumentFormat.OpenXml.Presentation;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
-using System.Linq;
 
 namespace Infrastructure.Persistence.Repositories
 {
@@ -33,7 +31,7 @@ namespace Infrastructure.Persistence.Repositories
         }
 
         public async Task<Collection> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken)
-        {
+        { 
             return await _dbContext.Collections.FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
         }
 
@@ -60,6 +58,16 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(c => c.CollectionLessons)
                 .Where(c => publicIds.Contains(c.PublicId))
                 .ToListAsync(cancellationToken);
+        }
+
+        public async Task<Collection?> GetFullTreeByPublicIdAsync(Guid publicId, CancellationToken cancellationToken)
+        {
+            return await _dbContext.Collections
+                .AsSplitQuery()
+                .Include(c => c.CollectionLessons)
+                .Include(c => c.ChildCollections)
+                    .ThenInclude(child => child.CollectionLessons)
+                .FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
         }
 
         public async Task<Collection?> GetByPublicIdWithDetailsAsync(Guid publicId, CancellationToken cancellationToken)
@@ -91,6 +99,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Where(c => c.PublicId == collectionId)
                 .Select(c => new CollectionRawData
                 {
+                    Id = c.Id,
                     PublicId = c.PublicId,
                     Title = c.Title,
                     Description = c.Description,
@@ -120,11 +129,29 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(ct);
         }
 
+        public async Task TouchOpenTimeAsync(long userId, long collectionId, CancellationToken ct)
+        {
+            var settings = await _dbContext.UserCollectionSettings
+                .FirstOrDefaultAsync(s => s.UserId == userId && s.CollectionId == collectionId, ct);
+
+            if (settings == null)
+            {
+                await _dbContext.UserCollectionSettings.AddAsync(new UserCollectionSettings(userId, collectionId)
+                {
+                    OpenedAt = DateTime.UtcNow
+                }, ct);
+            }
+            else
+                settings.OpenedAt = DateTime.UtcNow;
+
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
         public async Task<List<ShortCollectionRawData>> GetMyCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct)
         {
             return await _dbContext.Collections
                 .AsNoTracking()
-                .Where(c => c.UserId == userId && c.ParentCollectionId == null)
+                .Where(c => c.UserId == userId && c.ParentCollectionId == null && c.Level == 0)
                 .OrderByDescending(c => c.Id)
                 .Skip(req.Skip)
                 .Take(req.Take)
@@ -164,7 +191,7 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<ShortCollectionRawData>> GetUserCollectionsRawAsync(long userId, Guid fromUserId, SearchRequest req, CancellationToken ct)
         {
             var query = _dbContext.Collections.AsNoTracking()
-                .Where(c => c.User.PublicId == fromUserId && c.ParentCollectionId == null)
+                .Where(c => c.User.PublicId == fromUserId && c.ParentCollectionId == null && c.Level == 0)
                 .Where(c => c.PrivacyType == PrivacyType.Public || c.UserId == userId || c.UserCollectionAccess.Any(a => a.UserId == userId));
 
             if (!string.IsNullOrWhiteSpace(req.Text))

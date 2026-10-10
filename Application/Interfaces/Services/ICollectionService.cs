@@ -17,6 +17,5 @@ public interface ICollectionService
     Task<List<ShortCollectionResponse>> GetLastOpenCollectionsAsync(long userId, PaginationRequest paginationRequest, CancellationToken ct);
     Task<List<ShortCollectionResponse>> GetUserCollectionsAsync(long userId, Guid fromUserId, SearchRequest searchRequest, CancellationToken ct);
     Task<List<ShortCollectionResponse>> GetCollectionBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
-
-
+    Task<Guid> CopyCollectionAsync(long userId, Guid collectionId, CancellationToken ct);
 }

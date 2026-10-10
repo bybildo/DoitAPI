@@ -6,6 +6,7 @@ using Application.DTOs.Search.Requests;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
+using DocumentFormat.OpenXml.Office2016.Excel;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
@@ -82,7 +83,7 @@ namespace Application.Services
         {
             var collection = await _collectionRepository.GetByPublicIdWithAllAccessAsync(request.CollectionId, ct);
 
-            if (collection == null || !_privacyService.HasAccess(userId, collection))
+            if (collection == null || collection.UserId != userId)
                 throw new EntityNotFoundException("Collection not found or access denied.");
 
             if (request.CollectionIds.Any())
@@ -96,6 +97,9 @@ namespace Application.Services
                 {
                     if (!_privacyService.HasAccess(userId, subCollection))
                         throw new EntityNotFoundException("Subcollection not found.");
+
+                    if (subCollection.UserId != userId && subCollection.PrivacyType != PrivacyType.Public)
+                        throw new EntityNotFoundException(DomainErrors.CopyPrivacyExeption);
 
                     if (subCollection.ChildCollections.Any())
                         throw new InvalidOperationException("Subcollection cannot contain subfolders.");
@@ -142,6 +146,60 @@ namespace Application.Services
             return collection.PublicId;
         }
 
+        public async Task<Guid> CopyCollectionAsync(long userId, Guid collectionId, CancellationToken ct)
+        {
+            var original = await _collectionRepository.GetFullTreeByPublicIdAsync(collectionId, ct);
+
+            if (original == null || !_privacyService.HasAccess(userId, original))
+                throw new EntityNotFoundException("Collection not found.");
+
+            if (original.UserId != userId && original.PrivacyType != PrivacyType.Public)
+                throw new EntityNotFoundException(DomainErrors.CopyPrivacyExeption);
+
+            var clonedCollection = new Collection(original.Title, original.Description)
+            {
+                UserId = userId,
+                PrivacyType = PrivacyType.Private,
+                CopyFromId = original.Id
+            };
+
+            if (original.CollectionLessons != null)
+            {
+                foreach (var cl in original.CollectionLessons)
+                {
+                    clonedCollection.CollectionLessons.Add(new CollectionLesson(clonedCollection, cl.LessonId));
+                }
+            }
+
+            if (original.ChildCollections != null)
+            {
+                foreach (var child in original.ChildCollections)
+                {
+                    var clonedChild = new Collection(child.Title, child.Description, clonedCollection)
+                    {
+                        UserId = userId,
+                        PrivacyType = PrivacyType.Private,
+                        CopyFromId = child.Id
+                    };
+
+                    if (child.CollectionLessons != null)
+                    {
+                        foreach (var childCl in child.CollectionLessons)
+                        {
+                            clonedChild.CollectionLessons.Add(new CollectionLesson(clonedChild, childCl.LessonId));
+                        }
+                    }
+
+                    clonedCollection.ChildCollections.Add(clonedChild);
+                }
+            }
+
+            await _collectionRepository.CreateAsync(clonedCollection, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return clonedCollection.PublicId;
+        }
+
         public async Task RemoveFromCollectionAsync(long userId, UpdateCollectionItemRequest request, CancellationToken ct)
         {
             var collection = await _collectionRepository.GetByPublicIdWithItemsAsync(request.CollectionId, ct);
@@ -176,6 +234,8 @@ namespace Application.Services
             {
                 throw new EntityNotFoundException("Collection not found or access denied.");
             }
+
+            await _collectionRepository.TouchOpenTimeAsync(userId, raw.Id, ct);
 
             var allLessonPublicIds = raw.DirectLessonPublicIds
                 .Concat(raw.ChildCollections.SelectMany(ch => ch.ChildLessonPublicIds))
