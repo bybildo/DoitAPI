@@ -18,6 +18,8 @@ namespace Application.Interfaces.Repositories
         Task<Collection?> GetFullTreeByPublicIdAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection> GetByPublicIdWithChildAndUserAccessAsync(long userId, Guid publicIds, CancellationToken cancellationToken);
         Task<CollectionRawData?> GetCollectionRawDataAsync(Guid collectionId, CancellationToken ct);
+        Task<List<ShortCollectionRawData>> GetMyCollectionBySearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct);
+        Task<List<ShortCollectionRawData>> GetMyCollectionByOpenAndSearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetMyCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetLastOpenCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetUserCollectionsRawAsync(long userId, Guid fromUserId, SearchRequest req, CancellationToken ct);

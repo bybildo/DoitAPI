@@ -317,6 +317,18 @@ namespace Application.Services
             return await AttachProgressAsync(userId, rawCollections, ct, searchRequest.InteractedOnly);
         }
 
+        public async Task<List<ShortCollectionResponse>> GetMyCollectionBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
+        {
+            var rawCollections = await _collectionRepository.GetMyCollectionBySearchRequestRawAsync(userId, searchRequest, ct);
+            return await AttachProgressAsync(userId, rawCollections, ct, searchRequest.InteractedOnly);
+        }
+
+        public async Task<List<ShortCollectionResponse>> GetMyCollectionByOpenAndSearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
+        {
+            var rawCollections = await _collectionRepository.GetMyCollectionByOpenAndSearchRequestRawAsync(userId, searchRequest, ct);
+            return await AttachProgressAsync(userId, rawCollections, ct, isAttachProgress: true);
+        }
+
         private async Task<List<ShortCollectionResponse>> AttachProgressAsync(long userId, List<ShortCollectionRawData> rawCollections, CancellationToken ct, bool isAttachProgress = true)
         {
             if (!rawCollections.Any())
@@ -324,10 +336,10 @@ namespace Application.Services
 
             var collectionIds = rawCollections.Select(c => c.Id).ToList();
 
-            var progressDict = new Dictionary<Guid, int>();
+            Dictionary<Guid, int> progressDict = new();
 
             if (isAttachProgress)
-                await _collectionRepository.GetProgressForCollectionsAsync(userId, collectionIds, ct);
+                progressDict = await _collectionRepository.GetProgressForCollectionsAsync(userId, collectionIds, ct) ?? new Dictionary<Guid, int>();
 
             return rawCollections.Select(c => new ShortCollectionResponse
             {

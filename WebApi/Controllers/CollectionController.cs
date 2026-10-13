@@ -19,6 +19,7 @@ namespace WebApi.Controllers
             _collectionService = collectionService;
         }
 
+        #region Collection
         [HttpPost]
         public async Task<Guid> AddCollection([FromBody] AddCollectionRequest request, CancellationToken ct)
         {
@@ -63,7 +64,9 @@ namespace WebApi.Controllers
             var userId = await GetUserIdAsync(true);
             return await _collectionService.GetCollectionAsync(userId, collectionId, ct);
         }
+        #endregion
 
+        #region Access
         [HttpGet("{collectionId:guid}/access")]
         public async Task<PrivacySettingsResponse> GetCollectionAccess([FromRoute] Guid collectionId, CancellationToken ct)
         {
@@ -78,6 +81,7 @@ namespace WebApi.Controllers
             await _collectionService.SetPrivacyAsync(userId, request, ct);
             return Ok();
         }
+        #endregion
 
         #region CollectionList
 
@@ -109,6 +113,21 @@ namespace WebApi.Controllers
         {
             var userId = await GetUserIdAsync(true);
             return await _collectionService.GetCollectionBySearchRequestAsync(userId, searchRequest, ct);
+        }
+
+        [HttpGet("searchMy")]
+        public async Task<List<ShortCollectionResponse>> GetMyCollectionsBySearch([FromQuery] SearchRequest searchRequest, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _collectionService.GetMyCollectionBySearchRequestAsync(userId, searchRequest, ct);
+        }
+
+
+        [HttpGet("searchOpen")]
+        public async Task<List<ShortCollectionResponse>> GetOpenCollectionsBySearch([FromQuery] SearchRequest searchRequest, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _collectionService.GetMyCollectionByOpenAndSearchRequestAsync(userId, searchRequest, ct);
         }
 
         #endregion

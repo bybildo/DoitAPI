@@ -217,33 +217,66 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<List<ShortCollectionRawData>> GetCollectionBySearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct)
         {
-            var searchText = req.Text.Trim();
-
             var query = _dbContext.Collections.AsNoTracking()
-                .Where(c => c.PrivacyType == PrivacyType.Public || c.UserId == userId || c.UserCollectionAccess.Any(a => a.UserId == userId))
-                .Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
+                .Where(c => c.PrivacyType == PrivacyType.Public
+                         || c.UserId == userId
+                         || c.UserCollectionAccess.Any(a => a.UserId == userId));
 
             if (req.InteractedOnly)
             {
                 query = query.Where(x => x.UserCollectionSettings.Any(s => s.UserId == userId));
             }
 
-            var result = query.Select(c => new
+            return await ExecuteSearchPipelineAsync(query, userId, req, ct);
+        }
+
+        public async Task<List<ShortCollectionRawData>> GetMyCollectionBySearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct)
+        {
+            var query = _dbContext.Collections.AsNoTracking()
+                .Where(c => c.UserId == userId);
+
+            if (req.InteractedOnly)
+            {
+                query = query.Where(x => x.UserCollectionSettings.Any(s => s.UserId == userId));
+            }
+
+            return await ExecuteSearchPipelineAsync(query, userId, req, ct);
+        }
+
+        public async Task<List<ShortCollectionRawData>> GetMyCollectionByOpenAndSearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct)
+        {
+            var query = _dbContext.Collections.AsNoTracking()
+                .Where(c => c.UserCollectionSettings.Any(s => s.UserId == userId))
+                .Where(c => c.PrivacyType == PrivacyType.Public
+                         || c.UserId == userId
+                         || c.UserCollectionAccess.Any(a => a.UserId == userId));
+
+            return await ExecuteSearchPipelineAsync(query, userId, req, ct);
+        }
+
+        private async Task<List<ShortCollectionRawData>> ExecuteSearchPipelineAsync(IQueryable<Collection> query, long userId, SearchRequest req, CancellationToken ct)
+        {
+            var searchText = req.Text?.Trim() ?? string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+                query = query.Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
+
+            var projectedQuery = query.Select(c => new
             {
                 Collection = c,
                 Relevance = c.Title.ToLower() == searchText.ToLower() ? 0 :
                             c.Title.ToLower().StartsWith(searchText.ToLower()) ? 1 : 2
             });
 
-            result = req.SortType switch
+            projectedQuery = req.SortType switch
             {
-                LessonSortType.Newest => result.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.Id),
-                LessonSortType.Oldest => result.OrderBy(x => x.Relevance).ThenBy(x => x.Collection.Id),
-                LessonSortType.Popular => result.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.UserCollectionSettings.Count),
-                _ => result.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.Id)
+                LessonSortType.Newest => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.Id),
+                LessonSortType.Oldest => projectedQuery.OrderBy(x => x.Relevance).ThenBy(x => x.Collection.Id),
+                LessonSortType.Popular => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.UserCollectionSettings.Count),
+                _ => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.Id)
             };
 
-            return await result
+            return await projectedQuery
                 .Skip(req.Skip)
                 .Take(req.Take)
                 .Select(x => new ShortCollectionRawData
@@ -252,7 +285,10 @@ namespace Infrastructure.Persistence.Repositories
                     Title = x.Collection.Title,
                     LessonCount = x.Collection.CollectionLessons.Count,
                     CollectionCount = x.Collection.ChildCollections.Count,
-                    OpenedAt = x.Collection.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => s.OpenedAt).FirstOrDefault()
+                    OpenedAt = x.Collection.UserCollectionSettings
+                        .Where(s => s.UserId == userId)
+                        .Select(s => (DateTime?)s.OpenedAt)
+                        .FirstOrDefault()
                 })
                 .ToListAsync(ct);
         }
