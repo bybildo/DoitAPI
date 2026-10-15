@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Collection.Response;
+﻿using Application.DTOs.Collection.Request;
+using Application.DTOs.Collection.Response;
 using Application.DTOs.Internal;
 using Application.DTOs.Search.Requests;
 using Domain.Entities;
@@ -15,10 +16,11 @@ namespace Application.Interfaces.Repositories
         Task<Collection?> GetByPublicIdWithItemsAsync(Guid publicId, CancellationToken cancellationToken);
         Task<List<Collection>> GetByPublicIdsWithChildAndUserAccessAsync(long userId, List<Guid> publicIds, CancellationToken cancellationToken);
         Task TouchOpenTimeAsync(long userId, long collectionId, CancellationToken ct);
+        Task<Collection?> GetByPublicIdWithDetailsAndItemsAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection?> GetFullTreeByPublicIdAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection> GetByPublicIdWithChildAndUserAccessAsync(long userId, Guid publicIds, CancellationToken cancellationToken);
         Task<CollectionRawData?> GetCollectionRawDataAsync(Guid collectionId, CancellationToken ct);
-        Task<List<ShortCollectionRawData>> GetMyCollectionBySearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct);
+        Task<List<ShortCollectionRawData>> GetMyCollectionBySearchRequestRawAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetMyCollectionByOpenAndSearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetMyCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetLastOpenCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);

@@ -116,7 +116,7 @@ namespace WebApi.Controllers
         }
 
         [HttpGet("searchMy")]
-        public async Task<List<ShortCollectionResponse>> GetMyCollectionsBySearch([FromQuery] SearchRequest searchRequest, CancellationToken ct)
+        public async Task<List<ShortCollectionResponse>> GetMyCollectionsBySearch([FromQuery] SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
             return await _collectionService.GetMyCollectionBySearchRequestAsync(userId, searchRequest, ct);

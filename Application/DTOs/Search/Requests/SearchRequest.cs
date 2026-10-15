@@ -6,7 +6,7 @@ namespace Application.DTOs.Search.Requests
 {
     public record SearchRequest : PaginationSortRequest
     {
-        public string Text { get; set; }
+        public string? Text { get; set; }
         public bool InteractedOnly { get; set; } = false;
     }
 }

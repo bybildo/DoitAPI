@@ -16,5 +16,6 @@ namespace Application.DTOs.Collection.Response
         public int CollectionCount { get; init; }
 
         public DateTime? OpenedAt { get; init; }
+        public bool? IsAdded { get; init; }
     }
 }

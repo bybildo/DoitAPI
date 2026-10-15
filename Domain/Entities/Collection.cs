@@ -32,20 +32,23 @@ namespace Domain.Entities
 
         private Collection() { }
 
-        public Collection(string title, string description, Collection? parentCollection = null)
+        public Collection(string? title, string? description, Collection? parentCollection = null)
         {
-            if (title.Length > LessonConstants.MaxTitleLength || title.Length < 2)
+            if (string.IsNullOrWhiteSpace(title)) 
+                title = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+
+            if (title.Length > LessonConstants.MaxTitleLength || title.Length == 0)
                 throw new EntityCreationException("Title must be between 2 and" + LessonConstants.MaxTitleLength + " characters.");
 
-            if (description.Length > LessonConstants.MaxDescriptionLength || description.Length < 2)
-                throw new EntityCreationException("Description must be between 2 and" + LessonConstants.MaxDescriptionLength + " characters.");
+            if (description != null && description.Length > LessonConstants.MaxDescriptionLength)
+                throw new EntityCreationException("Description must be less than" + LessonConstants.MaxDescriptionLength + " characters.");
 
             if (parentCollection != null)
                 if (parentCollection.Level > CollectionConstants.LastFolderLevelWithSubfolders)
                     throw new EntityCreationException("Parent collection cannot have more than " + CollectionConstants.LastFolderLevelWithSubfolders + " subfolders.");
 
             Title = title;
-            Description = description;
+            Description = description ?? string.Empty;
             ParentCollection = parentCollection;
             ParentCollectionId = parentCollection?.Id;
             Level = parentCollection == null ? (sbyte)0 : (sbyte)(parentCollection.Level + 1);

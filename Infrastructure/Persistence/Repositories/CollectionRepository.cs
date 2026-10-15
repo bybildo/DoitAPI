@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Collection.Response;
+﻿using Application.DTOs.Collection.Request;
+using Application.DTOs.Collection.Response;
 using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
@@ -31,13 +32,24 @@ namespace Infrastructure.Persistence.Repositories
         }
 
         public async Task<Collection> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken)
-        { 
+        {
             return await _dbContext.Collections.FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
         }
 
         public async Task<Collection> GetByPublicIdWithAllAccessAsync(Guid publicId, CancellationToken cancellationToken)
         {
             return await _dbContext.Collections.Include(c => c.UserCollectionAccess).FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
+        }
+
+        public async Task<Collection?> GetByPublicIdWithDetailsAndItemsAsync(Guid publicId, CancellationToken cancellationToken)
+        {
+            return await _dbContext.Collections
+                .AsSplitQuery()
+                .Include(c => c.UserCollectionAccess)
+                .Include(c => c.CollectionLessons)
+                .Include(c => c.ChildCollections)
+                    .ThenInclude(child => child.CollectionLessons)
+                .FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
         }
 
         public async Task<Collection> GetByPublicIdWithChildAndUserAccessAsync(long userId, Guid publicIds, CancellationToken cancellationToken)
@@ -230,7 +242,7 @@ namespace Infrastructure.Persistence.Repositories
             return await ExecuteSearchPipelineAsync(query, userId, req, ct);
         }
 
-        public async Task<List<ShortCollectionRawData>> GetMyCollectionBySearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct)
+        public async Task<List<ShortCollectionRawData>> GetMyCollectionBySearchRequestRawAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct)
         {
             var query = _dbContext.Collections.AsNoTracking()
                 .Where(c => c.UserId == userId);
@@ -240,7 +252,7 @@ namespace Infrastructure.Persistence.Repositories
                 query = query.Where(x => x.UserCollectionSettings.Any(s => s.UserId == userId));
             }
 
-            return await ExecuteSearchPipelineAsync(query, userId, req, ct);
+            return await ExecuteSearchPipelineAsync(query, userId, req, ct, req.LessonOrCollectionId);
         }
 
         public async Task<List<ShortCollectionRawData>> GetMyCollectionByOpenAndSearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct)
@@ -254,9 +266,9 @@ namespace Infrastructure.Persistence.Repositories
             return await ExecuteSearchPipelineAsync(query, userId, req, ct);
         }
 
-        private async Task<List<ShortCollectionRawData>> ExecuteSearchPipelineAsync(IQueryable<Collection> query, long userId, SearchRequest req, CancellationToken ct)
+        private async Task<List<ShortCollectionRawData>> ExecuteSearchPipelineAsync(IQueryable<Collection> query, long userId, SearchRequest req, CancellationToken ct, Guid? lessonOrCollectionId = null)
         {
-            var searchText = req.Text?.Trim() ?? string.Empty;
+            var searchText = req.Text?.Trim() ?? "";
 
             if (!string.IsNullOrWhiteSpace(searchText))
                 query = query.Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
@@ -264,7 +276,8 @@ namespace Infrastructure.Persistence.Repositories
             var projectedQuery = query.Select(c => new
             {
                 Collection = c,
-                Relevance = c.Title.ToLower() == searchText.ToLower() ? 0 :
+                Relevance = string.IsNullOrEmpty(searchText) ? 2 :
+                            c.Title.ToLower() == searchText.ToLower() ? 0 :
                             c.Title.ToLower().StartsWith(searchText.ToLower()) ? 1 : 2
             });
 
@@ -285,6 +298,9 @@ namespace Infrastructure.Persistence.Repositories
                     Title = x.Collection.Title,
                     LessonCount = x.Collection.CollectionLessons.Count,
                     CollectionCount = x.Collection.ChildCollections.Count,
+                    IsAdded = lessonOrCollectionId.HasValue && (
+                        x.Collection.CollectionLessons.Any(cl => cl.Lesson.PublicId == lessonOrCollectionId)
+                        || x.Collection.ChildCollections.Any(child => child.PublicId == lessonOrCollectionId)),
                     OpenedAt = x.Collection.UserCollectionSettings
                         .Where(s => s.UserId == userId)
                         .Select(s => (DateTime?)s.OpenedAt)
