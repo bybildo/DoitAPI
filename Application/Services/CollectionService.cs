@@ -22,10 +22,11 @@ namespace Application.Services
         private readonly IUserRepository _userRepository;
         private readonly ICollectionPrivacyService _privacyService;
         private readonly ILessonPrivacyService _lessonPrivacyService;
+        private readonly IFileStorageService _fileStorageService;
         private readonly IUnitOfWork _unitOfWork;
 
         public CollectionService(ICollectionRepository collectionRepository, ILessonRepository lessonRepository, IUnitOfWork unitOfWork, ILessonService lessonService, IUserRepository userRepository, ILessonPrivacyService lessonPrivacyService,
-            ICollectionPrivacyService privacyService)
+            ICollectionPrivacyService privacyService, IFileStorageService fileStorageService)
         {
             _collectionRepository = collectionRepository;
             _lessonRepository = lessonRepository;
@@ -34,6 +35,7 @@ namespace Application.Services
             _privacyService = privacyService;
             _lessonPrivacyService = lessonPrivacyService;
             _unitOfWork = unitOfWork;
+            _fileStorageService = fileStorageService;
         }
 
         #region Collections
@@ -158,6 +160,8 @@ namespace Application.Services
                     existingLessonIds.Add(lesson.Id);
                 }
             }
+
+            collection.UpdatedAt = DateTime.UtcNow;
 
             await _unitOfWork.SaveChangesAsync(ct);
             return collection.PublicId;
@@ -288,7 +292,7 @@ namespace Application.Services
 
             var allItemProgresses = directLessons
                 .Select(l => l.Progress ?? 0)
-                .Concat(childResponses.Select(c => c.Progress))
+                .Concat(childResponses.Select(c => c.Progress ?? 0))
                 .ToList();
 
             int totalProgress = allItemProgresses.Count > 0 ? (int)allItemProgresses.Average() : 0;
@@ -306,6 +310,22 @@ namespace Application.Services
                 Child = childResponses,
                 Lessons = directLessons
             };
+        }
+
+        public async Task<string> UpdateCollectionImageAsync(long userId, Guid collectionId, Stream image, CancellationToken ct)
+        {
+            var collection = await _collectionRepository.GetByPublicIdAsync(collectionId, ct);
+
+            if (collection == null || collection.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var imageUrl = await _fileStorageService.UploadImageAsync(image, collection.PublicId.ToString(), UploadType.CollectionImage, ct);
+
+            collection.ImageUrl = imageUrl;
+            collection.UpdatedAt = DateTime.UtcNow;
+
+            await _unitOfWork.SaveChangesAsync(ct);
+            return imageUrl;
         }
         #endregion
 
@@ -364,9 +384,11 @@ namespace Application.Services
                 Title = c.Title,
                 LessonCount = c.LessonCount,
                 CollectionCount = c.CollectionCount,
+                UpdatedAt = c.UpdatedAt,
                 OpenedAt = c.OpenedAt,
                 IsAdded = c.IsAdded,
-                Progress = isAttachProgress && progressDict.TryGetValue(c.Id, out var p) ? p : 0
+                ImageUrl = c.ImageUrl,
+                Progress = isAttachProgress && progressDict.TryGetValue(c.Id, out var p) ? p : null
             }).ToList();
         }
 

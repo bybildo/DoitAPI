@@ -3,13 +3,13 @@ using Application.DTOs.Collection.Response;
 using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
-using Azure.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WebApi.DTOs;
 
 namespace WebApi.Controllers
 {
-    [Route("api/collection")]
+    [Route("api/collections")]
     public class CollectionController : BaseController
     {
         private readonly ICollectionService _collectionService;
@@ -63,6 +63,30 @@ namespace WebApi.Controllers
         { 
             var userId = await GetUserIdAsync(true);
             return await _collectionService.GetCollectionAsync(userId, collectionId, ct);
+        }
+
+        [HttpPost("imageUpdate")]
+        [Consumes("multipart/form-data")]
+        [Authorize]
+        public async Task<IActionResult> ImageUpdate([FromForm] UploadCollectionImageRequest request, CancellationToken ct)
+        {
+            var allowedContentTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/webp" };
+
+            if (request.ImageFile == null || request.ImageFile.Length == 0)
+            {
+                return BadRequest("The file was not transferred or is empty.");
+            }
+
+            if (!allowedContentTypes.Contains(request.ImageFile.ContentType))
+            {
+                return BadRequest("Invalid file format. Only JPG, PNG, and WebP are allowed.");
+            }
+
+            var userId = await GetUserIdAsync();
+
+            var newImageUrl = await _collectionService.UpdateCollectionImageAsync(userId, request.CollectionId, request.ImageFile.OpenReadStream(), ct);
+
+            return Ok(new { Url = newImageUrl });
         }
         #endregion
 

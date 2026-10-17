@@ -15,9 +15,14 @@ namespace Domain.Entities
         public string Title { get; set; }
         public string Description { get; set; }
         public string? Password { get; set; }
-        
+
         public sbyte Level { get; set; } = 0;
         public PrivacyType PrivacyType { get; set; } = PrivacyType.Private;
+
+        public string? ImageUrl { get; set; }
+
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
         public long? ParentCollectionId { get; set; }
         public Collection? ParentCollection { get; set; }
@@ -27,14 +32,14 @@ namespace Domain.Entities
 
         public ICollection<Collection> ChildCollections { get; set; } = new List<Collection>();
         public ICollection<CollectionLesson> CollectionLessons { get; set; } = new List<CollectionLesson>();
-        public ICollection<UserCollectionSettings> UserCollectionSettings { get; set; } = new List<UserCollectionSettings>(); 
+        public ICollection<UserCollectionSettings> UserCollectionSettings { get; set; } = new List<UserCollectionSettings>();
         public ICollection<UserCollectionAccess> UserCollectionAccess { get; set; } = new List<UserCollectionAccess>();
 
         private Collection() { }
 
         public Collection(string? title, string? description, Collection? parentCollection = null)
         {
-            if (string.IsNullOrWhiteSpace(title)) 
+            if (string.IsNullOrWhiteSpace(title))
                 title = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
 
             if (title.Length > LessonConstants.MaxTitleLength || title.Length == 0)

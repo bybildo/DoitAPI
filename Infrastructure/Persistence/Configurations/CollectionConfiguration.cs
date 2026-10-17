@@ -44,6 +44,8 @@ namespace Infrastructure.Persistence.Configurations
              .HasForeignKey(x => x.CopyFromId)
              .OnDelete(DeleteBehavior.SetNull);
 
+            builder.Property(x => x.CreatedAt).IsRequired();
+
             builder.Metadata.SetPropertyAccessMode(PropertyAccessMode.Field);
 
             builder.HasIndex(x => x.Title, "IX_Collections_Title_GIN").HasMethod("gin").HasOperators("gin_trgm_ops");

@@ -5,7 +5,7 @@ using System.Reflection;
 namespace Infrastructure.Persistence
 {
     /*
-    dotnet ef migrations add AddCopyFromToLessonAndCollection --project Infrastructure --startup-project WebApi -o Migrations
+    dotnet ef migrations add AddCreatedAtUpdatedAtAndImageUrlToCollection --project Infrastructure --startup-project WebApi -o Migrations
     dotnet ef database update --project Infrastructure --startup-project WebApi
     */
     public class AppDbContext : DbContext

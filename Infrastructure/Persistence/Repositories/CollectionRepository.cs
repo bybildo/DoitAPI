@@ -173,10 +173,9 @@ namespace Infrastructure.Persistence.Repositories
                     Title = c.Title,
                     LessonCount = c.CollectionLessons.Count,
                     CollectionCount = c.ChildCollections.Count,
-                    OpenedAt = c.UserCollectionSettings
-                        .Where(s => s.UserId == userId)
-                        .Select(s => s.OpenedAt)
-                        .FirstOrDefault()
+                    UpdatedAt = c.UpdatedAt,
+                    ImageUrl = c.ImageUrl,
+                    OpenedAt = c.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => (DateTime?)s.OpenedAt).FirstOrDefault()
                 })
                 .ToListAsync(ct);
         }
@@ -195,7 +194,9 @@ namespace Infrastructure.Persistence.Repositories
                     Title = c.Title,
                     LessonCount = c.CollectionLessons.Count,
                     CollectionCount = c.ChildCollections.Count,
-                    OpenedAt = c.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => s.OpenedAt).FirstOrDefault()
+                    UpdatedAt = c.UpdatedAt,
+                    ImageUrl = c.ImageUrl,
+                    OpenedAt = c.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => (DateTime?)s.OpenedAt).FirstOrDefault()
                 })
                 .ToListAsync(ct);
         }
@@ -222,7 +223,9 @@ namespace Infrastructure.Persistence.Repositories
                     Title = c.Title,
                     LessonCount = c.CollectionLessons.Count,
                     CollectionCount = c.ChildCollections.Count,
-                    OpenedAt = c.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => s.OpenedAt).FirstOrDefault()
+                    UpdatedAt = c.UpdatedAt,
+                    ImageUrl = c.ImageUrl,
+                    OpenedAt = c.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => (DateTime?)s.OpenedAt).FirstOrDefault()
                 })
                 .ToListAsync(ct);
         }
@@ -275,6 +278,7 @@ namespace Infrastructure.Persistence.Repositories
 
             var projectedQuery = query.Select(c => new
             {
+                Id = c.Id,
                 Collection = c,
                 Relevance = string.IsNullOrEmpty(searchText) ? 2 :
                             c.Title.ToLower() == searchText.ToLower() ? 0 :
@@ -283,10 +287,10 @@ namespace Infrastructure.Persistence.Repositories
 
             projectedQuery = req.SortType switch
             {
-                LessonSortType.Newest => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.Id),
-                LessonSortType.Oldest => projectedQuery.OrderBy(x => x.Relevance).ThenBy(x => x.Collection.Id),
+                LessonSortType.Newest => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Id),
+                LessonSortType.Oldest => projectedQuery.OrderBy(x => x.Relevance).ThenBy(x => x.Id),
                 LessonSortType.Popular => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.UserCollectionSettings.Count),
-                _ => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Collection.Id)
+                _ => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Id)
             };
 
             return await projectedQuery
@@ -298,6 +302,9 @@ namespace Infrastructure.Persistence.Repositories
                     Title = x.Collection.Title,
                     LessonCount = x.Collection.CollectionLessons.Count,
                     CollectionCount = x.Collection.ChildCollections.Count,
+                    ImageUrl = x.Collection.ImageUrl,
+                    UpdatedAt = x.Collection.UpdatedAt,
+
                     IsAdded = lessonOrCollectionId.HasValue && (
                         x.Collection.CollectionLessons.Any(cl => cl.Lesson.PublicId == lessonOrCollectionId)
                         || x.Collection.ChildCollections.Any(child => child.PublicId == lessonOrCollectionId)),
@@ -320,14 +327,18 @@ namespace Infrastructure.Persistence.Repositories
                 .Select(c => new
                 {
                     c.PublicId,
-                    LessonIds = c.CollectionLessons
-                        .Select(cl => cl.LessonId)
-                        .Concat(c.ChildCollections.SelectMany(child => child.CollectionLessons.Select(cl => cl.LessonId)))
-                        .ToList()
+                    DirectLessonIds = c.CollectionLessons.Select(cl => cl.LessonId).ToList(),
+                    ChildLessonIds = c.ChildCollections.SelectMany(child => child.CollectionLessons.Select(cl => cl.LessonId)).ToList()
                 })
                 .ToListAsync(ct);
 
-            var allLessonIds = rawData
+            var items = rawData.Select(d => new
+            {
+                d.PublicId,
+                LessonIds = d.DirectLessonIds.Concat(d.ChildLessonIds).Distinct().ToList()
+            }).ToList();
+
+            var allLessonIds = items
                 .SelectMany(d => d.LessonIds)
                 .Distinct()
                 .ToList();
@@ -344,7 +355,7 @@ namespace Infrastructure.Persistence.Repositories
 
             var result = new Dictionary<Guid, int>();
 
-            foreach (var item in rawData)
+            foreach (var item in items)
             {
                 if (!item.LessonIds.Any())
                 {
