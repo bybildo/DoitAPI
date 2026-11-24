@@ -19,7 +19,9 @@ namespace Application.Interfaces.Repositories
         Task<Collection?> GetByPublicIdWithDetailsAndItemsAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection?> GetFullTreeByPublicIdAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection> GetByPublicIdWithChildAndUserAccessAsync(long userId, Guid publicIds, CancellationToken cancellationToken);
-        Task<CollectionRawData?> GetCollectionRawDataAsync(Guid collectionId, CancellationToken ct);
+        Task<Collection?> GetByPublicIdWithUserSettingsAsync(Guid publicId, long userId, CancellationToken cancellationToken);
+        Task AddUserCollectionSettingsAsync(UserCollectionSettings settings, CancellationToken cancellationToken);
+        Task<CollectionRawData?> GetCollectionRawDataAsync(Guid collectionId, long userId, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetMyCollectionBySearchRequestRawAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetMyCollectionByOpenAndSearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetMyCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);

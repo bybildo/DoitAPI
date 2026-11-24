@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Lessons.Responses;
+using Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Collection.Response
@@ -6,20 +7,39 @@ namespace Application.DTOs.Collection.Response
     public record CollectionResponse
     {
         [Required]
-        public Guid Id { get; init; }
+        required public Guid Id { get; init; }
         [Required]
-        public string Title { get; init; }
-        public string? Description { get; init; }
+        required public string Title { get; init; }
+        required public string? Description { get; init; }
         [Required]
-        public int Progress { get; init; }
+        required public int Progress { get; init; }
         [Required]
-        public int LessonCount {  get; init; }
+        required public int LessonCount {  get; init; }
         [Required]
-        public int CollectionCount { get; init; }
-        public TitleGuidResponse? TitleGuidResponse { get; init; }
+        required public int CollectionCount { get; init; }
 
-        public Guid? ParentCollectionId { get; init; }
-        public List<ShortCollectionResponse> Child { get; init; }
-        public List<LessonsShortListResponse> Lessons { get; init; }
+        [Required]
+        required public PrivacyType PrivacyType { get; init; }
+        [Required]
+        required public bool IsFavorite { get; init; }
+
+        [Required]
+        required public Guid? AuthorId { get; init; }
+        [Required] 
+        required public string AuthorName { get; init; }
+        [Required] 
+        required public string AuthorUrl { get; init; }
+        [Required]
+        required public bool IsAuthor { get; init; }
+
+        [Required]
+        required public DateTime UpdatedAt { get; init; }
+        required public DateTime? LastOpenedAt { get; init; }
+
+        required public TitleGuidResponse? TitleGuidResponse { get; init; }
+
+        required public Guid? ParentCollectionId { get; init; }
+        required public List<ShortCollectionResponse> Child { get; init; }
+        required public List<LessonsShortListResponse> Lessons { get; init; }
     }
 }

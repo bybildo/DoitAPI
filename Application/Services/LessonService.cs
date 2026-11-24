@@ -958,7 +958,7 @@ namespace Application.Services
 
         public async Task UpdateFavoriteAsync(long userId, UpdateFavoriteRequest request, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GetByPublicIdAsyncWithUserSettings(request.LessonId, userId, ct);
+            var lesson = await _lessonRepository.GetByPublicIdAsyncWithUserSettings(request.MaterialId, userId, ct);
 
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);

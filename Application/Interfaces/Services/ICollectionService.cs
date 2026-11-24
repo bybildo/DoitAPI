@@ -1,6 +1,7 @@
 ﻿using Application.DTOs.Collection.Request;
 using Application.DTOs.Collection.Response;
 using Application.DTOs.Internal;
+using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 
@@ -21,4 +22,5 @@ public interface ICollectionService
     Task<List<ShortCollectionResponse>> GetMyCollectionByOpenAndSearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
     Task<string> UpdateCollectionImageAsync(long userId, Guid collectionId, Stream image, CancellationToken ct);
     Task<Guid> CopyCollectionAsync(long userId, Guid collectionId, CancellationToken ct);
+    Task UpdateFavoriteAsync(long userId, UpdateFavoriteRequest request, CancellationToken ct);
 }

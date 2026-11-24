@@ -1,12 +1,12 @@
 ﻿using Application.DTOs.Collection.Request;
 using Application.DTOs.Collection.Response;
 using Application.DTOs.Internal;
+using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
-using DocumentFormat.OpenXml.Office2016.Excel;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
@@ -249,7 +249,7 @@ namespace Application.Services
 
         public async Task<CollectionResponse> GetCollectionAsync(long userId, Guid collectionId, CancellationToken ct)
         {
-            var raw = await _collectionRepository.GetCollectionRawDataAsync(collectionId, ct);
+            var raw = await _collectionRepository.GetCollectionRawDataAsync(collectionId, userId, ct);
 
             if (raw == null || (raw.PrivacyType != PrivacyType.Public && raw.UserId != userId && !raw.AllowedUserIds.Contains(userId)))
             {
@@ -308,7 +308,15 @@ namespace Application.Services
                 ParentCollectionId = raw.ParentPublicId,
                 TitleGuidResponse = raw.TitleGuidResponse,
                 Child = childResponses,
-                Lessons = directLessons
+                Lessons = directLessons,
+                AuthorId = raw.AuthorId,
+                AuthorName = raw.AuthorName,
+                AuthorUrl = raw.AuthorUrl,
+                IsFavorite = raw.IsFavorite,
+                PrivacyType = raw.PrivacyType,
+                IsAuthor = raw.UserId == userId,
+                UpdatedAt = raw.UpdatedAt,
+                LastOpenedAt = raw.LastOpenedAt
             };
         }
 
@@ -498,6 +506,27 @@ namespace Application.Services
             return new PrivacySettingsResponse();
         }
 
+        #endregion
+
+        #region UserCollectionSettings
+        public async Task UpdateFavoriteAsync(long userId, UpdateFavoriteRequest request, CancellationToken ct)
+        {
+            var collection = await _collectionRepository.GetByPublicIdWithUserSettingsAsync(request.MaterialId, userId, ct);
+
+            if (collection == null)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var existingSettings = collection.UserCollectionSettings.FirstOrDefault();
+            if (existingSettings == null)
+            {
+                var newSettings = new UserCollectionSettings(userId, collection.Id) { IsFavorite = request.IsFavorite };
+                await _collectionRepository.AddUserCollectionSettingsAsync (newSettings, ct);
+            }
+            else
+                existingSettings.IsFavorite = request.IsFavorite;
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
         #endregion
     }
 }

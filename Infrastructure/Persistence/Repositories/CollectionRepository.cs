@@ -104,7 +104,19 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
         }
 
-        public async Task<CollectionRawData?> GetCollectionRawDataAsync(Guid collectionId, CancellationToken ct)
+        public async Task<Collection?> GetByPublicIdWithUserSettingsAsync(Guid publicId, long userId, CancellationToken cancellationToken)
+        {
+            return await _dbContext.Collections
+                .Include(c => c.UserCollectionSettings.Where(s => s.UserId == userId))
+                .FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
+        }
+
+        public async Task AddUserCollectionSettingsAsync(UserCollectionSettings settings, CancellationToken cancellationToken)
+        {
+            await _dbContext.UserCollectionSettings.AddAsync(settings, cancellationToken);
+        }
+
+        public async Task<CollectionRawData?> GetCollectionRawDataAsync(Guid collectionId, long userId, CancellationToken ct)
         {
             return await _dbContext.Collections
                 .AsNoTracking()
@@ -123,6 +135,18 @@ namespace Infrastructure.Persistence.Repositories
                     AllowedUserIds = c.UserCollectionAccess.Select(uca => uca.UserId).ToList(),
                     TitleGuidResponse = c.CopyFrom != null && c.CopyFrom.PrivacyType == PrivacyType.Public ? new TitleGuidResponse() { Guid = c.CopyFrom.PublicId, Title = c.CopyFrom.Title } : null,
 
+                    AuthorId = c.User.PublicId,
+                    AuthorName = c.User.Username ?? string.Empty,
+                    AuthorUrl = c.User.PictureUrl ?? string.Empty,
+                    IsAuthor = c.UserId == userId,
+
+                    UpdatedAt = c.UpdatedAt,
+                    IsFavorite = c.UserCollectionSettings.Any(s => s.UserId == userId && s.IsFavorite),
+                    LastOpenedAt = c.UserCollectionSettings
+                        .Where(s => s.UserId == userId)
+                        .Select(s => (DateTime?)s.OpenedAt)
+                        .FirstOrDefault(),
+
                     DirectLessonPublicIds = c.CollectionLessons
                         .Select(cl => cl.Lesson.PublicId)
                         .ToList(),
@@ -133,6 +157,11 @@ namespace Infrastructure.Persistence.Repositories
                         Title = child.Title,
                         CollectionCount = child.ChildCollections.Count,
                         LessonCount = child.CollectionLessons.Count,
+                        ImageUrl = child.ImageUrl,
+                        OpenedAt = child.UserCollectionSettings
+                            .Where(s => s.UserId == userId)
+                            .Select(s => (DateTime?)s.OpenedAt)
+                            .FirstOrDefault(),
                         ChildLessonPublicIds = child.CollectionLessons
                             .Select(cl => cl.Lesson.PublicId)
                             .ToList()

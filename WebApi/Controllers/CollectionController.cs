@@ -1,6 +1,7 @@
 ﻿using Application.DTOs.Collection.Request;
 using Application.DTOs.Collection.Response;
 using Application.DTOs.Internal;
+using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Microsoft.AspNetCore.Authorization;
@@ -103,6 +104,15 @@ namespace WebApi.Controllers
         {
             var userId = await GetUserIdAsync();
             await _collectionService.SetPrivacyAsync(userId, request, ct);
+            return Ok();
+        }
+
+        [HttpPost("settings/updateFavorite")]
+        [Authorize]
+        public async Task<IActionResult> UpdateFavorite([FromBody] UpdateFavoriteRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _collectionService.UpdateFavoriteAsync(userId, request, ct);
             return Ok();
         }
         #endregion

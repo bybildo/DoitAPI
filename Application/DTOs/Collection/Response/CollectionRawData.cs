@@ -1,5 +1,6 @@
 ﻿using Application.DTOs.Lessons.Responses;
 using Domain.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Collection.Response
 {
@@ -17,6 +18,15 @@ namespace Application.DTOs.Collection.Response
         public List<long> AllowedUserIds { get; set; } = new();
         public TitleGuidResponse? TitleGuidResponse { get; set; }
 
+        public bool IsFavorite { get; set; }
+        public Guid? AuthorId { get; set; }
+        public string AuthorName { get; set; }
+        public string AuthorUrl { get; set; }
+        public bool IsAuthor { get; set; }
+
+        public DateTime UpdatedAt { get; set; }
+        public DateTime? LastOpenedAt { get; set; }
+
         public List<Guid> DirectLessonPublicIds { get; set; } = new();
         public List<ChildCollectionRawData> ChildCollections { get; set; } = new();
     }
@@ -28,5 +38,8 @@ namespace Application.DTOs.Collection.Response
         public int CollectionCount { get; set; }
         public int LessonCount { get; set; }
         public List<Guid> ChildLessonPublicIds { get; set; } = new();
+
+        public DateTime? OpenedAt { get; init; }
+        public string? ImageUrl { get; init; }
     }
 }
