@@ -28,6 +28,6 @@ namespace Application.Interfaces.Repositories
         Task<List<ShortCollectionRawData>> GetLastOpenCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetUserCollectionsRawAsync(long userId, Guid fromUserId, SearchRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetCollectionBySearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct);
-        Task<Dictionary<Guid, int>> GetProgressForCollectionsAsync(long userId, List<Guid> collectionPublicIds, CancellationToken ct);
+        Task<Dictionary<Guid, CollectionStatsDto>> GetStatsForCollectionsAsync(long userId, List<Guid> collectionPublicIds, bool includeFsrsStats, CancellationToken ct);
     }
 }

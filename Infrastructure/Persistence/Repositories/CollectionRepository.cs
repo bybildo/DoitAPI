@@ -298,6 +298,7 @@ namespace Infrastructure.Persistence.Repositories
             return await ExecuteSearchPipelineAsync(query, userId, req, ct);
         }
 
+        // в майбутньому оптимізувати для пошуку в яку папку додати
         private async Task<List<ShortCollectionRawData>> ExecuteSearchPipelineAsync(IQueryable<Collection> query, long userId, SearchRequest req, CancellationToken ct, Guid? lessonOrCollectionId = null)
         {
             var searchText = req.Text?.Trim() ?? "";
@@ -345,58 +346,161 @@ namespace Infrastructure.Persistence.Repositories
                 .ToListAsync(ct);
         }
 
-        public async Task<Dictionary<Guid, int>> GetProgressForCollectionsAsync(long userId, List<Guid> collectionPublicIds, CancellationToken ct)
+        public async Task<Dictionary<Guid, CollectionStatsDto>> GetStatsForCollectionsAsync(long userId, List<Guid> collectionPublicIds, bool includeFsrsStats, CancellationToken ct)
         {
             if (!collectionPublicIds.Any())
-                return new Dictionary<Guid, int>();
+                return new Dictionary<Guid, CollectionStatsDto>();
 
-            var rawData = await _dbContext.Collections
+            var rawTree = await _dbContext.Collections
                 .AsNoTracking()
                 .Where(c => collectionPublicIds.Contains(c.PublicId))
                 .Select(c => new
                 {
                     c.PublicId,
-                    DirectLessonIds = c.CollectionLessons.Select(cl => cl.LessonId).ToList(),
-                    ChildLessonIds = c.ChildCollections.SelectMany(child => child.CollectionLessons.Select(cl => cl.LessonId)).ToList()
+                    DirectLessonIds = c.CollectionLessons
+                        .Where(cl => cl.Lesson.DeletedAt == null)
+                        .Select(cl => cl.LessonId)
+                        .ToList(),
+                    ChildLessonIds = c.ChildCollections
+                        .SelectMany(child => child.CollectionLessons
+                            .Where(cl => cl.Lesson.DeletedAt == null)
+                            .Select(cl => cl.LessonId))
+                        .ToList()
                 })
                 .ToListAsync(ct);
 
-            var items = rawData.Select(d => new
+            var collectionLessons = rawTree.Select(d => new
             {
                 d.PublicId,
                 LessonIds = d.DirectLessonIds.Concat(d.ChildLessonIds).Distinct().ToList()
             }).ToList();
 
-            var allLessonIds = items
-                .SelectMany(d => d.LessonIds)
+            var allLessonIds = collectionLessons
+                .SelectMany(x => x.LessonIds)
                 .Distinct()
                 .ToList();
 
             if (!allLessonIds.Any())
-            {
-                return collectionPublicIds.ToDictionary(id => id, _ => 0);
-            }
+                return collectionPublicIds.ToDictionary(id => id, _ => new CollectionStatsDto());
 
-            var lessonProgressDict = await _dbContext.UserLessonSettings
+            var lessonMetaDict = await _dbContext.Lessons
                 .AsNoTracking()
-                .Where(uls => uls.UserId == userId && allLessonIds.Contains(uls.LessonId))
-                .ToDictionaryAsync(uls => uls.LessonId, uls => (int)uls.Progress, ct);
-
-            var result = new Dictionary<Guid, int>();
-
-            foreach (var item in items)
-            {
-                if (!item.LessonIds.Any())
+                .Where(l => allLessonIds.Contains(l.Id))
+                .Select(l => new
                 {
-                    result[item.PublicId] = 0;
+                    l.Id,
+                    l.CardsCount,
+                    MemorizationProgress = l.UserLessonSettings
+                        .Where(uls => uls.UserId == userId)
+                        .Select(uls => (int?)uls.Progress)
+                        .FirstOrDefault() ?? 0
+                })
+                .ToDictionaryAsync(x => x.Id, ct);
+
+            var now = DateTime.UtcNow;
+
+            var fsrsByLessonDict = includeFsrsStats
+                ? await (
+                    from card in _dbContext.Cards.AsNoTracking()
+                    where allLessonIds.Contains(card.LessonId)
+                    from cs in _dbContext.CardStatistics.AsNoTracking()
+                        .Where(s => s.UserId == userId && (
+                            (s.CardId != null && s.CardId == card.Id) ||
+                            (s.CardId == null && card.TermId != null && card.DefinitionId != null
+                             && s.TermId == card.TermId && s.DefinitionId == card.DefinitionId)
+                        ))
+                    group cs by card.LessonId into g
+                    select new
+                    {
+                        LessonId = g.Key,
+                        LearningCount = g.Count(cs => cs.Status == CardProgressStatusType.Learning),
+                        ReviewCount = g.Count(cs => cs.Status == CardProgressStatusType.Review),
+                        RelearningCount = g.Count(cs => cs.Status == CardProgressStatusType.Relearning),
+                        DueCount = g.Count(cs =>
+                            (cs.Status == CardProgressStatusType.Learning
+                             || cs.Status == CardProgressStatusType.Review
+                             || cs.Status == CardProgressStatusType.Relearning)
+                            && cs.Due <= now)
+                    }
+                ).ToDictionaryAsync(x => x.LessonId, ct)
+                : new();
+
+            var result = new Dictionary<Guid, CollectionStatsDto>(collectionLessons.Count);
+
+            foreach (var item in collectionLessons)
+            {
+                int lessonCount = item.LessonIds.Count;
+                if (lessonCount == 0)
+                {
+                    result[item.PublicId] = new CollectionStatsDto();
                     continue;
                 }
 
-                var totalSum = item.LessonIds
-                    .Sum(lessonId => lessonProgressDict.TryGetValue(lessonId, out var progress) ? progress : 0);
+                int totalCards = 0;
+                long weightedMemorizationSum = 0;
+                int learningCount = 0;
+                int reviewCount = 0;
+                int relearningCount = 0;
+                int dueCount = 0;
 
-                int averageProgress = (int)(totalSum / item.LessonIds.Count);
-                result[item.PublicId] = averageProgress;
+                foreach (var lessonId in item.LessonIds)
+                {
+                    if (lessonMetaDict.TryGetValue(lessonId, out var meta))
+                    {
+                        totalCards += meta.CardsCount;
+                        weightedMemorizationSum += (long)meta.MemorizationProgress * meta.CardsCount;
+                    }
+
+                    if (includeFsrsStats && fsrsByLessonDict.TryGetValue(lessonId, out var fsrs))
+                    {
+                        learningCount += fsrs.LearningCount;
+                        reviewCount += fsrs.ReviewCount;
+                        relearningCount += fsrs.RelearningCount;
+                        dueCount += fsrs.DueCount;
+                    }
+                }
+
+                if (!includeFsrsStats || totalCards == 0)
+                {
+                    result[item.PublicId] = new CollectionStatsDto
+                    {
+                        LessonCount = lessonCount,
+                        CardCount = totalCards
+                    };
+                    continue;
+                }
+
+                int activeCards = learningCount + reviewCount + relearningCount;
+                int newCount = Math.Max(0, totalCards - activeCards);
+
+                byte memorizationPct = (byte)Math.Clamp((int)Math.Round((double)weightedMemorizationSum / totalCards), 0, 100);
+                int reviewPct = (int)Math.Round(reviewCount * 100.0 / totalCards);
+                int learningPct = (int)Math.Round(learningCount * 100.0 / totalCards);
+                int relearningPct = (int)Math.Round(relearningCount * 100.0 / totalCards);
+
+                int totalFsrsPct = reviewPct + learningPct + relearningPct;
+                if (totalFsrsPct > 100)
+                {
+                    int overflow = totalFsrsPct - 100;
+                    if (reviewPct >= learningPct && reviewPct >= relearningPct) reviewPct -= overflow;
+                    else if (learningPct >= relearningPct) learningPct -= overflow;
+                    else relearningPct -= overflow;
+                }
+
+                result[item.PublicId] = new CollectionStatsDto
+                {
+                    LessonCount = lessonCount,
+                    CardCount = totalCards,
+                    FsrsDueCount = dueCount,
+                    FsrsNewCount = newCount,
+                    MasteryProgressPercent = new MasteryProgressPercentDto
+                    {
+                        Memorization = memorizationPct,
+                        FsrsReview = (byte)Math.Clamp(reviewPct, 0, 100),
+                        FsrsLearning = (byte)Math.Clamp(learningPct, 0, 100),
+                        FsrsRelearning = (byte)Math.Clamp(relearningPct, 0, 100)
+                    }
+                };
             }
 
             return result;

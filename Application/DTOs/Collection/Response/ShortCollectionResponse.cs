@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Application.DTOs.Internal;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Collection.Response
 {
@@ -7,17 +8,22 @@ namespace Application.DTOs.Collection.Response
         [Required]
         public Guid Id { get; init; }
         [Required]
-        public string Title { get; init; }
+        public string Title { get; init; } = string.Empty;
+        public string? ImageUrl { get; init; }
         [Required]
         public int LessonCount { get; init; }
         [Required]
         public int CollectionCount { get; init; }
         [Required]
+        public int CardCount { get; init; }
+        [Required]
         public DateTime UpdatedAt { get; init; }
-        
         public DateTime? OpenedAt { get; init; }
-        public bool? IsAdded { get; init; }
-        public string? ImageUrl { get; init; }
-        public int? Progress { get; init; }
+        [Required]
+        public int FsrsDueCount { get; init; }
+        [Required]
+        public int FsrsNewCount { get; init; }
+        public bool IsAdded { get; init; }
+        public MasteryProgressPercentDto MasteryProgressPercent { get; init; }
     }
 }

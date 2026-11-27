@@ -271,6 +271,13 @@ namespace Application.Services
                 .Select(id => lessonMap[id])
                 .ToList();
 
+            var childIds = raw.ChildCollections.Select(ch => ch.PublicId).ToList();
+            var childStatsDict = childIds.Any()
+                ? await _collectionRepository.GetStatsForCollectionsAsync(userId, childIds, includeFsrsStats: true, ct)
+                : new Dictionary<Guid, CollectionStatsDto>();
+
+            var childProgresses = new List<int>(raw.ChildCollections.Count);
+
             var childResponses = raw.ChildCollections.Select(child =>
             {
                 var childLessonProgresses = child.ChildLessonPublicIds
@@ -279,20 +286,28 @@ namespace Application.Services
                     .ToList();
 
                 int childProgress = childLessonProgresses.Count > 0 ? (int)childLessonProgresses.Average() : 0;
+                childProgresses.Add(childProgress);
+
+                childStatsDict.TryGetValue(child.PublicId, out var stats);
 
                 return new ShortCollectionResponse
                 {
                     Id = child.PublicId,
                     Title = child.Title,
-                    LessonCount = child.LessonCount,
+                    ImageUrl = child.ImageUrl,
+                    LessonCount = stats?.LessonCount ?? child.LessonCount,
                     CollectionCount = child.CollectionCount,
-                    Progress = childProgress
+                    CardCount = stats?.CardCount ?? 0,
+                    OpenedAt = child.OpenedAt,
+                    FsrsDueCount = stats?.FsrsDueCount ?? 0,
+                    FsrsNewCount = stats?.FsrsNewCount ?? 0,
+                    MasteryProgressPercent = stats?.MasteryProgressPercent ?? new MasteryProgressPercentDto()
                 };
             }).ToList();
 
             var allItemProgresses = directLessons
                 .Select(l => l.Progress ?? 0)
-                .Concat(childResponses.Select(c => c.Progress ?? 0))
+                .Concat(childProgresses)
                 .ToList();
 
             int totalProgress = allItemProgresses.Count > 0 ? (int)allItemProgresses.Average() : 0;
@@ -380,26 +395,29 @@ namespace Application.Services
                 return new List<ShortCollectionResponse>();
 
             var collectionIds = rawCollections.Select(c => c.Id).ToList();
+            var statsDict = await _collectionRepository.GetStatsForCollectionsAsync(userId, collectionIds, isAttachProgress, ct);
 
-            Dictionary<Guid, int> progressDict = new();
-
-            if (isAttachProgress)
-                progressDict = await _collectionRepository.GetProgressForCollectionsAsync(userId, collectionIds, ct) ?? new Dictionary<Guid, int>();
-
-            return rawCollections.Select(c => new ShortCollectionResponse
+            return rawCollections.Select(c =>
             {
-                Id = c.Id,
-                Title = c.Title,
-                LessonCount = c.LessonCount,
-                CollectionCount = c.CollectionCount,
-                UpdatedAt = c.UpdatedAt,
-                OpenedAt = c.OpenedAt,
-                IsAdded = c.IsAdded,
-                ImageUrl = c.ImageUrl,
-                Progress = isAttachProgress && progressDict.TryGetValue(c.Id, out var p) ? p : null
+                statsDict.TryGetValue(c.Id, out var stats);
+
+                return new ShortCollectionResponse
+                {
+                    Id = c.Id,
+                    Title = c.Title,
+                    ImageUrl = c.ImageUrl,
+                    LessonCount = stats?.LessonCount ?? c.LessonCount,
+                    CollectionCount = c.CollectionCount,
+                    CardCount = stats?.CardCount ?? 0,
+                    UpdatedAt = c.UpdatedAt,
+                    OpenedAt = c.OpenedAt,
+                    FsrsDueCount = stats?.FsrsDueCount ?? 0,
+                    FsrsNewCount = stats?.FsrsNewCount ?? 0,
+                    IsAdded = c.IsAdded,
+                    MasteryProgressPercent = stats?.MasteryProgressPercent ?? new MasteryProgressPercentDto()
+                };
             }).ToList();
         }
-
         #endregion
 
         #region UserCollictionAccess

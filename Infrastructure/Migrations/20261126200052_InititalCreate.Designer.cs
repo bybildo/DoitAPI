@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260920102458_AddCollactionToSomeTables")]
-    partial class AddCollactionToSomeTables
+    [Migration("20261126200052_InititalCreate")]
+    partial class InititalCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -24,6 +24,7 @@ namespace Infrastructure.Migrations
                 .HasAnnotation("ProductVersion", "8.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Domain.Entities.Card", b =>
@@ -137,6 +138,91 @@ namespace Infrastructure.Migrations
                     b.ToTable("CardStatistics");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Collection", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("CopyFromId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("text");
+
+                    b.Property<short>("Level")
+                        .HasColumnType("smallint");
+
+                    b.Property<long?>("ParentCollectionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Password")
+                        .HasColumnType("text");
+
+                    b.Property<byte>("PrivacyType")
+                        .HasColumnType("smallint");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CopyFromId");
+
+                    b.HasIndex("ParentCollectionId");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex(new[] { "Title" }, "IX_Collections_Title_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Title" }, "IX_Collections_Title_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Title" }, "IX_Collections_Title_GIN"), new[] { "gin_trgm_ops" });
+
+                    b.ToTable("Collections");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CollectionLesson", b =>
+                {
+                    b.Property<long>("CollectionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("LessonId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("CollectionId", "LessonId");
+
+                    b.HasIndex("LessonId");
+
+                    b.ToTable("CollectionLessons");
+                });
+
             modelBuilder.Entity("Domain.Entities.Collocation", b =>
                 {
                     b.Property<long>("Id")
@@ -160,6 +246,11 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("Text")
                         .IsUnique();
+
+                    b.HasIndex(new[] { "Text" }, "IX_Collocations_Text_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Text" }, "IX_Collocations_Text_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Text" }, "IX_Collocations_Text_GIN"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("Collocations");
                 });
@@ -205,6 +296,12 @@ namespace Infrastructure.Migrations
                     b.Property<int>("AllTimeScore")
                         .HasColumnType("integer");
 
+                    b.Property<int>("CardsCount")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("CopyFromId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -227,6 +324,10 @@ namespace Infrastructure.Migrations
 
                     b.Property<bool>("IsHavePictures")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Password")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<byte>("Privacy")
                         .HasColumnType("smallint");
@@ -255,12 +356,19 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CopyFromId");
+
                     b.HasIndex("PublicId")
                         .IsUnique();
 
                     b.HasIndex("TopicId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex(new[] { "Title" }, "IX_Lessons_Title_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Title" }, "IX_Lessons_Title_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Title" }, "IX_Lessons_Title_GIN"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("Lessons");
                 });
@@ -389,6 +497,11 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Text")
                         .IsUnique();
 
+                    b.HasIndex(new[] { "Text" }, "IX_Tags_Text_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Text" }, "IX_Tags_Text_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Text" }, "IX_Tags_Text_GIN"), new[] { "gin_trgm_ops" });
+
                     b.ToTable("Tags");
                 });
 
@@ -411,6 +524,11 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex(new[] { "Name" }, "IX_Topics_Name_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Name" }, "IX_Topics_Name_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Name" }, "IX_Topics_Name_GIN"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("Topics");
                 });
@@ -483,7 +601,74 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Username")
                         .IsUnique();
 
+                    b.HasIndex(new[] { "Name" }, "IX_Users_Name_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Name" }, "IX_Users_Name_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Name" }, "IX_Users_Name_GIN"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex(new[] { "Username" }, "IX_Users_Username_GIN");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Username" }, "IX_Users_Username_GIN"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Username" }, "IX_Users_Username_GIN"), new[] { "gin_trgm_ops" });
+
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("Domain.Entities.UserCollectionAccess", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CollectionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "CollectionId");
+
+                    b.HasIndex("CollectionId");
+
+                    b.ToTable("UserCollectionAccesses");
+                });
+
+            modelBuilder.Entity("Domain.Entities.UserCollectionSettings", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CollectionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsFavorite")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "CollectionId");
+
+                    b.HasIndex("CollectionId", "OpenedAt");
+
+                    b.ToTable("UserCollectionSettings");
+                });
+
+            modelBuilder.Entity("Domain.Entities.UserLessonAccess", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("LessonId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "LessonId");
+
+                    b.HasIndex("LessonId");
+
+                    b.ToTable("UserLessonAccesses");
                 });
 
             modelBuilder.Entity("Domain.Entities.UserLessonSettings", b =>
@@ -508,6 +693,9 @@ namespace Infrastructure.Migrations
 
                     b.Property<DateTime?>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<short>("Progress")
+                        .HasColumnType("smallint");
 
                     b.HasKey("UserId", "LessonId");
 
@@ -586,6 +774,50 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Collection", b =>
+                {
+                    b.HasOne("Domain.Entities.Collection", "CopyFrom")
+                        .WithMany()
+                        .HasForeignKey("CopyFromId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Domain.Entities.Collection", "ParentCollection")
+                        .WithMany("ChildCollections")
+                        .HasForeignKey("ParentCollectionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CopyFrom");
+
+                    b.Navigation("ParentCollection");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CollectionLesson", b =>
+                {
+                    b.HasOne("Domain.Entities.Collection", "Collection")
+                        .WithMany("CollectionLessons")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Lesson", "Lesson")
+                        .WithMany("CollectionLessons")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("Lesson");
+                });
+
             modelBuilder.Entity("Domain.Entities.CollocationAudio", b =>
                 {
                     b.HasOne("Domain.Entities.Collocation", "Collocation")
@@ -599,6 +831,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Lesson", b =>
                 {
+                    b.HasOne("Domain.Entities.Lesson", "CopyFrom")
+                        .WithMany()
+                        .HasForeignKey("CopyFromId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Domain.Entities.Topic", "Topic")
                         .WithMany("Lessons")
                         .HasForeignKey("TopicId")
@@ -633,6 +870,8 @@ namespace Infrastructure.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("LessonId");
                         });
+
+                    b.Navigation("CopyFrom");
 
                     b.Navigation("LanguageDirection");
 
@@ -701,6 +940,63 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserCollectionAccess", b =>
+                {
+                    b.HasOne("Domain.Entities.Collection", "Collection")
+                        .WithMany("UserCollectionAccess")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany("UserCollectionAccess")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Domain.Entities.UserCollectionSettings", b =>
+                {
+                    b.HasOne("Domain.Entities.Collection", "Collection")
+                        .WithMany("UserCollectionSettings")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany("UserCollectionSettings")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Domain.Entities.UserLessonAccess", b =>
+                {
+                    b.HasOne("Domain.Entities.Lesson", "Lesson")
+                        .WithMany("UserLessonAccess")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany("UserLessonAccess")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserLessonSettings", b =>
                 {
                     b.HasOne("Domain.Entities.Lesson", "Lesson")
@@ -736,6 +1032,17 @@ namespace Infrastructure.Migrations
                     b.Navigation("Statistics");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Collection", b =>
+                {
+                    b.Navigation("ChildCollections");
+
+                    b.Navigation("CollectionLessons");
+
+                    b.Navigation("UserCollectionAccess");
+
+                    b.Navigation("UserCollectionSettings");
+                });
+
             modelBuilder.Entity("Domain.Entities.Collocation", b =>
                 {
                     b.Navigation("CollocationAudios");
@@ -745,7 +1052,11 @@ namespace Infrastructure.Migrations
                 {
                     b.Navigation("Cards");
 
+                    b.Navigation("CollectionLessons");
+
                     b.Navigation("LessonTags");
+
+                    b.Navigation("UserLessonAccess");
 
                     b.Navigation("UserLessonSettings");
                 });
@@ -763,6 +1074,12 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {
                     b.Navigation("Lessons");
+
+                    b.Navigation("UserCollectionAccess");
+
+                    b.Navigation("UserCollectionSettings");
+
+                    b.Navigation("UserLessonAccess");
 
                     b.Navigation("UserLessonSettings");
 
