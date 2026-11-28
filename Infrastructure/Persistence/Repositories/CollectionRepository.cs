@@ -136,10 +136,11 @@ namespace Infrastructure.Persistence.Repositories
                     TitleGuidResponse = c.CopyFrom != null && c.CopyFrom.PrivacyType == PrivacyType.Public ? new TitleGuidResponse() { Guid = c.CopyFrom.PublicId, Title = c.CopyFrom.Title } : null,
 
                     AuthorId = c.User.PublicId,
-                    AuthorName = c.User.Username ?? string.Empty,
+                    AuthorName = c.User.Name ?? string.Empty,
                     AuthorUrl = c.User.PictureUrl ?? string.Empty,
                     IsAuthor = c.UserId == userId,
 
+                    CreatedAt = c.CreatedAt,
                     UpdatedAt = c.UpdatedAt,
                     IsFavorite = c.UserCollectionSettings.Any(s => s.UserId == userId && s.IsFavorite),
                     LastOpenedAt = c.UserCollectionSettings
@@ -158,6 +159,7 @@ namespace Infrastructure.Persistence.Repositories
                         CollectionCount = child.ChildCollections.Count,
                         LessonCount = child.CollectionLessons.Count,
                         ImageUrl = child.ImageUrl,
+                        UpdatedAt = child.UpdatedAt,
                         OpenedAt = child.UserCollectionSettings
                             .Where(s => s.UserId == userId)
                             .Select(s => (DateTime?)s.OpenedAt)

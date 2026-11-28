@@ -24,6 +24,7 @@ namespace Application.DTOs.Collection.Response
         public string AuthorUrl { get; set; }
         public bool IsAuthor { get; set; }
 
+        public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
         public DateTime? LastOpenedAt { get; set; }
 
@@ -39,6 +40,7 @@ namespace Application.DTOs.Collection.Response
         public int LessonCount { get; set; }
         public List<Guid> ChildLessonPublicIds { get; set; } = new();
 
+        public DateTime? UpdatedAt { get; init; }
         public DateTime? OpenedAt { get; init; }
         public string? ImageUrl { get; init; }
     }

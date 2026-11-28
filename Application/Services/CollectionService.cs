@@ -267,59 +267,54 @@ namespace Application.Services
             var lessonMap = lessons.ToDictionary(l => l.Id);
 
             var directLessons = raw.DirectLessonPublicIds
-                .Where(id => lessonMap.ContainsKey(id))
+                .Where(lessonMap.ContainsKey)
                 .Select(id => lessonMap[id])
                 .ToList();
 
-            var childIds = raw.ChildCollections.Select(ch => ch.PublicId).ToList();
-            var childStatsDict = childIds.Any()
-                ? await _collectionRepository.GetStatsForCollectionsAsync(userId, childIds, includeFsrsStats: true, ct)
-                : new Dictionary<Guid, CollectionStatsDto>();
-
-            var childProgresses = new List<int>(raw.ChildCollections.Count);
-
             var childResponses = raw.ChildCollections.Select(child =>
             {
-                var childLessonProgresses = child.ChildLessonPublicIds
-                    .Where(id => lessonMap.ContainsKey(id))
-                    .Select(id => lessonMap[id].Progress ?? 0)
+                var childLessons = child.ChildLessonPublicIds
+                    .Where(lessonMap.ContainsKey)
+                    .Select(id => lessonMap[id])
                     .ToList();
 
-                int childProgress = childLessonProgresses.Count > 0 ? (int)childLessonProgresses.Average() : 0;
-                childProgresses.Add(childProgress);
-
-                childStatsDict.TryGetValue(child.PublicId, out var stats);
+                var childMastery = AggregateLessonsMastery(childLessons);
 
                 return new ShortCollectionResponse
                 {
                     Id = child.PublicId,
                     Title = child.Title,
                     ImageUrl = child.ImageUrl,
-                    LessonCount = stats?.LessonCount ?? child.LessonCount,
+                    LessonCount = child.LessonCount,
                     CollectionCount = child.CollectionCount,
-                    CardCount = stats?.CardCount ?? 0,
+                    CardCount = childLessons.Sum(l => l.CardsCount),
+                    UpdatedAt = child.UpdatedAt.Value,
                     OpenedAt = child.OpenedAt,
-                    FsrsDueCount = stats?.FsrsDueCount ?? 0,
-                    FsrsNewCount = stats?.FsrsNewCount ?? 0,
-                    MasteryProgressPercent = stats?.MasteryProgressPercent ?? new MasteryProgressPercentDto()
+                    FsrsDueCount = childLessons.Sum(l => l.FsrsDueCount),
+                    FsrsNewCount = childLessons.Sum(l => l.FsrsNewCount),
+                    MasteryProgressPercent = childMastery
                 };
             }).ToList();
 
-            var allItemProgresses = directLessons
-                .Select(l => l.Progress ?? 0)
-                .Concat(childProgresses)
+            var allAccessibleLessons = directLessons
+                .Concat(raw.ChildCollections
+                    .SelectMany(ch => ch.ChildLessonPublicIds)
+                    .Where(lessonMap.ContainsKey)
+                    .Select(id => lessonMap[id]))
+                .DistinctBy(l => l.Id)
                 .ToList();
 
-            int totalProgress = allItemProgresses.Count > 0 ? (int)allItemProgresses.Average() : 0;
+            var totalMastery = AggregateLessonsMastery(allAccessibleLessons);
+            int totalCardsCount = allAccessibleLessons.Sum(l => l.CardsCount);
 
             return new CollectionResponse
             {
                 Id = raw.PublicId,
                 Title = raw.Title,
                 Description = raw.Description,
+                MasteryProgress = totalMastery,
                 LessonCount = raw.LessonCount,
                 CollectionCount = raw.CollectionCount,
-                Progress = totalProgress,
                 ParentCollectionId = raw.ParentPublicId,
                 TitleGuidResponse = raw.TitleGuidResponse,
                 Child = childResponses,
@@ -331,7 +326,59 @@ namespace Application.Services
                 PrivacyType = raw.PrivacyType,
                 IsAuthor = raw.UserId == userId,
                 UpdatedAt = raw.UpdatedAt,
-                LastOpenedAt = raw.LastOpenedAt
+                LastOpenedAt = raw.LastOpenedAt,
+                CreatedAt = raw.CreatedAt,
+                CardCount = totalCardsCount
+            };
+        }
+
+        private static MasteryProgressPercentDto AggregateLessonsMastery(List<LessonsShortListResponse> lessons)
+        {
+            if (lessons.Count == 0)
+                return new MasteryProgressPercentDto();
+
+            int totalCards = lessons.Sum(l => l.CardsCount);
+            double memSum = 0, revSum = 0, learnSum = 0, relearnSum = 0;
+
+            if (totalCards > 0)
+            {
+                foreach (var l in lessons)
+                {
+                    if (l.CardsCount == 0 || l.MasteryProgressPercent == null) continue;
+                    memSum += l.MasteryProgressPercent.Memorization * l.CardsCount;
+                    revSum += l.MasteryProgressPercent.FsrsReview * l.CardsCount;
+                    learnSum += l.MasteryProgressPercent.FsrsLearning * l.CardsCount;
+                    relearnSum += l.MasteryProgressPercent.FsrsRelearning * l.CardsCount;
+                }
+
+                memSum /= totalCards;
+                revSum /= totalCards;
+                learnSum /= totalCards;
+                relearnSum /= totalCards;
+            }
+            else
+            {
+                memSum = lessons.Average(l => l.MasteryProgressPercent?.Memorization ?? 0);
+            }
+
+            int reviewPct = (int)Math.Round(revSum);
+            int learningPct = (int)Math.Round(learnSum);
+            int relearningPct = (int)Math.Round(relearnSum);
+
+            int overflow = (reviewPct + learningPct + relearningPct) - 100;
+            if (overflow > 0)
+            {
+                if (reviewPct >= learningPct && reviewPct >= relearningPct) reviewPct -= overflow;
+                else if (learningPct >= relearningPct) learningPct -= overflow;
+                else relearningPct -= overflow;
+            }
+
+            return new MasteryProgressPercentDto
+            {
+                Memorization = (byte)Math.Clamp((int)Math.Round(memSum), 0, 100),
+                FsrsReview = (byte)Math.Clamp(reviewPct, 0, 100),
+                FsrsLearning = (byte)Math.Clamp(learningPct, 0, 100),
+                FsrsRelearning = (byte)Math.Clamp(relearningPct, 0, 100)
             };
         }
 

@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Lessons.Responses;
+﻿using Application.DTOs.Internal;
+using Application.DTOs.Lessons.Responses;
 using Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 
@@ -12,11 +13,13 @@ namespace Application.DTOs.Collection.Response
         required public string Title { get; init; }
         required public string? Description { get; init; }
         [Required]
-        required public int Progress { get; init; }
+        required public MasteryProgressPercentDto MasteryProgress { get; init; }
         [Required]
         required public int LessonCount {  get; init; }
         [Required]
         required public int CollectionCount { get; init; }
+        [Required]
+        required public int CardCount { get; init; }
 
         [Required]
         required public PrivacyType PrivacyType { get; init; }
@@ -31,6 +34,9 @@ namespace Application.DTOs.Collection.Response
         required public string AuthorUrl { get; init; }
         [Required]
         required public bool IsAuthor { get; init; }
+
+        [Required]
+        required public DateTime CreatedAt { get; init; }
 
         [Required]
         required public DateTime UpdatedAt { get; init; }

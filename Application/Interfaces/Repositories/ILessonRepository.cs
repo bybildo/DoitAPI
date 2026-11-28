@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Lessons.Requests;
+﻿using Application.DTOs.Internal;
+using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Domain.Entities;
@@ -20,14 +21,15 @@ namespace Application.Interfaces.Repositories
         Task<List<Lesson>> GetLessonsByPublicIdsAsync(List<Guid> publicIds, CancellationToken ct);
         Task<List<Lesson>> GetListByIdsAsync(long userId, List<Guid> ids, CancellationToken ct);
         Task AddUserLessonSettingsAsync(UserLessonSettings userLessonSettings, CancellationToken ct);
-        Task<List<Lesson>> GetListByUserIdAsync(long userId, int? limit, CancellationToken ct);
-        Task<List<Lesson>> GetListByUserIdAsync(long userId, long? whereFromUserId, int? limit, LessonSortType sortType, CancellationToken ct);
-        Task<List<Lesson>> GetListByTitleAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
+        Task<List<ShortLessonRawData>> GetListByUserIdAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<ShortLessonRawData>> GetListByUserIdAsync(long userId, long? whereFromUserId, int? limit, LessonSortType sortType, CancellationToken ct);
+        Task<List<ShortLessonRawData>> GetListByTitleAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
         Task<List<LessonDraft>> GetDraftsListByUserIdAsync(long userId, int? limit, CancellationToken ct);
-        Task<List<Lesson>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct);
-        Task<List<Lesson>> GetLatestListByUserIdAsync(long userId, int? limit, CancellationToken ct);
-        Task<List<Lesson>> GetPopularListAsync(long userId, int? limit, CancellationToken ct);
-        Task<List<Lesson>> GetWeekPopularListAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<ShortLessonRawData>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<ShortLessonRawData>> GetLatestListByUserIdAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<ShortLessonRawData>> GetPopularListAsync(long userId, int? limit, CancellationToken ct);
+        Task<List<ShortLessonRawData>> GetWeekPopularListAsync(long userId, int? limit, CancellationToken ct);
+        Task<Dictionary<long, LessonFsrsStatsDto>> GetFsrsStatsForLessonsAsync(long userId, List<ShortLessonRawData> lessons, CancellationToken ct);
         Task UpdateAllScoresAsync(CancellationToken ct);
     }
 }
