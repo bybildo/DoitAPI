@@ -328,7 +328,8 @@ namespace Application.Services
                 UpdatedAt = raw.UpdatedAt,
                 LastOpenedAt = raw.LastOpenedAt,
                 CreatedAt = raw.CreatedAt,
-                CardCount = totalCardsCount
+                CardCount = totalCardsCount,
+                ImageUrl = raw.ImageUrl
             };
         }
 
@@ -382,12 +383,43 @@ namespace Application.Services
             };
         }
 
+        public async Task UpdateCollectionInformation(long userId, UpdateCollectionInformationRequest request, CancellationToken ct)
+        {
+            var collection = await _collectionRepository.GetByPublicIdAsync(request.CollectionId, ct);
+
+            if (collection == null || collection.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.CollectionDoesNotExist);
+
+            if (request.Title != null && (request.Title.Length > LessonConstants.MaxTitleLength || request.Title.Length == 0))
+                throw new EntityCreationException("Title must be between 2 and" + LessonConstants.MaxTitleLength + " characters.");
+
+            if (request.Description != null && request.Description.Length > LessonConstants.MaxDescriptionLength)
+                throw new EntityCreationException("Description mus  t be less than" + LessonConstants.MaxDescriptionLength + " characters.");
+
+            if (request.Title != null) collection.Title = request.Title;
+            if (request.Description != null) collection.Description = request.Description;
+            if (request.Privacy != null)
+            {
+                await SetPrivacyAsync(collection, new SetPrivacyCollectionRequest()
+                {
+                    PrivacyType = request.Privacy.Value,
+                    Password = request.Password,
+                    UsersIds = request.UsersIds
+                }, ct);
+            }
+
+            if (request.Title != null || request.Description != null || request.Privacy != null)
+                collection.UpdatedAt = DateTime.UtcNow;
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
         public async Task<string> UpdateCollectionImageAsync(long userId, Guid collectionId, Stream image, CancellationToken ct)
         {
             var collection = await _collectionRepository.GetByPublicIdAsync(collectionId, ct);
 
             if (collection == null || collection.User.Id != userId)
-                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+                throw new EntityNotFoundException(DomainErrors.CollectionDoesNotExist);
 
             var imageUrl = await _fileStorageService.UploadImageAsync(image, collection.PublicId.ToString(), UploadType.CollectionImage, ct);
 
@@ -477,8 +509,13 @@ namespace Application.Services
                 throw new EntityNotFoundException("Collection not found or access denied.");
 
             if (collection.ParentCollection != null)
-                throw new EntityCreationException("This folder inherits access from the parent folder.");
+                    throw new EntityCreationException("This folder inherits access from the parent folder.");
 
+            await SetPrivacyAsync(collection, request, ct);
+        }
+
+        private async Task SetPrivacyAsync(Collection collection, SetPrivacyCollectionRequest request, CancellationToken ct) 
+        { 
             collection.PrivacyType = request.PrivacyType;
 
             if (request.PrivacyType == PrivacyType.ByPassword)
@@ -519,16 +556,29 @@ namespace Application.Services
         private async Task<List<long>> UpdateAccessAsync(Collection collection, List<Guid> accessUsers, CancellationToken ct)
         {
             var newUserIds = accessUsers.Any() ? await _userRepository.GetIdsByPublicIdsAsync(accessUsers, ct) : new List<long>();
-            var oldUserIds = await _privacyService.GetExistingAccessUserIdsAsync(collection.Id, ct);
-
             var newUserSet = new HashSet<long>(newUserIds);
+
+            if (collection.UserCollectionAccess.Any())
+            {
+                var removedAccesses = collection.UserCollectionAccess.Where(a => !newUserSet.Contains(a.UserId)).ToList();
+                foreach (var item in removedAccesses)
+                    collection.UserCollectionAccess.Remove(item);
+
+                var existingUserSet = new HashSet<long>(collection.UserCollectionAccess.Select(a => a.UserId));
+                foreach (var id in newUserSet.Where(id => !existingUserSet.Contains(id)))
+                    collection.UserCollectionAccess.Add(new UserCollectionAccess(id, collection));
+
+                return newUserIds;
+            }
+
+            var oldUserIds = await _privacyService.GetExistingAccessUserIdsAsync(collection.Id, ct);
             var oldUserSet = new HashSet<long>(oldUserIds);
 
             var addedAccesses = newUserSet.Where(id => !oldUserSet.Contains(id)).Select(id => new UserCollectionAccess(id, collection)).ToList();
-            var removedAccesses = oldUserSet.Where(id => !newUserSet.Contains(id)).Select(id => new UserCollectionAccess(id, collection)).ToList();
+            var removedOldAccesses = oldUserSet.Where(id => !newUserSet.Contains(id)).Select(id => new UserCollectionAccess(id, collection)).ToList();
 
             if (addedAccesses.Any()) await _privacyService.AddUsersAccessAsync(addedAccesses, ct, false);
-            if (removedAccesses.Any()) await _privacyService.DeleteUserAccessAsync(removedAccesses, ct, false);
+            if (removedOldAccesses.Any()) await _privacyService.DeleteUserAccessAsync(removedOldAccesses, ct, false);
 
             return newUserIds;
         }
@@ -579,13 +629,13 @@ namespace Application.Services
             var collection = await _collectionRepository.GetByPublicIdWithUserSettingsAsync(request.MaterialId, userId, ct);
 
             if (collection == null)
-                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+                throw new EntityNotFoundException(DomainErrors.CollectionDoesNotExist);
 
             var existingSettings = collection.UserCollectionSettings.FirstOrDefault();
             if (existingSettings == null)
             {
                 var newSettings = new UserCollectionSettings(userId, collection.Id) { IsFavorite = request.IsFavorite };
-                await _collectionRepository.AddUserCollectionSettingsAsync (newSettings, ct);
+                await _collectionRepository.AddUserCollectionSettingsAsync(newSettings, ct);
             }
             else
                 existingSettings.IsFavorite = request.IsFavorite;

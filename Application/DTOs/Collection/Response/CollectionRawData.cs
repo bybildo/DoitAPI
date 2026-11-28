@@ -18,6 +18,7 @@ namespace Application.DTOs.Collection.Response
         public List<long> AllowedUserIds { get; set; } = new();
         public TitleGuidResponse? TitleGuidResponse { get; set; }
 
+        public string ImageUrl { get; set; }
         public bool IsFavorite { get; set; }
         public Guid? AuthorId { get; set; }
         public string AuthorName { get; set; }

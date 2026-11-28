@@ -89,6 +89,15 @@ namespace WebApi.Controllers
 
             return Ok(new { Url = newImageUrl });
         }
+
+        [HttpPatch]
+        [Authorize]
+        public async Task<IActionResult> UpdateLessonInformation([FromBody] UpdateCollectionInformationRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _collectionService.UpdateCollectionInformation(userId, request, ct);
+            return Ok();
+        }
         #endregion
 
         #region Access

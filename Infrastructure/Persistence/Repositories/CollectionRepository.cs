@@ -135,6 +135,7 @@ namespace Infrastructure.Persistence.Repositories
                     AllowedUserIds = c.UserCollectionAccess.Select(uca => uca.UserId).ToList(),
                     TitleGuidResponse = c.CopyFrom != null && c.CopyFrom.PrivacyType == PrivacyType.Public ? new TitleGuidResponse() { Guid = c.CopyFrom.PublicId, Title = c.CopyFrom.Title } : null,
 
+                    ImageUrl = c.ImageUrl,
                     AuthorId = c.User.PublicId,
                     AuthorName = c.User.Name ?? string.Empty,
                     AuthorUrl = c.User.PictureUrl ?? string.Empty,

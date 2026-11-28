@@ -44,6 +44,7 @@ namespace Application.DTOs.Collection.Response
 
         required public TitleGuidResponse? TitleGuidResponse { get; init; }
 
+        required public string ImageUrl { get; init; }
         required public Guid? ParentCollectionId { get; init; }
         required public List<ShortCollectionResponse> Child { get; init; }
         required public List<LessonsShortListResponse> Lessons { get; init; }
