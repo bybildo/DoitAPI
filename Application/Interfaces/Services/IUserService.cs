@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Search.Requests;
+﻿using Application.DTOs.Internal;
+using Application.DTOs.Search.Requests;
 using Application.DTOs.User.Request;
 using Application.DTOs.User.Response;
 using Application.DTOs.Users.Responses;
@@ -15,5 +16,6 @@ namespace Application.Interfaces.Services
         Task<bool> IsUsernameValidAsync(string username, CancellationToken cancellationToken);
         Task UpdateImageAsync(long userId, string imageUrl, CancellationToken cancellationToken);
         Task<ProfileUserInfoResponse> GetProfileUserInfoAsync(Guid publicUserId, CancellationToken cancellationToken);
+        Task<long> CreateUser(CreateUserRequest request, CancellationToken ct);
     }
 }

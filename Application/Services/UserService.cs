@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Search.Requests;
+﻿using Application.DTOs.Internal;
+using Application.DTOs.Search.Requests;
 using Application.DTOs.User.Request;
 using Application.DTOs.User.Response;
 using Application.DTOs.Users.Responses;
@@ -7,18 +8,21 @@ using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
 using Domain.Constants;
+using Domain.Entities;
 
 namespace Application.Services
 {
     public class UserService : IUserService
     {
         private readonly IUserRepository _userRepository;
+        private readonly IUserAuthRepository _userAuthRepository;
         private readonly IUnitOfWork _unitOfWork;
 
-        public UserService(IUserRepository userService, IUnitOfWork unitOfWork)
+        public UserService(IUserRepository userService, IUnitOfWork unitOfWork, IUserAuthRepository userAuthRepository)
         {
             _userRepository = userService;
             _unitOfWork = unitOfWork;
+            _userAuthRepository = userAuthRepository;
         }
 
         #region Get
@@ -129,6 +133,15 @@ namespace Application.Services
         {
             var usernameTaken = await _userRepository.IsUsernameTakenAsync(username, cancellationToken);
             return !usernameTaken;
+        }
+
+        public async Task<long> CreateUser(CreateUserRequest request, CancellationToken ct)
+        {
+            var user = new User(request.Email, request.Username, request.Name, request.ImageUrl);
+            await _userAuthRepository.AddAsync(user, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return user.Id;
         }
     }
 }

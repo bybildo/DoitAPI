@@ -44,6 +44,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddHttpClient();
 
+builder.Services.AddHostedService<PopulatingDatabaseWithTestDataJob>();
 builder.Services.AddHostedService<RecommendationRecalculationJob>();
 builder.Services.AddSingleton<IJwtService, JwtService>();
 builder.Services.AddSingleton<IFsrsService, FsrsService>();
