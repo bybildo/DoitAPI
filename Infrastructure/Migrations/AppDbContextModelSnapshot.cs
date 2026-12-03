@@ -650,6 +650,29 @@ namespace Infrastructure.Migrations
                     b.ToTable("UserCollectionSettings");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserCollectionSubscriptions", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CollectionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ParentCollectionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("SignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "CollectionId");
+
+                    b.HasIndex("ParentCollectionId");
+
+                    b.HasIndex("CollectionId", "SignedAt");
+
+                    b.ToTable("UserCollectionSubscriptions");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserLessonAccess", b =>
                 {
                     b.Property<long>("UserId")
@@ -975,6 +998,32 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserCollectionSubscriptions", b =>
+                {
+                    b.HasOne("Domain.Entities.Collection", "Collection")
+                        .WithMany("UserCollectionSubscriptions")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Collection", "ParentCollection")
+                        .WithMany()
+                        .HasForeignKey("ParentCollectionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany("UserCollectionSubscriptions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("ParentCollection");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserLessonAccess", b =>
                 {
                     b.HasOne("Domain.Entities.Lesson", "Lesson")
@@ -1038,6 +1087,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("UserCollectionAccess");
 
                     b.Navigation("UserCollectionSettings");
+
+                    b.Navigation("UserCollectionSubscriptions");
                 });
 
             modelBuilder.Entity("Domain.Entities.Collocation", b =>
@@ -1075,6 +1126,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("UserCollectionAccess");
 
                     b.Navigation("UserCollectionSettings");
+
+                    b.Navigation("UserCollectionSubscriptions");
 
                     b.Navigation("UserLessonAccess");
 

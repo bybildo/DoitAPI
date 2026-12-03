@@ -14,6 +14,9 @@ namespace Application.Interfaces.Repositories
         Task<Collection> GetByPublicIdWithAllAccessAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection> GetByPublicIdWithDetailsAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection?> GetByPublicIdWithItemsAsync(Guid publicId, CancellationToken cancellationToken);
+        Task<Collection?> GetByPublicIdWithSubscriptionAsync(Guid publicId, long userId, CancellationToken cancellationToken);
+        Task AddUserCollectionSubscriptionAsync(UserCollectionSubscriptions subs, CancellationToken cancellationToken);
+        Task RemoveUserCollectionSubscription(UserCollectionSubscriptions subscription, CancellationToken ct);
         Task<List<Collection>> GetByPublicIdsWithChildAndUserAccessAsync(long userId, List<Guid> publicIds, CancellationToken cancellationToken);
         Task TouchOpenTimeAsync(long userId, long collectionId, CancellationToken ct);
         Task<Collection?> GetByPublicIdWithDetailsAndItemsAsync(Guid publicId, CancellationToken cancellationToken);
@@ -22,12 +25,11 @@ namespace Application.Interfaces.Repositories
         Task<Collection?> GetByPublicIdWithUserSettingsAsync(Guid publicId, long userId, CancellationToken cancellationToken);
         Task AddUserCollectionSettingsAsync(UserCollectionSettings settings, CancellationToken cancellationToken);
         Task<CollectionRawData?> GetCollectionRawDataAsync(Guid collectionId, long userId, CancellationToken ct);
-        Task<List<ShortCollectionRawData>> GetMyCollectionBySearchRequestRawAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetMyCollectionByOpenAndSearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetMyCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetLastOpenCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetUserCollectionsRawAsync(long userId, Guid fromUserId, SearchRequest req, CancellationToken ct);
-        Task<List<ShortCollectionRawData>> GetCollectionBySearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct);
+        Task<List<SearchShortCollectionResponse>> GetMyCollectionsBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct);
         Task<Dictionary<Guid, CollectionStatsDto>> GetStatsForCollectionsAsync(long userId, List<Guid> collectionPublicIds, bool includeFsrsStats, CancellationToken ct);
     }
 }

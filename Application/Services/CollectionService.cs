@@ -292,7 +292,8 @@ namespace Application.Services
                     OpenedAt = child.OpenedAt,
                     FsrsDueCount = childLessons.Sum(l => l.FsrsDueCount),
                     FsrsNewCount = childLessons.Sum(l => l.FsrsNewCount),
-                    MasteryProgressPercent = childMastery
+                    MasteryProgressPercent = childMastery,
+                    IsSubscribe = child.IsSubscribe
                 };
             }).ToList();
 
@@ -329,7 +330,8 @@ namespace Application.Services
                 LastOpenedAt = raw.LastOpenedAt,
                 CreatedAt = raw.CreatedAt,
                 CardCount = totalCardsCount,
-                ImageUrl = raw.ImageUrl
+                ImageUrl = raw.ImageUrl,
+                IsSubscribe = raw.IsSubscribe
             };
         }
 
@@ -450,17 +452,18 @@ namespace Application.Services
             return await AttachProgressAsync(userId, rawCollections, ct);
         }
 
-        public async Task<List<ShortCollectionResponse>> GetCollectionBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
+        public async Task<List<SearchShortCollectionResponse>> GetMyCollectionBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct)
         {
-            var rawCollections = await _collectionRepository.GetCollectionBySearchRequestRawAsync(userId, searchRequest, ct);
-            return await AttachProgressAsync(userId, rawCollections, ct, searchRequest.InteractedOnly);
+            var rawCollections = await _collectionRepository.GetMyCollectionsBySearchRequestAsync(userId, searchRequest, ct);
+            return rawCollections;
         }
 
-        public async Task<List<ShortCollectionResponse>> GetMyCollectionBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct)
-        {
-            var rawCollections = await _collectionRepository.GetMyCollectionBySearchRequestRawAsync(userId, searchRequest, ct);
-            return await AttachProgressAsync(userId, rawCollections, ct, searchRequest.InteractedOnly);
-        }
+        // Змінити під пошук
+        //public async Task<List<ShortCollectionResponse>> GetCollectionBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
+        //{
+        //    var rawCollections = await _collectionRepository.GetMyCollectionsBySearchRequestAsync(userId, new SearchWithLessonOrCollectionRequest(), ct);
+        //    return await AttachProgressAsync(userId, rawCollections, ct, searchRequest.InteractedOnly);
+        //}
 
         public async Task<List<ShortCollectionResponse>> GetMyCollectionByOpenAndSearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
         {
@@ -492,7 +495,7 @@ namespace Application.Services
                     OpenedAt = c.OpenedAt,
                     FsrsDueCount = stats?.FsrsDueCount ?? 0,
                     FsrsNewCount = stats?.FsrsNewCount ?? 0,
-                    IsAdded = c.IsAdded,
+                    IsSubscribe = c.IsSubscribe,
                     MasteryProgressPercent = stats?.MasteryProgressPercent ?? new MasteryProgressPercentDto()
                 };
             }).ToList();
@@ -639,6 +642,70 @@ namespace Application.Services
             }
             else
                 existingSettings.IsFavorite = request.IsFavorite;
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+        #endregion
+
+        #region UserCollectionSubscibe
+        public async Task SubscribeToCollection(long userId, Guid collectionId, Guid? parentId, CancellationToken ct)
+        {
+            if (collectionId == parentId)
+                throw new EntityNotFoundException("You cannot place a subscription in this folder.");
+
+            var collection = await _collectionRepository.GetByPublicIdWithSubscriptionAsync(collectionId, userId, ct);
+
+            Collection? parent = null;
+            if (parentId != null)
+                parent = await _collectionRepository.GetByPublicIdAsync(parentId.Value, ct);
+
+            if (collection == null || !_privacyService.HasAccess(userId, collection))
+                throw new EntityNotFoundException("Collection not found or access denied.");
+
+            if (parentId != null && (parent == null || parent.UserId != userId))
+                throw new EntityNotFoundException("Parent collection not found or access denied.");
+
+            if (parent != null)
+            {
+                if (collection.Level == 0 && collection.ChildCollections.Count > 0)
+                    throw new EntityNotFoundException("You can subscribe to a folder that does not contain any other folders.");
+
+                if (parent.Level == 1)
+                    throw new EntityNotFoundException("A nested folder cannot contain subfolders.");
+            }
+
+            if (collection.UserId == userId && parent == null)
+                throw new EntityCreationException("You can only save a subscription to your folder in another folder");
+
+            if (collection.UserCollectionSubscriptions.Any(s => s.UserId == userId && s.ParentCollectionId == parent?.Id))
+                return;
+
+            var newSubs = new UserCollectionSubscriptions(userId, collection.Id) { ParentCollectionId = parent?.Id };
+            await _collectionRepository.AddUserCollectionSubscriptionAsync(newSubs, ct);
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task UnsubscribeToCollection(long userId, Guid collectionId, Guid? parentId, CancellationToken ct)
+        {
+            var collection = await _collectionRepository.GetByPublicIdWithSubscriptionAsync(collectionId, userId, ct);
+
+            Collection? parent = null;
+            if (parentId != null)
+                parent = await _collectionRepository.GetByPublicIdAsync(parentId.Value, ct);
+
+            if (collection == null || !_privacyService.HasAccess(userId, collection))
+                throw new EntityNotFoundException("Collection not found or access denied.");
+
+            if (parentId != null && (parent == null || parent.UserId != userId))
+                throw new EntityNotFoundException("Parent collection not found or access denied.");
+
+            var subscription = collection.UserCollectionSubscriptions.FirstOrDefault(s => s.UserId == userId && s.ParentCollectionId == parent?.Id);
+
+            if (subscription == null)
+                return;
+
+            await _collectionRepository.RemoveUserCollectionSubscription(subscription, ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
         }

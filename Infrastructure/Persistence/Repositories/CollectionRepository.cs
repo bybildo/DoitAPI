@@ -6,7 +6,6 @@ using Application.DTOs.Search.Requests;
 using Application.Interfaces.Repositories;
 using Domain.Entities;
 using Domain.Enums;
-using Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories
@@ -113,64 +112,126 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task AddUserCollectionSettingsAsync(UserCollectionSettings settings, CancellationToken cancellationToken)
         {
-            await _dbContext.UserCollectionSettings.AddAsync(settings, cancellationToken);
+            _dbContext.UserCollectionSettings.Add(settings);
+        }
+
+        public async Task<Collection?> GetByPublicIdWithSubscriptionAsync(Guid publicId, long userId, CancellationToken cancellationToken)
+        {
+            return await _dbContext.Collections
+                            .AsSplitQuery()
+                            .Include(c => c.UserCollectionAccess.Where(a => a.UserId == userId))
+                            .Include(c => c.UserCollectionSubscriptions.Where(a => a.UserId == userId))
+                            .Include(c => c.ChildCollections.Take(1))
+                            .FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
+        }
+
+        public async Task AddUserCollectionSubscriptionAsync(UserCollectionSubscriptions subs, CancellationToken cancellationToken)
+        {
+            _dbContext.UserCollectionSubscriptions.Add(subs);
+        }
+
+        public async Task RemoveUserCollectionSubscription(UserCollectionSubscriptions subscription, CancellationToken ct)
+        {
+            _dbContext.UserCollectionSubscriptions.Remove(subscription);
         }
 
         public async Task<CollectionRawData?> GetCollectionRawDataAsync(Guid collectionId, long userId, CancellationToken ct)
         {
-            return await _dbContext.Collections
+            var data = await _dbContext.Collections
                 .AsNoTracking()
                 .Where(c => c.PublicId == collectionId)
-                .Select(c => new CollectionRawData
+                .Select(c => new
                 {
-                    Id = c.Id,
-                    PublicId = c.PublicId,
-                    Title = c.Title,
-                    Description = c.Description,
-                    ParentPublicId = c.ParentCollection != null ? (Guid?)c.ParentCollection.PublicId : null,
-                    CollectionCount = c.ChildCollections.Count,
-                    LessonCount = c.CollectionLessons.Count,
-                    PrivacyType = c.PrivacyType,
-                    UserId = c.UserId,
-                    AllowedUserIds = c.UserCollectionAccess.Select(uca => uca.UserId).ToList(),
-                    TitleGuidResponse = c.CopyFrom != null && c.CopyFrom.PrivacyType == PrivacyType.Public ? new TitleGuidResponse() { Guid = c.CopyFrom.PublicId, Title = c.CopyFrom.Title } : null,
-
-                    ImageUrl = c.ImageUrl,
-                    AuthorId = c.User.PublicId,
-                    AuthorName = c.User.Name ?? string.Empty,
-                    AuthorUrl = c.User.PictureUrl ?? string.Empty,
-                    IsAuthor = c.UserId == userId,
-
-                    CreatedAt = c.CreatedAt,
-                    UpdatedAt = c.UpdatedAt,
-                    IsFavorite = c.UserCollectionSettings.Any(s => s.UserId == userId && s.IsFavorite),
-                    LastOpenedAt = c.UserCollectionSettings
-                        .Where(s => s.UserId == userId)
-                        .Select(s => (DateTime?)s.OpenedAt)
-                        .FirstOrDefault(),
-
-                    DirectLessonPublicIds = c.CollectionLessons
-                        .Select(cl => cl.Lesson.PublicId)
-                        .ToList(),
-
-                    ChildCollections = c.ChildCollections.Select(child => new ChildCollectionRawData
+                    Raw = new CollectionRawData
                     {
-                        PublicId = child.PublicId,
-                        Title = child.Title,
-                        CollectionCount = child.ChildCollections.Count,
-                        LessonCount = child.CollectionLessons.Count,
-                        ImageUrl = child.ImageUrl,
-                        UpdatedAt = child.UpdatedAt,
-                        OpenedAt = child.UserCollectionSettings
+                        Id = c.Id,
+                        PublicId = c.PublicId,
+                        Title = c.Title,
+                        Description = c.Description,
+                        ParentPublicId = c.UserId == userId
+                            ? (c.ParentCollection != null ? (Guid?)c.ParentCollection.PublicId : null)
+                            : c.UserCollectionSubscriptions
+                                .Where(s => s.UserId == userId && s.ParentCollection != null)
+                                .Select(s => (Guid?)s.ParentCollection!.PublicId)
+                                .FirstOrDefault(),
+                        CollectionCount = c.ChildCollections.Count + (c.UserId == userId
+                            ? _dbContext.UserCollectionSubscriptions.Count(s => s.UserId == userId && s.ParentCollectionId == c.Id && (s.Collection.PrivacyType == PrivacyType.Public
+                            || s.Collection.UserId == userId || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId)))
+                            : 0),
+                        LessonCount = c.CollectionLessons.Count,
+                        PrivacyType = c.PrivacyType,
+                        UserId = c.UserId,
+                        AllowedUserIds = c.UserCollectionAccess.Select(uca => uca.UserId).ToList(),
+                        TitleGuidResponse = c.CopyFrom != null && c.CopyFrom.PrivacyType == PrivacyType.Public ? new TitleGuidResponse() { Guid = c.CopyFrom.PublicId, Title = c.CopyFrom.Title } : null,
+
+                        ImageUrl = c.ImageUrl,
+                        AuthorId = c.User.PublicId,
+                        AuthorName = c.User.Name ?? string.Empty,
+                        AuthorUrl = c.User.PictureUrl ?? string.Empty,
+                        IsAuthor = c.UserId == userId,
+                        IsSubscribe = c.UserCollectionSubscriptions.Any(s => s.UserId == userId),
+
+                        CreatedAt = c.CreatedAt,
+                        UpdatedAt = c.UpdatedAt,
+                        IsFavorite = c.UserCollectionSettings.Any(s => s.UserId == userId && s.IsFavorite),
+                        LastOpenedAt = c.UserCollectionSettings
                             .Where(s => s.UserId == userId)
                             .Select(s => (DateTime?)s.OpenedAt)
                             .FirstOrDefault(),
-                        ChildLessonPublicIds = child.CollectionLessons
+
+                        DirectLessonPublicIds = c.CollectionLessons
                             .Select(cl => cl.Lesson.PublicId)
-                            .ToList()
-                    }).ToList()
+                            .ToList(),
+
+                        ChildCollections = c.ChildCollections.Select(child => new ChildCollectionRawData
+                        {
+                            PublicId = child.PublicId,
+                            Title = child.Title,
+                            CollectionCount = child.ChildCollections.Count + (child.UserId == userId
+                                ? _dbContext.UserCollectionSubscriptions.Count(s => s.UserId == userId && s.ParentCollectionId == child.Id && (s.Collection.PrivacyType == PrivacyType.Public
+                                || s.Collection.UserId == userId || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId)))
+                                : 0),
+                            LessonCount = child.CollectionLessons.Count,
+                            ImageUrl = child.ImageUrl,
+                            IsSubscribe = false,
+                            UpdatedAt = child.UpdatedAt,
+                            OpenedAt = child.UserCollectionSettings
+                                .Where(s => s.UserId == userId)
+                                .Select(s => (DateTime?)s.OpenedAt)
+                                .FirstOrDefault(),
+                            ChildLessonPublicIds = child.CollectionLessons
+                                .Select(cl => cl.Lesson.PublicId)
+                                .ToList()
+                        }).ToList()
+                    },
+                    SubscribedChildCollections = _dbContext.UserCollectionSubscriptions
+                        .Where(s => s.UserId == userId && s.ParentCollectionId == c.Id)
+                        .Where(s => s.Collection.PrivacyType == PrivacyType.Public || s.Collection.UserId == userId || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId))
+                        .Select(s => new ChildCollectionRawData
+                        {
+                            PublicId = s.Collection.PublicId,
+                            Title = s.Collection.Title,
+                            CollectionCount = s.Collection.ChildCollections.Count,
+                            LessonCount = s.Collection.CollectionLessons.Count,
+                            ImageUrl = s.Collection.ImageUrl,
+                            IsSubscribe = true,
+                            UpdatedAt = s.Collection.UpdatedAt,
+                            OpenedAt = s.Collection.UserCollectionSettings
+                                .Where(st => st.UserId == userId)
+                                .Select(st => (DateTime?)st.OpenedAt)
+                                .FirstOrDefault(),
+                            ChildLessonPublicIds = s.Collection.CollectionLessons
+                                .Select(cl => cl.Lesson.PublicId)
+                                .ToList()
+                        }).ToList()
                 })
                 .FirstOrDefaultAsync(ct);
+
+            if (data == null) return null;
+
+            data.Raw.ChildCollections.AddRange(data.SubscribedChildCollections);
+
+            return data.Raw;
         }
 
         public async Task TouchOpenTimeAsync(long userId, long collectionId, CancellationToken ct)
@@ -193,10 +254,23 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<List<ShortCollectionRawData>> GetMyCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct)
         {
-            return await _dbContext.Collections
-                .AsNoTracking()
-                .Where(c => c.UserId == userId && c.ParentCollectionId == null && c.Level == 0)
-                .OrderByDescending(c => c.Id)
+            var ownQuery = _dbContext.Collections
+                .Where(c => c.UserId == userId && c.ParentCollectionId == null && c.Level == 0);
+
+            var subQuery = _dbContext.UserCollectionSubscriptions
+                .Where(s => s.UserId == userId && s.ParentCollectionId == null)
+                .Where(s => s.Collection.PrivacyType == PrivacyType.Public
+                         || s.Collection.UserId == userId
+                         || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId))
+                .Select(s => s.Collection);
+
+            var concat = ownQuery.Concat(subQuery);
+
+            return await concat
+                .OrderByDescending(c => c.UserCollectionSubscriptions
+                    .Where(s => s.UserId == userId)
+                    .Select(s => (DateTime?)s.SignedAt)
+                    .FirstOrDefault() ?? c.CreatedAt)
                 .Skip(req.Skip)
                 .Take(req.Take)
                 .Select(c => new ShortCollectionRawData
@@ -204,9 +278,12 @@ namespace Infrastructure.Persistence.Repositories
                     Id = c.PublicId,
                     Title = c.Title,
                     LessonCount = c.CollectionLessons.Count,
-                    CollectionCount = c.ChildCollections.Count,
+                    CollectionCount = c.ChildCollections.Count + (c.UserId == userId
+                            ? _dbContext.UserCollectionSubscriptions.Count(s => s.UserId == userId && s.ParentCollectionId == c.Id && (s.Collection.PrivacyType == PrivacyType.Public
+                            || s.Collection.UserId == userId || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId))) : 0),
                     UpdatedAt = c.UpdatedAt,
                     ImageUrl = c.ImageUrl,
+                    IsSubscribe = c.UserId != userId,
                     OpenedAt = c.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => (DateTime?)s.OpenedAt).FirstOrDefault()
                 })
                 .ToListAsync(ct);
@@ -225,9 +302,12 @@ namespace Infrastructure.Persistence.Repositories
                     Id = c.PublicId,
                     Title = c.Title,
                     LessonCount = c.CollectionLessons.Count,
-                    CollectionCount = c.ChildCollections.Count,
+                    CollectionCount = c.ChildCollections.Count + (c.UserId == userId
+                            ? _dbContext.UserCollectionSubscriptions.Count(s => s.UserId == userId && s.ParentCollectionId == c.Id && (s.Collection.PrivacyType == PrivacyType.Public
+                            || s.Collection.UserId == userId || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId))) : 0),
                     UpdatedAt = c.UpdatedAt,
                     ImageUrl = c.ImageUrl,
+                    IsSubscribe = c.UserCollectionSubscriptions.Any(s => s.UserId == userId),
                     OpenedAt = c.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => (DateTime?)s.OpenedAt).FirstOrDefault()
                 })
                 .ToListAsync(ct);
@@ -254,40 +334,67 @@ namespace Infrastructure.Persistence.Repositories
                     Id = c.PublicId,
                     Title = c.Title,
                     LessonCount = c.CollectionLessons.Count,
-                    CollectionCount = c.ChildCollections.Count,
+                    CollectionCount = c.ChildCollections.Count + (c.UserId == userId
+                            ? _dbContext.UserCollectionSubscriptions.Count(s => s.UserId == userId && s.ParentCollectionId == c.Id && (s.Collection.PrivacyType == PrivacyType.Public
+                            || s.Collection.UserId == userId || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId))) : 0),
                     UpdatedAt = c.UpdatedAt,
                     ImageUrl = c.ImageUrl,
+                    IsSubscribe = c.UserCollectionSubscriptions.Any(s => s.UserId == userId),
                     OpenedAt = c.UserCollectionSettings.Where(s => s.UserId == userId).Select(s => (DateTime?)s.OpenedAt).FirstOrDefault()
                 })
                 .ToListAsync(ct);
         }
 
-        public async Task<List<ShortCollectionRawData>> GetCollectionBySearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct)
+        public async Task<List<SearchShortCollectionResponse>> GetMyCollectionsBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct)
         {
-            var query = _dbContext.Collections.AsNoTracking()
-                .Where(c => c.PrivacyType == PrivacyType.Public
-                         || c.UserId == userId
-                         || c.UserCollectionAccess.Any(a => a.UserId == userId));
-
-            if (req.InteractedOnly)
-            {
-                query = query.Where(x => x.UserCollectionSettings.Any(s => s.UserId == userId));
-            }
-
-            return await ExecuteSearchPipelineAsync(query, userId, req, ct);
-        }
-
-        public async Task<List<ShortCollectionRawData>> GetMyCollectionBySearchRequestRawAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct)
-        {
-            var query = _dbContext.Collections.AsNoTracking()
+            var query = _dbContext.Collections
+                .AsNoTracking()
                 .Where(c => c.UserId == userId);
 
-            if (req.InteractedOnly)
-            {
-                query = query.Where(x => x.UserCollectionSettings.Any(s => s.UserId == userId));
-            }
+            var searchText = req.Text?.Trim() ?? "";
 
-            return await ExecuteSearchPipelineAsync(query, userId, req, ct, req.LessonOrCollectionId);
+            if (!string.IsNullOrWhiteSpace(searchText))
+                query = query.Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
+
+            var projectedQuery = query.Select(c => new
+            {
+                Id = c.Id,
+                Collection = c,
+                Relevance = string.IsNullOrEmpty(searchText) ? 2 :
+                            c.Title.ToLower() == searchText.ToLower() ? 0 :
+                            c.Title.ToLower().StartsWith(searchText.ToLower()) ? 1 : 2
+            });
+
+            projectedQuery = req.SortType switch
+            {
+                LessonSortType.Newest => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Id),
+                LessonSortType.Oldest => projectedQuery.OrderBy(x => x.Relevance).ThenBy(x => x.Id),
+                LessonSortType.Popular => projectedQuery.OrderBy(x => x.Relevance)
+                    .ThenByDescending(x => x.Collection.UserCollectionSettings.Count),
+                _ => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Id)
+            };
+
+            return await projectedQuery
+                .Skip(req.Skip)
+                .Take(req.Take)
+                .Select(x => new SearchShortCollectionResponse
+                {
+                    Id = x.Collection.PublicId,
+                    Title = x.Collection.Title,
+                    LessonCount = x.Collection.CollectionLessons.Count,
+                    CollectionCount = x.Collection.ChildCollections.Count + (x.Collection.UserId == userId
+                        ? _dbContext.UserCollectionSubscriptions.Count(s =>
+                            s.UserId == userId &&
+                            s.ParentCollectionId == x.Id &&
+                            (s.Collection.PrivacyType == PrivacyType.Public
+                             || s.Collection.UserId == userId
+                             || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId)))
+                        : 0),
+                    IsAdded = req.LessonOrCollectionId.HasValue && (
+                        x.Collection.CollectionLessons.Any(cl => cl.Lesson.PublicId == req.LessonOrCollectionId.Value) ||
+                        x.Collection.ChildCollections.Any(cc => cc.PublicId == req.LessonOrCollectionId.Value))
+                })
+                .ToListAsync(ct);
         }
 
         public async Task<List<ShortCollectionRawData>> GetMyCollectionByOpenAndSearchRequestRawAsync(long userId, SearchRequest req, CancellationToken ct)
@@ -301,8 +408,7 @@ namespace Infrastructure.Persistence.Repositories
             return await ExecuteSearchPipelineAsync(query, userId, req, ct);
         }
 
-        // в майбутньому оптимізувати для пошуку в яку папку додати
-        private async Task<List<ShortCollectionRawData>> ExecuteSearchPipelineAsync(IQueryable<Collection> query, long userId, SearchRequest req, CancellationToken ct, Guid? lessonOrCollectionId = null)
+        private async Task<List<ShortCollectionRawData>> ExecuteSearchPipelineAsync(IQueryable<Collection> query, long userId, SearchRequest req, CancellationToken ct)
         {
             var searchText = req.Text?.Trim() ?? "";
 
@@ -334,13 +440,13 @@ namespace Infrastructure.Persistence.Repositories
                     Id = x.Collection.PublicId,
                     Title = x.Collection.Title,
                     LessonCount = x.Collection.CollectionLessons.Count,
-                    CollectionCount = x.Collection.ChildCollections.Count,
+                    CollectionCount = x.Collection.ChildCollections.Count + (x.Collection.UserId == userId
+                            ? _dbContext.UserCollectionSubscriptions.Count(s => s.UserId == userId && s.ParentCollectionId == x.Id && (s.Collection.PrivacyType == PrivacyType.Public
+                            || s.Collection.UserId == userId || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId))) : 0),
                     ImageUrl = x.Collection.ImageUrl,
                     UpdatedAt = x.Collection.UpdatedAt,
+                    IsSubscribe = x.Collection.UserCollectionSubscriptions.Any(s => s.UserId == userId),
 
-                    IsAdded = lessonOrCollectionId.HasValue && (
-                        x.Collection.CollectionLessons.Any(cl => cl.Lesson.PublicId == lessonOrCollectionId)
-                        || x.Collection.ChildCollections.Any(child => child.PublicId == lessonOrCollectionId)),
                     OpenedAt = x.Collection.UserCollectionSettings
                         .Where(s => s.UserId == userId)
                         .Select(s => (DateTime?)s.OpenedAt)
@@ -368,14 +474,27 @@ namespace Infrastructure.Persistence.Repositories
                         .SelectMany(child => child.CollectionLessons
                             .Where(cl => cl.Lesson.DeletedAt == null)
                             .Select(cl => cl.LessonId))
-                        .ToList()
+                        .ToList(),
+                    SubscribedChildLessonIds = c.UserId == userId
+                        ? _dbContext.UserCollectionSubscriptions
+                            .Where(s => s.UserId == userId && s.ParentCollectionId == c.Id)
+                            .Where(s => s.Collection.PrivacyType == PrivacyType.Public || s.Collection.UserId == userId || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId))
+                            .SelectMany(s => s.Collection.CollectionLessons
+                                .Where(cl => cl.Lesson.DeletedAt == null)
+                                .Select(cl => cl.LessonId))
+                            .ToList()
+                        : new List<long>()
                 })
                 .ToListAsync(ct);
 
             var collectionLessons = rawTree.Select(d => new
             {
                 d.PublicId,
-                LessonIds = d.DirectLessonIds.Concat(d.ChildLessonIds).Distinct().ToList()
+                LessonIds = d.DirectLessonIds
+                    .Concat(d.ChildLessonIds)
+                    .Concat(d.SubscribedChildLessonIds)
+                    .Distinct()
+                    .ToList()
             }).ToList();
 
             var allLessonIds = collectionLessons

@@ -1,4 +1,6 @@
 ﻿using Application.DTOs.Cards.Responses;
+using Application.DTOs.Collection.Request;
+using Application.DTOs.Collection.Response;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.DTOs.Tag.Responses;
@@ -60,5 +62,13 @@ namespace WebApi.Controllers
             var userId = await GetUserIdAsync(true);
             return await _searchService.SearchCollocationShortListAsync(userId, request, ct);
         }
+
+        [HttpGet("myCollection")]
+        [Authorize]
+        public async Task<List<SearchShortCollectionResponse>> SearchMyCollectionShortList([FromQuery] SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _searchService.SearchMyShortCollectionListAsync(userId, searchRequest, ct);
+        }   
     }
 }

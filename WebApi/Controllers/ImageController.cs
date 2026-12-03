@@ -1,6 +1,5 @@
 ﻿using Application.DTOs.External.FileStorage;
 using Application.Interfaces.Services;
-using Azure.Core;
 using Domain.Enums;
 using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;

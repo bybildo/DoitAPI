@@ -102,6 +102,7 @@ namespace WebApi.Controllers
 
         #region Access
         [HttpGet("{collectionId:guid}/access")]
+        [Authorize]
         public async Task<PrivacySettingsResponse> GetCollectionAccess([FromRoute] Guid collectionId, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
@@ -109,6 +110,7 @@ namespace WebApi.Controllers
         }
 
         [HttpPut("access")]
+        [Authorize]
         public async Task<IActionResult> SetCollectionAccess([FromBody] SetPrivacyCollectionRequest request, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
@@ -149,28 +151,26 @@ namespace WebApi.Controllers
             var userId = await GetUserIdAsync(true);
             return await _collectionService.GetUserCollectionsAsync(userId, fromUserId, searchRequest, ct);
         }
+        #endregion
 
-        [HttpGet("search")]
-        [AllowAnonymous]
-        public async Task<List<ShortCollectionResponse>> GetCollectionsBySearch([FromQuery] SearchRequest searchRequest, CancellationToken ct)
-        {
-            var userId = await GetUserIdAsync(true);
-            return await _collectionService.GetCollectionBySearchRequestAsync(userId, searchRequest, ct);
-        }
+        #region Subscription
 
-        [HttpGet("searchMy")]
-        public async Task<List<ShortCollectionResponse>> GetMyCollectionsBySearch([FromQuery] SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct)
+        [HttpPatch("{collectionId:guid}/subscribe/{parentId:guid?}")]
+        [Authorize]
+        public async Task<IActionResult> SubscribeToCollection([FromRoute] Guid collectionId, [FromRoute] Guid? parentId, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
-            return await _collectionService.GetMyCollectionBySearchRequestAsync(userId, searchRequest, ct);
+            await _collectionService.SubscribeToCollection(userId, collectionId, parentId, ct);
+            return Ok();
         }
 
-
-        [HttpGet("searchOpen")]
-        public async Task<List<ShortCollectionResponse>> GetOpenCollectionsBySearch([FromQuery] SearchRequest searchRequest, CancellationToken ct)
+        [HttpPatch("{collectionId:guid}/unsubscribe/{parentId:guid?}")]
+        [Authorize]
+        public async Task<IActionResult> UnsubscribeToCollection([FromRoute] Guid collectionId, Guid? parentId, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
-            return await _collectionService.GetMyCollectionByOpenAndSearchRequestAsync(userId, searchRequest, ct);
+            await _collectionService.UnsubscribeToCollection(userId, collectionId, parentId, ct);
+            return Ok();
         }
 
         #endregion

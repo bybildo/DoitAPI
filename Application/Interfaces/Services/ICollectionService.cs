@@ -17,11 +17,12 @@ public interface ICollectionService
     Task<List<ShortCollectionResponse>> GetMyCollectionsAsync(long userId, PaginationRequest paginationRequest, CancellationToken ct);
     Task<List<ShortCollectionResponse>> GetLastOpenCollectionsAsync(long userId, PaginationRequest paginationRequest, CancellationToken ct);
     Task<List<ShortCollectionResponse>> GetUserCollectionsAsync(long userId, Guid fromUserId, SearchRequest searchRequest, CancellationToken ct);
-    Task<List<ShortCollectionResponse>> GetCollectionBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
-    Task<List<ShortCollectionResponse>> GetMyCollectionBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct);
+    Task<List<SearchShortCollectionResponse>> GetMyCollectionBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct);
     Task<List<ShortCollectionResponse>> GetMyCollectionByOpenAndSearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
     Task UpdateCollectionInformation(long userId, UpdateCollectionInformationRequest request, CancellationToken ct);
     Task<string> UpdateCollectionImageAsync(long userId, Guid collectionId, Stream image, CancellationToken ct);
     Task<Guid> CopyCollectionAsync(long userId, Guid collectionId, CancellationToken ct);
     Task UpdateFavoriteAsync(long userId, UpdateFavoriteRequest request, CancellationToken ct);
+    Task SubscribeToCollection(long userId, Guid collectionId, Guid? parentId, CancellationToken ct);
+    Task UnsubscribeToCollection(long userId, Guid collectionId, Guid? parentId, CancellationToken ct);
 }

@@ -19,6 +19,7 @@ namespace Application.DTOs.Collection.Response
         public TitleGuidResponse? TitleGuidResponse { get; set; }
 
         public string ImageUrl { get; set; }
+        public bool IsSubscribe { get; init; }
         public bool IsFavorite { get; set; }
         public Guid? AuthorId { get; set; }
         public string AuthorName { get; set; }
@@ -44,5 +45,7 @@ namespace Application.DTOs.Collection.Response
         public DateTime? UpdatedAt { get; init; }
         public DateTime? OpenedAt { get; init; }
         public string? ImageUrl { get; init; }
+
+        public bool IsSubscribe { get; init; }
     }
 }

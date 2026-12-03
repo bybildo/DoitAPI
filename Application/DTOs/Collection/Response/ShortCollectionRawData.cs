@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Internal;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Collection.Response
 {
@@ -14,8 +15,7 @@ namespace Application.DTOs.Collection.Response
         public DateTime? OpenedAt { get; init; }
         public int FsrsDueCount { get; init; }
         public int FsrsNewCount { get; init; }
-        public bool IsAdded { get; init; }
         public MasteryProgressPercentDto MasteryProgressPercent { get; init; }
-
+        public bool IsSubscribe { get; init; }
     }
 }
