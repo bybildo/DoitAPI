@@ -418,11 +418,17 @@ namespace Application.Services
             if (sourceLesson.UserId != userId || sourceLesson.Privacy != PrivacyType.Public)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
+            const string suffix = " (Copy)";
             string copyLessonTitle = sourceLesson.Title;
-            if (!copyLessonTitle.EndsWith("(Copy)", StringComparison.OrdinalIgnoreCase))
-                copyLessonTitle += " (Copy)";
-            if (copyLessonTitle.Length > LessonConstants.MaxTitleLength)
-                copyLessonTitle = copyLessonTitle.Substring(0, LessonConstants.MaxTitleLength);
+
+            if (!copyLessonTitle.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                int maxBaseLength = LessonConstants.MaxTitleLength - suffix.Length;
+                if (copyLessonTitle.Length > maxBaseLength)
+                    copyLessonTitle = copyLessonTitle.Substring(0, maxBaseLength);
+
+                copyLessonTitle += suffix;
+            }
 
             var lastLesson = (await _lessonRepository.GetListByUserIdAsync(userId, 1, ct)).FirstOrDefault();
             if (lastLesson != null &&

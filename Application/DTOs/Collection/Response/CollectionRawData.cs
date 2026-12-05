@@ -1,6 +1,5 @@
 ﻿using Application.DTOs.Lessons.Responses;
 using Domain.Enums;
-using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Collection.Response
 {
@@ -19,7 +18,6 @@ namespace Application.DTOs.Collection.Response
         public TitleGuidResponse? TitleGuidResponse { get; set; }
 
         public string ImageUrl { get; set; }
-        public bool IsSubscribe { get; init; }
         public bool IsFavorite { get; set; }
         public Guid? AuthorId { get; set; }
         public string AuthorName { get; set; }

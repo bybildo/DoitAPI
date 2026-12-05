@@ -12,11 +12,13 @@ namespace Application.Interfaces.Repositories
         Task DeleteAsync(Collection collection, CancellationToken cancellationToken);
         Task<Collection> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection> GetByPublicIdWithAllAccessAsync(Guid publicId, CancellationToken cancellationToken);
+        Task<Collection?> GetByPublicIdWithParentAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection> GetByPublicIdWithDetailsAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection?> GetByPublicIdWithItemsAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection?> GetByPublicIdWithSubscriptionAsync(Guid publicId, long userId, CancellationToken cancellationToken);
         Task AddUserCollectionSubscriptionAsync(UserCollectionSubscriptions subs, CancellationToken cancellationToken);
         Task RemoveUserCollectionSubscription(UserCollectionSubscriptions subscription, CancellationToken ct);
+        Task ClearSubscribeLinks(long collectionId, CancellationToken ct);
         Task<List<Collection>> GetByPublicIdsWithChildAndUserAccessAsync(long userId, List<Guid> publicIds, CancellationToken cancellationToken);
         Task TouchOpenTimeAsync(long userId, long collectionId, CancellationToken ct);
         Task<Collection?> GetByPublicIdWithDetailsAndItemsAsync(Guid publicId, CancellationToken cancellationToken);
@@ -31,5 +33,6 @@ namespace Application.Interfaces.Repositories
         Task<List<ShortCollectionRawData>> GetUserCollectionsRawAsync(long userId, Guid fromUserId, SearchRequest req, CancellationToken ct);
         Task<List<SearchShortCollectionResponse>> GetMyCollectionsBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct);
         Task<Dictionary<Guid, CollectionStatsDto>> GetStatsForCollectionsAsync(long userId, List<Guid> collectionPublicIds, bool includeFsrsStats, CancellationToken ct);
+        Task RemoveSubscriptionAsync(long userId, long collectionId, long parentCollectionId, CancellationToken ct);
     }
 }

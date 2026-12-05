@@ -22,7 +22,7 @@ namespace Infrastructure.Persistence.Configurations
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.HasOne(x => x.ParentCollection)
-                .WithMany()
+                .WithMany(x => x.ChildUserCollectionSubscriptions)
                 .HasForeignKey(x => x.ParentCollectionId)
                 .OnDelete(DeleteBehavior.Cascade);
         }

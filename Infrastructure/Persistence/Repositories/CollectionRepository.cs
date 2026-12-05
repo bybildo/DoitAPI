@@ -40,6 +40,11 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Collections.Include(c => c.UserCollectionAccess).FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
         }
 
+        public async Task<Collection?> GetByPublicIdWithParentAsync(Guid publicId, CancellationToken cancellationToken)
+        {
+            return await _dbContext.Collections.Include(c => c.ParentCollection).FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
+        }
+
         public async Task<Collection?> GetByPublicIdWithDetailsAndItemsAsync(Guid publicId, CancellationToken cancellationToken)
         {
             return await _dbContext.Collections
@@ -64,9 +69,10 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<List<Collection>> GetByPublicIdsWithChildAndUserAccessAsync(long userId, List<Guid> publicIds, CancellationToken cancellationToken)
         {
             return await _dbContext.Collections
-                .Include(c => c.UserCollectionAccess.Where(ca => ca.UserId == userId))
+                .AsSplitQuery()
+                .Include(c => c.UserCollectionAccess)
                 .Include(c => c.ChildCollections)
-                .Include(c => c.CollectionLessons)
+                .Include(c => c.ChildUserCollectionSubscriptions)
                 .Where(c => publicIds.Contains(c.PublicId))
                 .ToListAsync(cancellationToken);
         }
@@ -78,6 +84,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(c => c.CollectionLessons)
                 .Include(c => c.ChildCollections)
                     .ThenInclude(child => child.CollectionLessons)
+                .Include(c => c.ChildUserCollectionSubscriptions)
                 .FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
         }
 
@@ -121,6 +128,7 @@ namespace Infrastructure.Persistence.Repositories
                             .AsSplitQuery()
                             .Include(c => c.UserCollectionAccess.Where(a => a.UserId == userId))
                             .Include(c => c.UserCollectionSubscriptions.Where(a => a.UserId == userId))
+                            .Include(c => c.ChildUserCollectionSubscriptions.Take(1))
                             .Include(c => c.ChildCollections.Take(1))
                             .FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
         }
@@ -133,6 +141,12 @@ namespace Infrastructure.Persistence.Repositories
         public async Task RemoveUserCollectionSubscription(UserCollectionSubscriptions subscription, CancellationToken ct)
         {
             _dbContext.UserCollectionSubscriptions.Remove(subscription);
+        }
+
+        public async Task ClearSubscribeLinks(long collectionId, CancellationToken ct)
+        {
+            var subscriptions = await _dbContext.UserCollectionSubscriptions.Where(s => s.CollectionId == collectionId).ToListAsync(ct);
+            _dbContext.UserCollectionSubscriptions.RemoveRange(subscriptions);
         }
 
         public async Task<CollectionRawData?> GetCollectionRawDataAsync(Guid collectionId, long userId, CancellationToken ct)
@@ -169,7 +183,6 @@ namespace Infrastructure.Persistence.Repositories
                         AuthorName = c.User.Name ?? string.Empty,
                         AuthorUrl = c.User.PictureUrl ?? string.Empty,
                         IsAuthor = c.UserId == userId,
-                        IsSubscribe = c.UserCollectionSubscriptions.Any(s => s.UserId == userId),
 
                         CreatedAt = c.CreatedAt,
                         UpdatedAt = c.UpdatedAt,
@@ -347,9 +360,47 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<List<SearchShortCollectionResponse>> GetMyCollectionsBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct)
         {
+            bool hasSubfolders = false;
+            var targetId = req.SubscribeCollectionId ?? req.MoveCollectionId;
+
+            if (targetId.HasValue)
+            {
+                hasSubfolders = await _dbContext.Collections
+                    .AsNoTracking()
+                    .AnyAsync(c => c.PublicId == targetId.Value
+                                && c.Level == 0
+                                && (c.ChildCollections.Any()
+                                || c.ChildUserCollectionSubscriptions.Any()), ct);
+            }
+
+            if (req.MoveCollectionId.HasValue && hasSubfolders)
+            {
+                return [];
+            }
+
             var query = _dbContext.Collections
                 .AsNoTracking()
                 .Where(c => c.UserId == userId);
+
+            if (req.SubscribeCollectionId.HasValue)
+            {
+                var subId = req.SubscribeCollectionId.Value;
+
+                query = query.Where(c =>
+                    !c.ChildCollections.Any(cc => cc.PublicId == subId)
+                    && (c.ChildUserCollectionSubscriptions.Any(s => s.Collection.PublicId == subId)
+                        || (!hasSubfolders && c.Level == 0 && c.PublicId != subId)));
+            }
+            else if (req.MoveCollectionId.HasValue)
+            {
+                var moveId = req.MoveCollectionId.Value;
+
+                query = query.Where(c =>
+                    c.Level == 0                                            
+                    && c.PublicId != moveId                                 
+                    && !c.ChildCollections.Any(cc => cc.PublicId == moveId)
+                );
+            }
 
             var searchText = req.Text?.Trim() ?? "";
 
@@ -390,9 +441,10 @@ namespace Infrastructure.Persistence.Repositories
                              || s.Collection.UserId == userId
                              || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId)))
                         : 0),
-                    IsAdded = req.LessonOrCollectionId.HasValue && (
-                        x.Collection.CollectionLessons.Any(cl => cl.Lesson.PublicId == req.LessonOrCollectionId.Value) ||
-                        x.Collection.ChildCollections.Any(cc => cc.PublicId == req.LessonOrCollectionId.Value))
+                    IsAdded = (req.LessonOrCollectionId.HasValue && (x.Collection.CollectionLessons.Any(cl => cl.Lesson.PublicId == req.LessonOrCollectionId.Value)
+                                    || x.Collection.ChildCollections.Any(cc => cc.PublicId == req.LessonOrCollectionId.Value)))
+                               || (req.SubscribeCollectionId.HasValue
+                                    && x.Collection.ChildUserCollectionSubscriptions.Any(cl => cl.Collection.PublicId == req.SubscribeCollectionId))
                 })
                 .ToListAsync(ct);
         }
@@ -626,6 +678,18 @@ namespace Infrastructure.Persistence.Repositories
             }
 
             return result;
+        }
+
+        public async Task RemoveSubscriptionAsync(long userId, long collectionId, long parentCollectionId, CancellationToken ct)
+        {
+            var sub = await _dbContext.UserCollectionSubscriptions
+                .FirstOrDefaultAsync(s =>
+                    s.UserId == userId &&
+                    s.CollectionId == collectionId &&
+                    s.ParentCollectionId == parentCollectionId, ct);
+
+            if (sub != null)
+                _dbContext.UserCollectionSubscriptions.Remove(sub);
         }
     }
 }

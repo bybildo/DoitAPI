@@ -50,6 +50,14 @@ namespace WebApi.Controllers
             return await _collectionService.AddToCollectionAsync(userId, request, ct);
         }
 
+        [HttpPost("toRoot/{collectionId:guid}")]
+        public async Task<IActionResult> AddToCollection([FromRoute] Guid collectionId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _collectionService.MoveToTheRoot(userId, collectionId, ct);
+            return Ok();
+        }
+
         [HttpDelete("items")]
         public async Task<IActionResult> RemoveFromCollection([FromBody] UpdateCollectionItemRequest request, CancellationToken ct)
         {
@@ -155,18 +163,19 @@ namespace WebApi.Controllers
 
         #region Subscription
 
-        [HttpPatch("{collectionId:guid}/subscribe/{parentId:guid?}")]
+        [HttpPatch("{parentId:guid}/subscribe/{collectionId:guid}")]
         [Authorize]
-        public async Task<IActionResult> SubscribeToCollection([FromRoute] Guid collectionId, [FromRoute] Guid? parentId, CancellationToken ct)
+        public async Task<IActionResult> SubscribeToCollection([FromRoute] Guid parentId, [FromRoute] Guid collectionId, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
             await _collectionService.SubscribeToCollection(userId, collectionId, parentId, ct);
             return Ok();
         }
 
-        [HttpPatch("{collectionId:guid}/unsubscribe/{parentId:guid?}")]
+        [HttpPatch("{parentId:guid}/unsubscribe/{collectionId:guid}")]
+
         [Authorize]
-        public async Task<IActionResult> UnsubscribeToCollection([FromRoute] Guid collectionId, Guid? parentId, CancellationToken ct)
+        public async Task<IActionResult> UnsubscribeToCollection([FromRoute] Guid parentId, [FromRoute] Guid collectionId, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
             await _collectionService.UnsubscribeToCollection(userId, collectionId, parentId, ct);

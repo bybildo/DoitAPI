@@ -10,6 +10,7 @@ public interface ICollectionService
     Task<Guid> AddCollectionAsync(long userId, AddCollectionRequest request, CancellationToken ct);
     Task DeleteCollectionAsync(long userId, Guid collectionId, CancellationToken ct);
     Task<Guid> AddToCollectionAsync(long userId, UpdateCollectionItemRequest request, CancellationToken ct);
+    Task MoveToTheRoot(long userId, Guid collectionId, CancellationToken ct);
     Task RemoveFromCollectionAsync(long userId, UpdateCollectionItemRequest request, CancellationToken ct);
     Task<CollectionResponse> GetCollectionAsync(long userId, Guid collectionId, CancellationToken ct);
     Task SetPrivacyAsync(long userId, SetPrivacyCollectionRequest request, CancellationToken ct);
@@ -23,6 +24,6 @@ public interface ICollectionService
     Task<string> UpdateCollectionImageAsync(long userId, Guid collectionId, Stream image, CancellationToken ct);
     Task<Guid> CopyCollectionAsync(long userId, Guid collectionId, CancellationToken ct);
     Task UpdateFavoriteAsync(long userId, UpdateFavoriteRequest request, CancellationToken ct);
-    Task SubscribeToCollection(long userId, Guid collectionId, Guid? parentId, CancellationToken ct);
-    Task UnsubscribeToCollection(long userId, Guid collectionId, Guid? parentId, CancellationToken ct);
+    Task SubscribeToCollection(long userId, Guid collectionId, Guid parentId, CancellationToken ct);
+    Task UnsubscribeToCollection(long userId, Guid collectionId, Guid parentId, CancellationToken ct);
 }

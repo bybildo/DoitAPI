@@ -94,52 +94,52 @@ namespace Application.Services
                     throw new InvalidOperationException("This folder cannot contain subfolders.");
 
                 var subCollections = await _collectionRepository.GetByPublicIdsWithChildAndUserAccessAsync(userId, request.CollectionIds, ct);
+                bool addedSubcollection = false;
 
                 foreach (var subCollection in subCollections)
                 {
-                    if (!_privacyService.HasAccess(userId, subCollection))
-                        throw new EntityNotFoundException("Subcollection not found.");
+                    if (subCollection.UserId != userId)
+                        throw new EntityNotFoundException("Subcollection not found or access denied.");
 
-                    if (subCollection.UserId != userId && subCollection.PrivacyType != PrivacyType.Public)
-                        throw new EntityNotFoundException(DomainErrors.CopyPrivacyExeption);
+                    if (subCollection.Id == collection.Id)
+                        throw new InvalidOperationException("Cannot move a collection into itself.");
 
-                    if (subCollection.ChildCollections != null && subCollection.ChildCollections.Any())
-                        throw new InvalidOperationException("Subcollection cannot contain subfolders.");
+                    if ((subCollection.ChildCollections != null && subCollection.ChildCollections.Any())
+                        || (subCollection.ChildUserCollectionSubscriptions != null && subCollection.ChildUserCollectionSubscriptions.Any()))
+                        throw new InvalidOperationException("Subcollection cannot contain subfolders or subscriptions.");
 
                     if (subCollection.ParentCollectionId == collection.Id)
                         continue;
 
-                    if (collection.ChildCollections != null && collection.ChildCollections.Any(c => c.CopyFromId == subCollection.Id))
-                        continue;
+                    subCollection.ParentCollectionId = collection.Id;
+                    subCollection.Level = (sbyte)(collection.Level + 1);
+                    await _collectionRepository.RemoveSubscriptionAsync(userId, subCollection.Id, collection.Id, ct);
 
-                    if (subCollection.UserId == userId && subCollection.ParentCollectionId == null)
+                    if (collection.PrivacyType != PrivacyType.Public && collection.PrivacyType != PrivacyType.Private)
                     {
-                        subCollection.ParentCollectionId = collection.Id;
-                        subCollection.Level = (sbyte)(collection.Level + 1);
-                    }
-
-                    else
-                    {
-                        var cloned = new Collection(subCollection.Title, subCollection.Description, collection)
-                        {
-                            UserId = userId,
-                            PrivacyType = collection.PrivacyType,
-                            CopyFromId = subCollection.Id
-                        };
+                        subCollection.PrivacyType = collection.PrivacyType;
 
                         if (collection.UserCollectionAccess != null)
                         {
+                            var existingUserIds = subCollection.UserCollectionAccess
+                                .Select(a => a.UserId)
+                                .ToHashSet();
+
                             foreach (var access in collection.UserCollectionAccess)
-                                cloned.UserCollectionAccess.Add(new UserCollectionAccess(access.UserId, cloned));
+                            {
+                                if (!existingUserIds.Contains(access.UserId))
+                                {
+                                    subCollection.UserCollectionAccess.Add(new UserCollectionAccess(access.UserId, subCollection));
+                                }
+                            }
                         }
-
-                        cloned.CollectionLessons = subCollection.CollectionLessons?
-                            .Select(cl => new CollectionLesson(cloned, cl.LessonId))
-                            .ToList() ?? new List<CollectionLesson>();
-
-                        collection.ChildCollections.Add(cloned);
                     }
+
+                    addedSubcollection = true;
                 }
+
+                if (addedSubcollection)
+                    await _collectionRepository.ClearSubscribeLinks(collection.Id, ct);
             }
 
             if (request.LessonIds.Any())
@@ -175,9 +175,19 @@ namespace Application.Services
                 throw new EntityNotFoundException("Collection not found.");
 
             if (original.UserId != userId && original.PrivacyType != PrivacyType.Public)
-                throw new EntityNotFoundException(DomainErrors.CopyPrivacyExeption);
+                throw new EntityNotFoundException("You can copy only public lessons.");
 
-            var clonedCollection = new Collection(original.Title, original.Description)
+            const string suffix = " (Copy)";
+            string copyTitle = original.Title;
+            if (!copyTitle.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                int maxBaseLength = LessonConstants.MaxTitleLength - suffix.Length;
+                if (copyTitle.Length > maxBaseLength)
+                    copyTitle = copyTitle.Substring(0, maxBaseLength);
+                copyTitle += suffix;
+            }
+
+            var clonedCollection = new Collection(copyTitle, original.Description)
             {
                 UserId = userId,
                 PrivacyType = PrivacyType.Private,
@@ -196,6 +206,9 @@ namespace Application.Services
             {
                 foreach (var child in original.ChildCollections)
                 {
+                    if (child == null || (child.UserId != userId && child.PrivacyType != PrivacyType.Public))
+                        continue;
+
                     var clonedChild = new Collection(child.Title, child.Description, clonedCollection)
                     {
                         UserId = userId,
@@ -215,10 +228,41 @@ namespace Application.Services
                 }
             }
 
+            if (original.ChildUserCollectionSubscriptions != null)
+            {
+                foreach (var sub in original.ChildUserCollectionSubscriptions)
+                {
+                    if (sub.Collection == null)
+                        continue;
+
+                    clonedCollection.ChildUserCollectionSubscriptions.Add(new UserCollectionSubscriptions(userId, sub.CollectionId)
+                    {
+                        ParentCollection = clonedCollection
+                    });
+                }
+            }
+
             await _collectionRepository.CreateAsync(clonedCollection, ct);
             await _unitOfWork.SaveChangesAsync(ct);
 
             return clonedCollection.PublicId;
+        }
+
+        public async Task MoveToTheRoot(long userId, Guid collectionId, CancellationToken ct)
+        {
+            var collection = await _collectionRepository.GetByPublicIdWithParentAsync(collectionId, ct);
+
+            if (collection == null || collection.UserId != userId)
+                throw new EntityNotFoundException("Collection not found or access denied.");
+
+            if (collection.ParentCollection == null)
+                return;
+
+            collection.ParentCollection.UpdatedAt = DateTime.UtcNow;
+            collection.ParentCollectionId = null;
+            collection.Level = 0;
+
+            await _unitOfWork.SaveChangesAsync(ct);
         }
 
         public async Task RemoveFromCollectionAsync(long userId, UpdateCollectionItemRequest request, CancellationToken ct)
@@ -331,7 +375,6 @@ namespace Application.Services
                 CreatedAt = raw.CreatedAt,
                 CardCount = totalCardsCount,
                 ImageUrl = raw.ImageUrl,
-                IsSubscribe = raw.IsSubscribe
             };
         }
 
@@ -512,13 +555,13 @@ namespace Application.Services
                 throw new EntityNotFoundException("Collection not found or access denied.");
 
             if (collection.ParentCollection != null)
-                    throw new EntityCreationException("This folder inherits access from the parent folder.");
+                throw new EntityCreationException("This folder inherits access from the parent folder.");
 
             await SetPrivacyAsync(collection, request, ct);
         }
 
-        private async Task SetPrivacyAsync(Collection collection, SetPrivacyCollectionRequest request, CancellationToken ct) 
-        { 
+        private async Task SetPrivacyAsync(Collection collection, SetPrivacyCollectionRequest request, CancellationToken ct)
+        {
             collection.PrivacyType = request.PrivacyType;
 
             if (request.PrivacyType == PrivacyType.ByPassword)
@@ -648,59 +691,54 @@ namespace Application.Services
         #endregion
 
         #region UserCollectionSubscibe
-        public async Task SubscribeToCollection(long userId, Guid collectionId, Guid? parentId, CancellationToken ct)
+        public async Task SubscribeToCollection(long userId, Guid collectionId, Guid parentId, CancellationToken ct)
         {
             if (collectionId == parentId)
                 throw new EntityNotFoundException("You cannot place a subscription in this folder.");
 
+            Collection parent = await _collectionRepository.GetByPublicIdAsync(parentId, ct);
+
+            if (parent == null || parent.UserId != userId)
+                throw new EntityNotFoundException("Parent collection not found or access denied.");
+
             var collection = await _collectionRepository.GetByPublicIdWithSubscriptionAsync(collectionId, userId, ct);
 
-            Collection? parent = null;
-            if (parentId != null)
-                parent = await _collectionRepository.GetByPublicIdAsync(parentId.Value, ct);
+            if (collection.ParentCollectionId == parent.Id)
+                throw new InvalidOperationException("This collection is already inside the selected folder.");
 
             if (collection == null || !_privacyService.HasAccess(userId, collection))
                 throw new EntityNotFoundException("Collection not found or access denied.");
 
-            if (parentId != null && (parent == null || parent.UserId != userId))
-                throw new EntityNotFoundException("Parent collection not found or access denied.");
+            if (collection.Level == 0 && (collection.ChildCollections.Count > 0 || collection.ChildUserCollectionSubscriptions.Count > 0))
+                throw new EntityNotFoundException("You can subscribe to a folder that does not contain any other folders.");
 
-            if (parent != null)
-            {
-                if (collection.Level == 0 && collection.ChildCollections.Count > 0)
-                    throw new EntityNotFoundException("You can subscribe to a folder that does not contain any other folders.");
+            if (parent.Level == 1)
+                throw new EntityNotFoundException("A nested folder cannot contain subfolders.");
 
-                if (parent.Level == 1)
-                    throw new EntityNotFoundException("A nested folder cannot contain subfolders.");
-            }
-
-            if (collection.UserId == userId && parent == null)
-                throw new EntityCreationException("You can only save a subscription to your folder in another folder");
-
-            if (collection.UserCollectionSubscriptions.Any(s => s.UserId == userId && s.ParentCollectionId == parent?.Id))
+            if (collection.UserCollectionSubscriptions.Any(s => s.UserId == userId && s.ParentCollectionId == parent.Id))
                 return;
 
-            var newSubs = new UserCollectionSubscriptions(userId, collection.Id) { ParentCollectionId = parent?.Id };
+
+            var newSubs = new UserCollectionSubscriptions(userId, collection.Id) { ParentCollectionId = parent.Id };
             await _collectionRepository.AddUserCollectionSubscriptionAsync(newSubs, ct);
+            await _collectionRepository.ClearSubscribeLinks(parent.Id, ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
         }
 
-        public async Task UnsubscribeToCollection(long userId, Guid collectionId, Guid? parentId, CancellationToken ct)
+        public async Task UnsubscribeToCollection(long userId, Guid collectionId, Guid parentId, CancellationToken ct)
         {
-            var collection = await _collectionRepository.GetByPublicIdWithSubscriptionAsync(collectionId, userId, ct);
+            Collection parent = await _collectionRepository.GetByPublicIdAsync(parentId, ct);
 
-            Collection? parent = null;
-            if (parentId != null)
-                parent = await _collectionRepository.GetByPublicIdAsync(parentId.Value, ct);
+            if (parent == null || parent.UserId != userId)
+                throw new EntityNotFoundException("Parent collection not found or access denied.");
+
+            var collection = await _collectionRepository.GetByPublicIdWithSubscriptionAsync(collectionId, userId, ct);
 
             if (collection == null || !_privacyService.HasAccess(userId, collection))
                 throw new EntityNotFoundException("Collection not found or access denied.");
 
-            if (parentId != null && (parent == null || parent.UserId != userId))
-                throw new EntityNotFoundException("Parent collection not found or access denied.");
-
-            var subscription = collection.UserCollectionSubscriptions.FirstOrDefault(s => s.UserId == userId && s.ParentCollectionId == parent?.Id);
+            var subscription = collection.UserCollectionSubscriptions.FirstOrDefault(s => s.UserId == userId && s.ParentCollectionId == parent.Id);
 
             if (subscription == null)
                 return;

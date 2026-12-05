@@ -27,9 +27,6 @@ namespace Application.DTOs.Collection.Response
         required public bool IsFavorite { get; init; }
 
         [Required]
-        public bool IsSubscribe { get; init; }
-
-        [Required]
         required public Guid? AuthorId { get; init; }
         [Required] 
         required public string AuthorName { get; init; }

@@ -35,6 +35,7 @@ namespace Domain.Entities
         public ICollection<UserCollectionSettings> UserCollectionSettings { get; set; } = new List<UserCollectionSettings>();
         public ICollection<UserCollectionAccess> UserCollectionAccess { get; set; } = new List<UserCollectionAccess>();
         public ICollection<UserCollectionSubscriptions> UserCollectionSubscriptions { get; set; } = new List<UserCollectionSubscriptions>();
+        public ICollection<UserCollectionSubscriptions> ChildUserCollectionSubscriptions { get; set; } = new List<UserCollectionSubscriptions>();
 
         private Collection() { }
 

@@ -658,13 +658,13 @@ namespace Infrastructure.Migrations
                     b.Property<long>("CollectionId")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("ParentCollectionId")
+                    b.Property<long>("ParentCollectionId")
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("SignedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("UserId", "CollectionId");
+                    b.HasKey("UserId", "CollectionId", "ParentCollectionId");
 
                     b.HasIndex("ParentCollectionId");
 
@@ -1007,9 +1007,10 @@ namespace Infrastructure.Migrations
                         .IsRequired();
 
                     b.HasOne("Domain.Entities.Collection", "ParentCollection")
-                        .WithMany()
+                        .WithMany("ChildUserCollectionSubscriptions")
                         .HasForeignKey("ParentCollectionId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("Domain.Entities.User", "User")
                         .WithMany("UserCollectionSubscriptions")
@@ -1081,6 +1082,8 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.Collection", b =>
                 {
                     b.Navigation("ChildCollections");
+
+                    b.Navigation("ChildUserCollectionSubscriptions");
 
                     b.Navigation("CollectionLessons");
 

@@ -8,8 +8,8 @@
         public long CollectionId { get; set; }
         public Collection Collection { get; set; }
 
-        public long? ParentCollectionId { get; set; }
-        public Collection? ParentCollection { get; set; }
+        public long ParentCollectionId { get; set; }
+        public Collection ParentCollection { get; set; }
 
         public DateTime SignedAt { get; set; } = DateTime.UtcNow;
 
