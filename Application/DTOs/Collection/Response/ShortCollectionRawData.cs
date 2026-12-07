@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Internal;
+using Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Collection.Response

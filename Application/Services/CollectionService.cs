@@ -191,7 +191,8 @@ namespace Application.Services
             {
                 UserId = userId,
                 PrivacyType = PrivacyType.Private,
-                CopyFromId = original.Id
+                CopyFromId = original.Id,
+                ImageUrl = original.ImageUrl
             };
 
             if (original.CollectionLessons != null)
@@ -200,7 +201,7 @@ namespace Application.Services
                 {
                     clonedCollection.CollectionLessons.Add(new CollectionLesson(clonedCollection, cl.LessonId));
                 }
-            }
+            }   
 
             if (original.ChildCollections != null)
             {
@@ -337,6 +338,8 @@ namespace Application.Services
                     FsrsDueCount = childLessons.Sum(l => l.FsrsDueCount),
                     FsrsNewCount = childLessons.Sum(l => l.FsrsNewCount),
                     MasteryProgressPercent = childMastery,
+                    IsAuthor = child.IsAuthor,
+                    PrivacyType = child.PrivacyType,
                     IsSubscribe = child.IsSubscribe
                 };
             }).ToList();
@@ -499,6 +502,12 @@ namespace Application.Services
         {
             var rawCollections = await _collectionRepository.GetMyCollectionsBySearchRequestAsync(userId, searchRequest, ct);
             return rawCollections;
+        }
+
+        public async Task<List<SearchShortCollectionResponse>> GetAddableCollectionsBySearchRequestAsync(long userId, SearchAddableCollectionsRequest req, CancellationToken ct)
+        {
+            var rawCollection = await _collectionRepository.GetAddableCollectionsAsync(userId, req, ct);
+            return rawCollection;
         }
 
         // Змінити під пошук

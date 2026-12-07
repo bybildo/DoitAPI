@@ -25,6 +25,7 @@ namespace Application.Interfaces.Services
         Task<List<LessonsShortListResponse>> GetLessonsShortListByMeAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetLessonsShortListByUserIdAsync(long userId, GetUserShortListRequest request, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetLessonsShortListByTitleAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
+        Task<List<AddableLessonShortListResponse>> GetAddableLessonsShortListByTitleAsync(long userId, SearchAddableLessonRequest request, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetLessonsShortListByIdsAsync(long userId, List<Guid> ids, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetDraftsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetFavoriteLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);

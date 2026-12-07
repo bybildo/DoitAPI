@@ -137,7 +137,6 @@ namespace WebApi.Controllers
         #endregion
 
         #region CollectionList
-
         [HttpGet("my")]
         public async Task<List<ShortCollectionResponse>> GetMyCollections([FromQuery] PaginationRequest paginationRequest, CancellationToken ct)
         {

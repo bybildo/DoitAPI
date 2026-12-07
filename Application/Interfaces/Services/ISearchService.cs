@@ -1,6 +1,7 @@
 using Application.DTOs.Cards.Responses;
 using Application.DTOs.Collection.Request;
 using Application.DTOs.Collection.Response;
+using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.DTOs.Tag.Responses;
@@ -18,5 +19,7 @@ namespace Application.Interfaces.Services
         Task<List<ShortUserInfoResponse>> SearchUserShortListAsync(long userId, SearchRequest request, CancellationToken ct);
         Task<List<CardForSearchResponse>> SearchCollocationShortListAsync(long userId, SearchRequest request, CancellationToken ct);
         Task<List<SearchShortCollectionResponse>> SearchMyShortCollectionListAsync(long userId, SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct);
+        Task<List<SearchShortCollectionResponse>> SearchAddableCollectionShortList(long userId, SearchAddableCollectionsRequest request, CancellationToken ct);
+        Task<List<AddableLessonShortListResponse>> SearchAddableLessonsShortList(long userId, SearchAddableLessonRequest request, CancellationToken ct);
     }
 }

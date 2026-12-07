@@ -9,5 +9,6 @@ namespace Application.DTOs.Collection.Response
         [Required] public int LessonCount { get; init; }
         [Required] public int CollectionCount { get; init; }
         [Required] public bool IsAdded { get; init; }
+        public string? ImageUrl { get; init; }
     }
 }

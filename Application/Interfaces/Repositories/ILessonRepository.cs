@@ -24,6 +24,7 @@ namespace Application.Interfaces.Repositories
         Task<List<ShortLessonRawData>> GetListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<ShortLessonRawData>> GetListByUserIdAsync(long userId, long? whereFromUserId, int? limit, LessonSortType sortType, CancellationToken ct);
         Task<List<ShortLessonRawData>> GetListByTitleAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
+        Task<List<AddableLessonShortListResponse>> GetAddableListByTitle(long userId, SearchAddableLessonRequest searchRequest, CancellationToken ct);
         Task<List<LessonDraft>> GetDraftsListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<ShortLessonRawData>> GetFavoriteListAsync(long userId, int? limit, CancellationToken ct);
         Task<List<ShortLessonRawData>> GetLatestListByUserIdAsync(long userId, int? limit, CancellationToken ct);

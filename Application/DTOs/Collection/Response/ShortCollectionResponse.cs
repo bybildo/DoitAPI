@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Internal;
+using Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Collection.Response
@@ -16,6 +17,8 @@ namespace Application.DTOs.Collection.Response
         [Required] public int FsrsDueCount { get; init; }
         [Required] public int FsrsNewCount { get; init; }
         [Required] public bool IsSubscribe { get; init; }
+        public bool IsAuthor { get; init; }
+        public PrivacyType PrivacyType { get; init; }
         public MasteryProgressPercentDto MasteryProgressPercent { get; init; }
     }
 }

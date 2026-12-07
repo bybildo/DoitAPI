@@ -19,6 +19,7 @@ public interface ICollectionService
     Task<List<ShortCollectionResponse>> GetLastOpenCollectionsAsync(long userId, PaginationRequest paginationRequest, CancellationToken ct);
     Task<List<ShortCollectionResponse>> GetUserCollectionsAsync(long userId, Guid fromUserId, SearchRequest searchRequest, CancellationToken ct);
     Task<List<SearchShortCollectionResponse>> GetMyCollectionBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct);
+    Task<List<SearchShortCollectionResponse>> GetAddableCollectionsBySearchRequestAsync(long userId, SearchAddableCollectionsRequest req, CancellationToken ct);
     Task<List<ShortCollectionResponse>> GetMyCollectionByOpenAndSearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct);
     Task UpdateCollectionInformation(long userId, UpdateCollectionInformationRequest request, CancellationToken ct);
     Task<string> UpdateCollectionImageAsync(long userId, Guid collectionId, Stream image, CancellationToken ct);

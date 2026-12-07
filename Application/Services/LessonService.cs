@@ -4,7 +4,6 @@ using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
-using Application.DTOs.Users.Responses;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
@@ -15,7 +14,6 @@ using Domain.Enums;
 using Domain.Exceptions;
 using Domain.ValueObjects;
 using Infrastructure.Persistence.Repositories;
-using System.Linq;
 
 namespace Application.Services
 {
@@ -828,6 +826,11 @@ namespace Application.Services
         {
             var lessons = await _lessonRepository.GetListByTitleAsync(userId, searchRequest, ct);
             return await ShortListResponseProcessAsync(userId, lessons, ct);
+        }
+
+        public async Task<List<AddableLessonShortListResponse>> GetAddableLessonsShortListByTitleAsync(long userId, SearchAddableLessonRequest request, CancellationToken ct)
+        {
+            return await _lessonRepository.GetAddableListByTitle(userId, request, ct);
         }
 
         public async Task<List<LessonsShortListResponse>> GetLessonsShortListByIdsAsync(long userId, List<Guid> ids, CancellationToken ct)

@@ -1,12 +1,14 @@
 using Application.DTOs.Cards.Responses;
 using Application.DTOs.Collection.Request;
 using Application.DTOs.Collection.Response;
+using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.DTOs.Tag.Responses;
 using Application.DTOs.Topics.Responses;
 using Application.DTOs.Users.Responses;
 using Application.Interfaces.Services;
+using System.Security.AccessControl;
 
 namespace Application.Services
 {
@@ -55,6 +57,16 @@ namespace Application.Services
         public async Task<List<SearchShortCollectionResponse>> SearchMyShortCollectionListAsync(long userId, SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct)
         {
             return await _collectionService.GetMyCollectionBySearchRequestAsync(userId, searchRequest, ct);
+        }
+
+        public async Task<List<SearchShortCollectionResponse>> SearchAddableCollectionShortList(long userId, SearchAddableCollectionsRequest request, CancellationToken ct)
+        {
+            return await _collectionService.GetAddableCollectionsBySearchRequestAsync(userId, request, ct);
+        }
+
+        public async Task<List<AddableLessonShortListResponse>> SearchAddableLessonsShortList(long userId, SearchAddableLessonRequest request, CancellationToken ct)
+        {
+            return await _lessonService.GetAddableLessonsShortListByTitleAsync(userId, request, ct);
         }
     }
 }

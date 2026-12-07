@@ -32,6 +32,7 @@ namespace Application.Interfaces.Repositories
         Task<List<ShortCollectionRawData>> GetLastOpenCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetUserCollectionsRawAsync(long userId, Guid fromUserId, SearchRequest req, CancellationToken ct);
         Task<List<SearchShortCollectionResponse>> GetMyCollectionsBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct);
+        Task<List<SearchShortCollectionResponse>> GetAddableCollectionsAsync(long userId, SearchAddableCollectionsRequest req, CancellationToken ct);
         Task<Dictionary<Guid, CollectionStatsDto>> GetStatsForCollectionsAsync(long userId, List<Guid> collectionPublicIds, bool includeFsrsStats, CancellationToken ct);
         Task RemoveSubscriptionAsync(long userId, long collectionId, long parentCollectionId, CancellationToken ct);
     }

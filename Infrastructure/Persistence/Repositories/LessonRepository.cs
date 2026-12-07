@@ -1,4 +1,6 @@
 ﻿using Application.DTOs.Internal;
+using Application.DTOs.Lessons.Requests;
+using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.Interfaces.Repositories;
 using Domain.Entities;
@@ -190,6 +192,49 @@ namespace Infrastructure.Persistence.Repositories
                 .ProjectToShortRawData(userId);
 
             return await ApplyLimitAndExecuteAsync(projected, searchRequest.Take, searchRequest.Skip, ct);
+        }
+
+        public async Task<List<AddableLessonShortListResponse>> GetAddableListByTitle(long userId, SearchAddableLessonRequest searchRequest, CancellationToken ct)
+        {
+            var searchText = searchRequest.Text?.Trim() ?? string.Empty;
+
+            var query = _dbContext.Lessons
+                .AsNoTracking()
+                .SearchFilterByAccess(userId)
+                .Where(x => x.UserLessonSettings.Any(s => s.UserId == userId && s.OpenedAt != null));
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+                query = query.Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
+
+            var projectedQuery = query.Select(lesson => new
+            {
+                Lesson = lesson,
+                Relevance = string.IsNullOrEmpty(searchText) ? 2 :
+                            lesson.Title.ToLower() == searchText.ToLower() ? 0 :
+                            lesson.Title.ToLower().StartsWith(searchText.ToLower()) ? 1 : 2
+            });
+
+            projectedQuery = searchRequest.SortType switch
+            {
+                LessonSortType.Newest => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Lesson.CreatedAt),
+                LessonSortType.Oldest => projectedQuery.OrderBy(x => x.Relevance).ThenBy(x => x.Lesson.CreatedAt),
+                LessonSortType.Popular => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Lesson.TrendingScore),
+                _ => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Lesson.CreatedAt)
+            };
+
+            return await projectedQuery
+                .Skip(searchRequest.Skip)
+                .Take(searchRequest.Take)
+                .Select(x => new AddableLessonShortListResponse
+                {
+                    Id = x.Lesson.PublicId,
+                    Title = x.Lesson.Title,
+                    CardsCount = x.Lesson.Cards.Count,
+                    ImageUrl = x.Lesson.ImageUrl,
+                    IsAdded = x.Lesson.CollectionLessons.Any(cl =>
+                        cl.Collection.PublicId == searchRequest.TargetCollectionId)
+                })
+                .ToListAsync(ct);
         }
 
         public async Task<List<Lesson>> GetListByIdsAsync(long userId, List<Guid> ids, CancellationToken ct)

@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Lessons.Responses;
+using DocumentFormat.OpenXml.Presentation;
 using Domain.Enums;
 
 namespace Application.DTOs.Collection.Response
@@ -39,6 +40,8 @@ namespace Application.DTOs.Collection.Response
         public int CollectionCount { get; set; }
         public int LessonCount { get; set; }
         public List<Guid> ChildLessonPublicIds { get; set; } = new();
+        public required bool IsAuthor {get; set;}
+        public required PrivacyType PrivacyType { get; set; }
 
         public DateTime? UpdatedAt { get; init; }
         public DateTime? OpenedAt { get; init; }

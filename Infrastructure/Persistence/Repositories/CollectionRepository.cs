@@ -4,6 +4,7 @@ using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.Interfaces.Repositories;
+using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -199,6 +200,8 @@ namespace Infrastructure.Persistence.Repositories
                         ChildCollections = c.ChildCollections.Select(child => new ChildCollectionRawData
                         {
                             PublicId = child.PublicId,
+                            IsAuthor = child.UserId == userId,
+                            PrivacyType = child.PrivacyType,
                             Title = child.Title,
                             CollectionCount = child.ChildCollections.Count + (child.UserId == userId
                                 ? _dbContext.UserCollectionSubscriptions.Count(s => s.UserId == userId && s.ParentCollectionId == child.Id && (s.Collection.PrivacyType == PrivacyType.Public
@@ -223,6 +226,8 @@ namespace Infrastructure.Persistence.Repositories
                         .Select(s => new ChildCollectionRawData
                         {
                             PublicId = s.Collection.PublicId,
+                            IsAuthor = s.Collection.UserId == userId,
+                            PrivacyType = s.Collection.PrivacyType,
                             Title = s.Collection.Title,
                             CollectionCount = s.Collection.ChildCollections.Count,
                             LessonCount = s.Collection.CollectionLessons.Count,
@@ -432,6 +437,7 @@ namespace Infrastructure.Persistence.Repositories
                 {
                     Id = x.Collection.PublicId,
                     Title = x.Collection.Title,
+                    ImageUrl = x.Collection.ImageUrl,
                     LessonCount = x.Collection.CollectionLessons.Count,
                     CollectionCount = x.Collection.ChildCollections.Count + (x.Collection.UserId == userId
                         ? _dbContext.UserCollectionSubscriptions.Count(s =>
@@ -445,6 +451,83 @@ namespace Infrastructure.Persistence.Repositories
                                     || x.Collection.ChildCollections.Any(cc => cc.PublicId == req.LessonOrCollectionId.Value)))
                                || (req.SubscribeCollectionId.HasValue
                                     && x.Collection.ChildUserCollectionSubscriptions.Any(cl => cl.Collection.PublicId == req.SubscribeCollectionId))
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<SearchShortCollectionResponse>> GetAddableCollectionsAsync(long userId, SearchAddableCollectionsRequest req, CancellationToken ct)
+        {
+            var target = await _dbContext.Collections
+                .AsNoTracking()
+                .Where(c => c.PublicId == req.TargetCollectionId && c.UserId == userId)
+                .Select(c => new { c.Id, c.Level })
+                .FirstOrDefaultAsync(ct);
+
+            if (target == null || target.Level > CollectionConstants.LastFolderLevelWithSubfolders)
+                return [];
+
+            var query = _dbContext.Collections
+                .AsNoTracking()
+                .Where(c => c.PublicId != req.TargetCollectionId);
+
+            if (req.SourceType == AddableCollectionSourceType.MyCollectionsToMove)
+            {
+                query = query.Where(c =>
+                    c.UserId == userId
+                    && c.Level == 0
+                    && c.ParentCollectionId == null
+                    && !c.ChildCollections.Any()
+                    && !c.ChildUserCollectionSubscriptions.Any());
+            }
+            else if (req.SourceType == AddableCollectionSourceType.InteractedCollections)
+            {
+                query = query.Where(c =>
+                    c.UserCollectionSettings.Any(s => s.UserId == userId)
+                    && (c.PrivacyType == PrivacyType.Public
+                        || c.UserId == userId
+                        || c.UserCollectionAccess.Any(a => a.UserId == userId))
+                    && c.ParentCollectionId != target.Id
+                    && !c.UserCollectionSubscriptions.Any(s => s.UserId == userId && s.ParentCollectionId == target.Id)
+                    && !c.ChildCollections.Any()
+                    && !c.ChildUserCollectionSubscriptions.Any());
+            }
+
+            var searchText = req.Text?.Trim() ?? "";
+            if (!string.IsNullOrWhiteSpace(searchText))
+                query = query.Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
+
+            var projectedQuery = query.Select(c => new
+            {
+                Id = c.Id,
+                Collection = c,
+                Relevance = string.IsNullOrEmpty(searchText) ? 2 :
+                            c.Title.ToLower() == searchText.ToLower() ? 0 :
+                            c.Title.ToLower().StartsWith(searchText.ToLower()) ? 1 : 2
+            });
+
+            projectedQuery = req.SortType switch
+            {
+                LessonSortType.Newest => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Id),
+                LessonSortType.Oldest => projectedQuery.OrderBy(x => x.Relevance).ThenBy(x => x.Id),
+                LessonSortType.Popular => projectedQuery.OrderBy(x => x.Relevance)
+                    .ThenByDescending(x => x.Collection.UserCollectionSettings.Count),
+                _ => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Id)
+            };
+
+            return await projectedQuery
+                .Skip(req.Skip)
+                .Take(req.Take)
+                .Select(x => new SearchShortCollectionResponse
+                {
+                    Id = x.Collection.PublicId,
+                    Title = x.Collection.Title,
+                    LessonCount = x.Collection.CollectionLessons.Count,
+                    CollectionCount = 0,
+                    ImageUrl = x.Collection.ImageUrl,
+                    IsAdded = req.SourceType == AddableCollectionSourceType.InteractedCollections
+                        && x.Collection.UserCollectionSubscriptions.Any(s =>
+                            s.UserId == userId &&
+                            s.ParentCollectionId == target.Id)
                 })
                 .ToListAsync(ct);
         }
