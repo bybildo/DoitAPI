@@ -127,9 +127,9 @@ namespace WebApi.Controllers
             return await _lessonService.GetCardsByLessonIdAsync(userId, lessonId, ct);
         }
 
-        [HttpPost("cardsFSRS")]
+        [HttpGet("cardsFSRS")]
         [AllowAnonymous]
-        public async Task<FsrsSessionResponse> GetCardsFSRS([FromBody] GetFsrsCardsRequest request, CancellationToken ct)
+        public async Task<FsrsSessionResponse> GetCardsFSRS([FromQuery] GetFsrsCardsRequest request, CancellationToken ct)
         {
             var userId = await GetUserIdAsync(true);
             return await _lessonService.GetFsrsCardsByLessonIdAsync(userId, request, ct);

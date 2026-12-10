@@ -4,22 +4,22 @@ namespace Domain.Entities
 {
     public class Card
     {
-        public long Id { get; private set; }
-        public long LessonId { get; private set; }
+        public long Id { get; init; }
+        public long LessonId { get; init; }
         public Lesson Lesson { get; set; }
 
         public int Index { get; set; }
 
-        public long? TermId { get; private set; }
+        public long? TermId { get; set; }
         public Collocation? Term { get; init; }
-        public string? TermImageUrl { get; private set; }
+        public string? TermImageUrl { get; set; }
 
-        public long? DefinitionId { get; private set; }
+        public long? DefinitionId { get; set; }
         public Collocation? Definition { get; init; }
-        public string? DefinitionImageUrl { get; private set; }
+        public string? DefinitionImageUrl { get; set; }
 
         public ICollection<CardStatistics> Statistics { get; init; }
-        private Card() { }
+        public Card() { }
 
         public Card(long? termId, long? definitionId, string? termPictureUrl = null, string? definitionPictureUrl = null)
         {

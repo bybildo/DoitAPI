@@ -31,7 +31,8 @@ namespace Application.Services
                 return true;
 
             foreach (var collection in lesson.CollectionLessons)
-                if (_collectionPrivacyService.HasAccess(userId, collection.Collection))
+                if (collection.Collection.UserId == lesson.UserId &&
+                    _collectionPrivacyService.HasAccess(userId, collection.Collection))
                     return true;
 
             return false;

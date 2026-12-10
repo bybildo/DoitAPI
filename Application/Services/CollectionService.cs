@@ -1,4 +1,6 @@
-﻿using Application.DTOs.Collection.Request;
+﻿using Application.DTOs.Cards.Request;
+using Application.DTOs.Cards.Responses;
+using Application.DTOs.Collection.Request;
 using Application.DTOs.Collection.Response;
 using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Requests;
@@ -7,6 +9,7 @@ using Application.DTOs.Search.Requests;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
+using Application.Utils;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
@@ -23,10 +26,11 @@ namespace Application.Services
         private readonly ICollectionPrivacyService _privacyService;
         private readonly ILessonPrivacyService _lessonPrivacyService;
         private readonly IFileStorageService _fileStorageService;
+        private readonly ICardStatisticsRepository _cardStatisticsRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         public CollectionService(ICollectionRepository collectionRepository, ILessonRepository lessonRepository, IUnitOfWork unitOfWork, ILessonService lessonService, IUserRepository userRepository, ILessonPrivacyService lessonPrivacyService,
-            ICollectionPrivacyService privacyService, IFileStorageService fileStorageService)
+            ICollectionPrivacyService privacyService, IFileStorageService fileStorageService, ICardStatisticsRepository cardStatisticsRepository    )
         {
             _collectionRepository = collectionRepository;
             _lessonRepository = lessonRepository;
@@ -36,6 +40,7 @@ namespace Application.Services
             _lessonPrivacyService = lessonPrivacyService;
             _unitOfWork = unitOfWork;
             _fileStorageService = fileStorageService;
+            _cardStatisticsRepository = cardStatisticsRepository;
         }
 
         #region Collections
@@ -201,7 +206,7 @@ namespace Application.Services
                 {
                     clonedCollection.CollectionLessons.Add(new CollectionLesson(clonedCollection, cl.LessonId));
                 }
-            }   
+            }
 
             if (original.ChildCollections != null)
             {
@@ -354,6 +359,9 @@ namespace Application.Services
 
             var totalMastery = AggregateLessonsMastery(allAccessibleLessons);
             int totalCardsCount = allAccessibleLessons.Sum(l => l.CardsCount);
+            
+            List<TeachingMethodsType> teachingMethods = TeachingMethodUtils.GetAvailableTeachingMethods(totalCardsCount, raw.HasSentences, raw.HasWords,
+                raw.HasLanguageAudio, raw.HasLanguageWordsAudio);
 
             return new CollectionResponse
             {
@@ -366,6 +374,7 @@ namespace Application.Services
                 ParentCollectionId = raw.ParentPublicId,
                 TitleGuidResponse = raw.TitleGuidResponse,
                 Child = childResponses,
+                TeachingMethods = teachingMethods,
                 Lessons = directLessons,
                 AuthorId = raw.AuthorId,
                 AuthorName = raw.AuthorName,
@@ -510,17 +519,16 @@ namespace Application.Services
             return rawCollection;
         }
 
-        // Змінити під пошук
-        //public async Task<List<ShortCollectionResponse>> GetCollectionBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
-        //{
-        //    var rawCollections = await _collectionRepository.GetMyCollectionsBySearchRequestAsync(userId, new SearchWithLessonOrCollectionRequest(), ct);
-        //    return await AttachProgressAsync(userId, rawCollections, ct, searchRequest.InteractedOnly);
-        //}
-
         public async Task<List<ShortCollectionResponse>> GetMyCollectionByOpenAndSearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
         {
             var rawCollections = await _collectionRepository.GetMyCollectionByOpenAndSearchRequestRawAsync(userId, searchRequest, ct);
             return await AttachProgressAsync(userId, rawCollections, ct, isAttachProgress: true);
+        }
+
+        public async Task<List<ShortCollectionResponse>> GetCollectionBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
+        {
+            var rawCollections = await _collectionRepository.GetCollectionsBySearchRequestAsync(userId, searchRequest, ct);
+            return await AttachProgressAsync(userId, rawCollections, ct, searchRequest.InteractedOnly);
         }
 
         private async Task<List<ShortCollectionResponse>> AttachProgressAsync(long userId, List<ShortCollectionRawData> rawCollections, CancellationToken ct, bool isAttachProgress = true)
@@ -756,6 +764,189 @@ namespace Application.Services
 
             await _unitOfWork.SaveChangesAsync(ct);
         }
+        #endregion
+
+        #region Cards
+        public async Task<List<CardResponse>> GetCardsByCollectionIdAsync(long userId, Guid collectionId, CancellationToken ct)
+        {
+            var collection = await GetCollectionAndTouchOpenedAtAsync(userId, collectionId, ct);
+
+            var rawCards = await _collectionRepository.GetCollectionCardsAsync(
+                userId, collection.Id, includeStatistics: false, ct);
+
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return rawCards.Select(MapToCardResponse).ToList();
+        }
+
+        public async Task<FsrsSessionResponse> GetFsrsCardsByCollectionIdAsync(long userId, GetFsrsCardsRequest request, CancellationToken ct)
+        {
+            var collection = await GetCollectionAndTouchOpenedAtAsync(userId, request.contentId, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            double quota = request.isQuotaIgnored
+                ? double.MaxValue
+                : collection.User.UserSettings?.DefaultDailyQuota ?? 15;
+
+            var rawCards = await _collectionRepository.GetCollectionCardsAsync(
+                userId, collection.Id, includeStatistics: true, ct);
+
+            if (rawCards.Count == 0)
+                throw new AllCardsStudiedException("");
+
+            var cardsForStats = rawCards.Select(c => new Card
+            {
+                Id = c.CardId,
+                TermId = c.TermId,
+                DefinitionId = c.DefinitionId
+            }).ToList();
+
+            var statsDict = await _cardStatisticsRepository.GetDictionaryForCardsAsync(userId, cardsForStats, ct);
+
+            var cardWithProgress = rawCards.Select((c, index) => new CardWithProgressResponse
+            {
+                Index = index,
+                Card = MapToCardResponse(c),
+                Progress = CalculateCardProgress(statsDict.GetValueOrDefault(c.CardId), c.MemorizationType)
+            }).ToList();
+
+            if (cardWithProgress.All(x => x.Progress.NextRepetitionAt > DateTime.UtcNow))
+                throw new AllCardsStudiedException("");
+
+            var repeatedCards = new List<CardWithProgressResponse>();
+            var newCards = new List<CardWithProgressResponse>();
+
+            foreach (var card in cardWithProgress.Where(x => x.Progress.NextRepetitionAt < DateTime.UtcNow))
+            {
+                repeatedCards.Add(card);
+                quota -= FsrsConstants.RepeatedCoefficient;
+            }
+
+            if (quota > 0)
+            {
+                var availableNewCards = cardWithProgress
+                    .Where(x => x.Progress.Status == CardProgressStatusType.New)
+                    .ToArray();
+
+                ArrayUtils.Shuffle(availableNewCards);
+
+                foreach (var card in availableNewCards)
+                {
+                    if (quota <= 0) break;
+                    newCards.Add(card);
+                    quota -= FsrsConstants.NewCoefficient;
+                }
+            }
+
+            var relearningCards = repeatedCards
+                .Where(x => x.Progress.Status == CardProgressStatusType.Relearning)
+                .ToList();
+
+            newCards.AddRange(relearningCards);
+            repeatedCards = repeatedCards
+                .Where(x => x.Progress.Status != CardProgressStatusType.Relearning)
+                .ToList();
+
+            var teachingMethods = TeachingMethodUtils.CalculateTeachingMethods(repeatedCards.Concat(newCards).ToList());
+
+            const int newCardsChunk = 3;
+            const int repeatedCardsChunk = 4;
+
+            int newIndex = 0, repeatedIndex = 0;
+            var resultCards = new List<CardFsrsTeachingResponse>();
+
+            while (newIndex < newCards.Count || repeatedIndex < repeatedCards.Count)
+            {
+                var newCardRange = newCards.Skip(newIndex).Take(newCardsChunk).ToList();
+                var repeatedCardRange = repeatedCards.Skip(repeatedIndex).Take(repeatedCardsChunk).ToList();
+
+                resultCards.AddRange(newCardRange.Select(x => GetCardFsrsTeaching(x, TeachingMethodsType.FlashCards)));
+                resultCards.AddRange(repeatedCardRange.Select(x => GetCardFsrsTeaching(x, teachingMethods[x])));
+                resultCards.AddRange(newCardRange.Select(x => GetCardFsrsTeaching(x, teachingMethods[x])));
+
+                newIndex += newCardsChunk;
+                repeatedIndex += repeatedCardsChunk;
+            }
+
+            return new FsrsSessionResponse
+            {
+                Queue = resultCards,
+                AllCards = cardWithProgress.Select(x => x.Card).ToList()
+            };
+        }
+
+        private static CardProgressResponse CalculateCardProgress(CardStatistics? stats, LearningMemorizationType memorizationType)
+        {
+            if (stats == null)
+                return new CardProgressResponse();
+
+            return new CardProgressResponse
+            {
+                Status = stats.Status,
+                NextRepetitionAt = stats.Due,
+                Stability = stats.Stability,
+                Difficulty = stats.Difficulty,
+                Percent = LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, memorizationType)
+            };
+        }
+
+        private async Task<Collection> GetCollectionAndTouchOpenedAtAsync(long userId, Guid collectionId, CancellationToken ct)
+        {
+            var collection = await _collectionRepository.GetByPublicIdWithSettingsAsync(collectionId, userId, ct);
+
+            if (collection == null || !_privacyService.HasAccess(userId, collection))
+                throw new EntityNotFoundException("Collection does not exist.");
+
+            var existingSettings = collection.UserCollectionSettings.FirstOrDefault();
+            if (existingSettings == null)
+            {
+                var newSettings = new UserCollectionSettings(userId, collection.Id);
+                await _collectionRepository.AddUserCollectionSettingsAsync(newSettings, ct);
+            }
+            else
+            {
+                existingSettings.OpenedAt = DateTime.UtcNow;
+            }
+
+            return collection;
+        }
+
+        private static CardResponse MapToCardResponse(CollectionCardProjection c)
+        {
+            var isLanguage = c.TopicId == SystemTopicIds.Language;
+            var fromLangCode = isLanguage ? AzureSpeechUtils.GetVoiceDetails(c.FromLanguage).LanguageCode : null;
+            var toLangCode = isLanguage ? AzureSpeechUtils.GetVoiceDetails(c.ToLanguage).LanguageCode : null;
+
+            return new CardResponse
+            {
+                Id = c.CardId,
+                Term = c.Term,
+                Definition = c.Definition,
+                TermImageUrl = c.TermImageUrl,
+                DefinitionImageUrl = c.DefinitionImageUrl,
+                TermAudioUrl = fromLangCode != null
+                    ? c.TermAudios.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode).Url
+                    : null,
+                DefinitionAudioUrl = toLangCode != null
+                    ? c.DefinitionAudios.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode).Url
+                    : null,
+                TermWordCount = c.TermWordCount,
+                DefinitionWordCount = c.DefinitionWordCount
+            };
+        }
+
+        private static CardFsrsTeachingResponse GetCardFsrsTeaching(
+            CardWithProgressResponse cardWithProgress,
+            TeachingMethodsType teachingMethodsType)
+        {
+            return new CardFsrsTeachingResponse
+            {
+                Card = cardWithProgress.Card,
+                Status = cardWithProgress.Progress.Status,
+                TeachingMethod = teachingMethodsType
+            };
+        }
+
         #endregion
     }
 }

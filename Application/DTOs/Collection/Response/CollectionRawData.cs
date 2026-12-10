@@ -31,6 +31,11 @@ namespace Application.DTOs.Collection.Response
 
         public List<Guid> DirectLessonPublicIds { get; set; } = new();
         public List<ChildCollectionRawData> ChildCollections { get; set; } = new();
+
+        public bool HasSentences { get; set; }
+        public bool HasWords { get; set; }
+        public bool HasLanguageAudio { get; set; }
+        public bool HasLanguageWordsAudio { get; set; }
     }
 
     public class ChildCollectionRawData

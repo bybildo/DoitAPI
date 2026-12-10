@@ -64,6 +64,14 @@ namespace WebApi.Controllers
             return await _searchService.SearchCollocationShortListAsync(userId, request, ct);
         }
 
+        [HttpGet("collection")]
+        [AllowAnonymous]
+        public async Task<List<ShortCollectionResponse>> SearchCollectionShortListAsync([FromQuery] SearchRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _searchService.SearchCollectionShortListAsync(userId, request, ct);
+        }
+
         [HttpGet("myCollection")]
         [Authorize]
         public async Task<List<SearchShortCollectionResponse>> SearchMyCollectionShortList([FromQuery] SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct)

@@ -54,6 +54,11 @@ namespace Application.Services
             return await _lessonService.GetCardsForSearchRequestAsync(userId, request, ct);
         }
 
+        public async Task<List<ShortCollectionResponse>> SearchCollectionShortListAsync(long userId, SearchRequest request, CancellationToken ct)
+        {
+            return await _collectionService.GetCollectionBySearchRequestAsync(userId, request, ct);
+        }
+
         public async Task<List<SearchShortCollectionResponse>> SearchMyShortCollectionListAsync(long userId, SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct)
         {
             return await _collectionService.GetMyCollectionBySearchRequestAsync(userId, searchRequest, ct);

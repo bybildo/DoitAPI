@@ -15,6 +15,7 @@ namespace Application.Interfaces.Repositories
         Task<Collection?> GetByPublicIdWithParentAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection> GetByPublicIdWithDetailsAsync(Guid publicId, CancellationToken cancellationToken);
         Task<Collection?> GetByPublicIdWithItemsAsync(Guid publicId, CancellationToken cancellationToken);
+        Task<Collection?> GetByPublicIdWithSettingsAsync(Guid publicId, long userId, CancellationToken ct);
         Task<Collection?> GetByPublicIdWithSubscriptionAsync(Guid publicId, long userId, CancellationToken cancellationToken);
         Task AddUserCollectionSubscriptionAsync(UserCollectionSubscriptions subs, CancellationToken cancellationToken);
         Task RemoveUserCollectionSubscription(UserCollectionSubscriptions subscription, CancellationToken ct);
@@ -31,6 +32,8 @@ namespace Application.Interfaces.Repositories
         Task<List<ShortCollectionRawData>> GetMyCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetLastOpenCollectionsRawAsync(long userId, PaginationRequest req, CancellationToken ct);
         Task<List<ShortCollectionRawData>> GetUserCollectionsRawAsync(long userId, Guid fromUserId, SearchRequest req, CancellationToken ct);
+        Task<List<ShortCollectionRawData>> GetCollectionsBySearchRequestAsync(long userId, SearchRequest req, CancellationToken ct);
+        Task<List<CollectionCardProjection>> GetCollectionCardsAsync(long userId, long collectionId, bool includeStatistics, CancellationToken ct);
         Task<List<SearchShortCollectionResponse>> GetMyCollectionsBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct);
         Task<List<SearchShortCollectionResponse>> GetAddableCollectionsAsync(long userId, SearchAddableCollectionsRequest req, CancellationToken ct);
         Task<Dictionary<Guid, CollectionStatsDto>> GetStatsForCollectionsAsync(long userId, List<Guid> collectionPublicIds, bool includeFsrsStats, CancellationToken ct);

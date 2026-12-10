@@ -9,30 +9,47 @@ namespace Application.Utils
     {
         public static List<TeachingMethodsType> GetAvailableTeachingMethods(Lesson lesson)
         {
-            var methods = new List<TeachingMethodsType>();
-            bool isLanguageTopic = lesson.TopicId == SystemTopicIds.Language;
+            bool isLanguage = lesson.TopicId == SystemTopicIds.Language;
 
-            methods.Add(TeachingMethodsType.FSRS);
-            methods.Add(TeachingMethodsType.FlashCards);
-            methods.Add(TeachingMethodsType.Choosing);
+            return BuildAvailableTeachingMethods(
+                hasSentences: lesson.HasSentences,
+                hasWords: !lesson.HasSentences,
+                hasLanguageAudio: isLanguage,
+                hasLanguageWordsAudio: isLanguage && !lesson.HasSentences
+            );
+        }
 
-            if (lesson.HasSentences)
+        public static List<TeachingMethodsType> GetAvailableTeachingMethods(int totalCardsCount, bool hasSentences, bool hasWords, bool hasLanguageAudio, bool hasLanguageWordsAudio)
+        {
+            if (totalCardsCount == 0)
+                return [];
+
+            return BuildAvailableTeachingMethods(hasSentences, hasWords, hasLanguageAudio, hasLanguageWordsAudio);
+        }
+
+        private static List<TeachingMethodsType> BuildAvailableTeachingMethods(bool hasSentences, bool hasWords, bool hasLanguageAudio, bool hasLanguageWordsAudio)
+        {
+            var methods = new List<TeachingMethodsType>
+            {
+                TeachingMethodsType.FSRS,
+                TeachingMethodsType.FlashCards,
+                TeachingMethodsType.Choosing
+            };
+
+            if (hasSentences)
             {
                 methods.Add(TeachingMethodsType.RestoreOrder);
                 methods.Add(TeachingMethodsType.CompleteSentence);
             }
-            else
+
+            if (hasWords)
                 methods.Add(TeachingMethodsType.Writing);
 
-            if (isLanguageTopic)
-            {
+            if (hasLanguageAudio)
                 methods.Add(TeachingMethodsType.AuditionChoosing);
 
-                if (!lesson.HasSentences)
-                {
-                    methods.Add(TeachingMethodsType.AuditionWriting);
-                }
-            }
+            if (hasLanguageWordsAudio)
+                methods.Add(TeachingMethodsType.AuditionWriting);
 
             methods.Add(TeachingMethodsType.Matching);
             methods.Add(TeachingMethodsType.TrueOrFalse);

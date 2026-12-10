@@ -8,6 +8,7 @@ using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using System.Linq;
 
 namespace Infrastructure.Persistence.Repositories
 {
@@ -34,6 +35,15 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<Collection> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken)
         {
             return await _dbContext.Collections.FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken);
+        }
+
+        public async Task<Collection?> GetByPublicIdWithSettingsAsync(Guid publicId, long userId, CancellationToken ct)
+        {
+            return await _dbContext.Collections
+                .Include(c => c.UserCollectionSettings.Where(s => s.UserId == userId))
+                .Include(c => c.User)
+                    .ThenInclude(u => u.UserSettings)
+                .FirstOrDefaultAsync(c => c.PublicId == publicId, ct);
         }
 
         public async Task<Collection> GetByPublicIdWithAllAccessAsync(Guid publicId, CancellationToken cancellationToken)
@@ -249,6 +259,33 @@ namespace Infrastructure.Persistence.Repositories
 
             data.Raw.ChildCollections.AddRange(data.SubscribedChildCollections);
 
+            var allLessonPublicIds = data.Raw.DirectLessonPublicIds
+                .Concat(data.Raw.ChildCollections.SelectMany(ch => ch.ChildLessonPublicIds))
+                .Distinct()
+                .ToList();
+
+            if (allLessonPublicIds.Count > 0)
+            {
+                var lessonFlags = await _dbContext.Lessons
+                    .AsNoTracking()
+                    .Where(l => allLessonPublicIds.Contains(l.PublicId) &&
+                        (l.Privacy == PrivacyType.Public ||
+                            l.UserId == userId ||
+                            l.UserLessonAccess.Any(a => a.UserId == userId) ||
+                            l.CollectionLessons.Any(cl =>
+                                cl.Collection.UserId == l.UserId &&
+                                (cl.Collection.PrivacyType == PrivacyType.Public ||
+                                cl.Collection.UserId == userId ||
+                                cl.Collection.UserCollectionAccess.Any(a => a.UserId == userId)))))
+                    .Select(l => new { l.HasSentences, l.TopicId })
+                    .ToListAsync(ct);
+
+                data.Raw.HasSentences = lessonFlags.Any(l => l.HasSentences);
+                data.Raw.HasWords = lessonFlags.Any(l => !l.HasSentences);
+                data.Raw.HasLanguageAudio = lessonFlags.Any(l => l.TopicId == SystemTopicIds.Language);
+                data.Raw.HasLanguageWordsAudio = lessonFlags.Any(l => l.TopicId == SystemTopicIds.Language && !l.HasSentences);
+            }
+
             return data.Raw;
         }
 
@@ -363,6 +400,74 @@ namespace Infrastructure.Persistence.Repositories
                 .ToListAsync(ct);
         }
 
+        public async Task<List<ShortCollectionRawData>> GetCollectionsBySearchRequestAsync(long userId, SearchRequest req, CancellationToken ct)
+        {
+            var query = _dbContext.Collections
+                .AsNoTracking()
+                .Where(c =>
+                    c.PrivacyType == PrivacyType.Public
+                    || c.UserId == userId
+                    || c.UserCollectionAccess.Any(a => a.UserId == userId));
+
+            if (req.InteractedOnly)
+            {
+                query = query.Where(c =>
+                    c.UserCollectionSettings.Any(s => s.UserId == userId && s.OpenedAt != null));
+            }
+
+            var searchText = req.Text?.Trim() ?? "";
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                query = query.Where(x => EF.Functions.ILike(x.Title, $"%{searchText}%"));
+            }
+
+            var projectedQuery = query.Select(c => new
+            {
+                Id = c.Id,
+                Collection = c,
+                Relevance = string.IsNullOrEmpty(searchText) ? 2 :
+                            c.Title.ToLower() == searchText.ToLower() ? 0 :
+                            c.Title.ToLower().StartsWith(searchText.ToLower()) ? 1 : 2
+            });
+
+            projectedQuery = req.SortType switch
+            {
+                LessonSortType.Newest => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Id),
+                LessonSortType.Oldest => projectedQuery.OrderBy(x => x.Relevance).ThenBy(x => x.Id),
+                LessonSortType.Popular => projectedQuery.OrderBy(x => x.Relevance)
+                    .ThenByDescending(x => x.Collection.UserCollectionSettings.Count),
+                _ => projectedQuery.OrderBy(x => x.Relevance).ThenByDescending(x => x.Id)
+            };
+
+            return await projectedQuery
+                .Skip(req.Skip)
+                .Take(req.Take)
+                .Select(x => new ShortCollectionRawData
+                {
+                    Id = x.Collection.PublicId,
+                    Title = x.Collection.Title,
+                    ImageUrl = x.Collection.ImageUrl,
+                    LessonCount = x.Collection.CollectionLessons.Count,
+                    CollectionCount = x.Collection.ChildCollections.Count + (x.Collection.UserId == userId
+                        ? _dbContext.UserCollectionSubscriptions.Count(s =>
+                            s.UserId == userId &&
+                            s.ParentCollectionId == x.Id &&
+                            (s.Collection.PrivacyType == PrivacyType.Public
+                             || s.Collection.UserId == userId
+                             || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId)))
+                        : 0),
+                    UpdatedAt = x.Collection.UpdatedAt,
+                    OpenedAt = x.Collection.UserCollectionSettings
+                        .Where(s => s.UserId == userId)
+                        .Select(s => s.OpenedAt)
+                        .FirstOrDefault(),
+                    IsSubscribe = x.Collection.UserCollectionSubscriptions
+                        .Any(s => s.UserId == userId)
+                })
+                .ToListAsync(ct);
+        }
+
         public async Task<List<SearchShortCollectionResponse>> GetMyCollectionsBySearchRequestAsync(long userId, SearchWithLessonOrCollectionRequest req, CancellationToken ct)
         {
             bool hasSubfolders = false;
@@ -401,8 +506,8 @@ namespace Infrastructure.Persistence.Repositories
                 var moveId = req.MoveCollectionId.Value;
 
                 query = query.Where(c =>
-                    c.Level == 0                                            
-                    && c.PublicId != moveId                                 
+                    c.Level == 0
+                    && c.PublicId != moveId
                     && !c.ChildCollections.Any(cc => cc.PublicId == moveId)
                 );
             }
@@ -773,6 +878,78 @@ namespace Infrastructure.Persistence.Repositories
 
             if (sub != null)
                 _dbContext.UserCollectionSubscriptions.Remove(sub);
+        }
+
+        public async Task<List<CollectionCardProjection>> GetCollectionCardsAsync(long userId, long collectionId, bool includeMemorizationType, CancellationToken ct)
+        {
+            var lessonIdsQuery = GetAccessibleCollectionLessonIdsQuery(userId, collectionId);
+
+            return await _dbContext.Cards
+                .AsNoTracking()
+                .Where(c => lessonIdsQuery.Contains(c.LessonId))
+                .Select(c => new CollectionCardProjection
+                {
+                    CardId = c.Id,
+                    TermId = c.TermId,
+                    DefinitionId = c.DefinitionId,
+                    Term = c.Term != null ? c.Term.Text : null,
+                    Definition = c.Definition != null ? c.Definition.Text : null,
+                    TermImageUrl = c.TermImageUrl,
+                    DefinitionImageUrl = c.DefinitionImageUrl,
+                    TermWordCount = c.Term != null ? c.Term.WordsCount : 0,
+                    DefinitionWordCount = c.Definition != null ? c.Definition.WordsCount : 0,
+                    TopicId = c.Lesson.TopicId,
+                    FromLanguage = c.Lesson.LanguageDirection != null ? c.Lesson.LanguageDirection.FromLanguage : null,
+                    ToLanguage = c.Lesson.LanguageDirection != null ? c.Lesson.LanguageDirection.ToLanguage : null,
+                    MemorizationType = includeMemorizationType
+                        ? c.Lesson.UserLessonSettings
+                            .Where(s => s.UserId == userId)
+                            .Select(s => (LearningMemorizationType?)s.MemorizationType)
+                            .FirstOrDefault() ?? LearningMemorizationType.Standard
+                        : LearningMemorizationType.Standard,
+                    TermAudios = c.Lesson.TopicId == SystemTopicIds.Language && c.Term != null
+                        ? c.Term.CollocationAudios.Select(a => new ValueTuple<string, string>(a.SpeechLanguageCode, a.Url)).ToList()
+                        : new List<ValueTuple<string, string>>(),
+                    DefinitionAudios = c.Lesson.TopicId == SystemTopicIds.Language && c.Definition != null
+                        ? c.Definition.CollocationAudios.Select(a => new ValueTuple<string, string>(a.SpeechLanguageCode, a.Url)).ToList()
+                        : new List<ValueTuple<string, string>>()
+                })
+                .ToListAsync(ct);
+        }
+
+        private IQueryable<long> GetAccessibleCollectionLessonIdsQuery(long userId, long collectionId)
+        {
+            var directLessons = _dbContext.CollectionLessons
+                .Where(cl => cl.CollectionId == collectionId)
+                .Select(cl => cl.Lesson);
+
+            var childFolderLessons = _dbContext.Collections
+                .Where(c => c.ParentCollectionId == collectionId)
+                .SelectMany(c => c.CollectionLessons)
+                .Select(cl => cl.Lesson);
+
+            var subscribedLessons = _dbContext.UserCollectionSubscriptions
+                .Where(s => s.UserId == userId
+                         && s.ParentCollectionId == collectionId
+                         && (s.Collection.PrivacyType == PrivacyType.Public
+                             || s.Collection.UserId == userId
+                             || s.Collection.UserCollectionAccess.Any(a => a.UserId == userId)))
+                .SelectMany(s => s.Collection.CollectionLessons)
+                .Select(cl => cl.Lesson);
+
+            return directLessons
+                .Concat(childFolderLessons)
+                .Concat(subscribedLessons)
+                .Where(l => l.Privacy == PrivacyType.Public
+                         || l.UserId == userId
+                         || l.UserLessonAccess.Any(a => a.UserId == userId)
+                         || l.CollectionLessons.Any(cl =>
+                                cl.Collection.UserId == l.UserId &&
+                                (cl.Collection.PrivacyType == PrivacyType.Public
+                                 || cl.Collection.UserId == userId
+                                 || cl.Collection.UserCollectionAccess.Any(a => a.UserId == userId))))
+                .Select(l => l.Id)
+                .Distinct();
         }
     }
 }

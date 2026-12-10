@@ -19,6 +19,7 @@ namespace Application.Interfaces.Services
         Task<List<ShortUserInfoResponse>> SearchUserShortListAsync(long userId, SearchRequest request, CancellationToken ct);
         Task<List<CardForSearchResponse>> SearchCollocationShortListAsync(long userId, SearchRequest request, CancellationToken ct);
         Task<List<SearchShortCollectionResponse>> SearchMyShortCollectionListAsync(long userId, SearchWithLessonOrCollectionRequest searchRequest, CancellationToken ct);
+        Task<List<ShortCollectionResponse>> SearchCollectionShortListAsync(long userId, SearchRequest request, CancellationToken ct);
         Task<List<SearchShortCollectionResponse>> SearchAddableCollectionShortList(long userId, SearchAddableCollectionsRequest request, CancellationToken ct);
         Task<List<AddableLessonShortListResponse>> SearchAddableLessonsShortList(long userId, SearchAddableLessonRequest request, CancellationToken ct);
     }

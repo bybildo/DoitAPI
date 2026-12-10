@@ -42,6 +42,7 @@ namespace Application.DTOs.Collection.Response
         required public DateTime UpdatedAt { get; init; }
         required public DateTime? LastOpenedAt { get; init; }
 
+        [Required] public required List<TeachingMethodsType> TeachingMethods { get; init; }
         required public TitleGuidResponse? TitleGuidResponse { get; init; }
 
         required public string ImageUrl { get; init; }

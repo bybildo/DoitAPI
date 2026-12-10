@@ -573,7 +573,7 @@ namespace Application.Services
 
         public async Task<FsrsSessionResponse> GetFsrsCardsByLessonIdAsync(long userId, GetFsrsCardsRequest request, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GeByPublicIdForFsrs(request.lessonId, userId, ct);
+            var lesson = await _lessonRepository.GeByPublicIdForFsrs(request.contentId, userId, ct);
             if (lesson == null) throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
             var existingUserLessonSettings = lesson.UserLessonSettings.FirstOrDefault();

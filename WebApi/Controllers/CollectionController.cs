@@ -1,4 +1,6 @@
-﻿using Application.DTOs.Collection.Request;
+﻿using Application.DTOs.Cards.Request;
+using Application.DTOs.Cards.Responses;
+using Application.DTOs.Collection.Request;
 using Application.DTOs.Collection.Response;
 using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Requests;
@@ -182,5 +184,24 @@ namespace WebApi.Controllers
         }
 
         #endregion
+
+        #region Cards
+        [HttpGet("{collectionId:guid}/cards")]
+        [AllowAnonymous]
+        public async Task<List<CardResponse>> GetCards([FromRoute] Guid collectionId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _collectionService.GetCardsByCollectionIdAsync(userId, collectionId, ct);
+        }
+
+        [HttpGet("cardsFSRS")]
+        [AllowAnonymous]
+        public async Task<FsrsSessionResponse> GetCardsFSRS([FromQuery] GetFsrsCardsRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync(true);
+            return await _collectionService.GetFsrsCardsByCollectionIdAsync(userId, request, ct);
+        }
+        #endregion
+
     }
 }
