@@ -7,6 +7,7 @@ using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
+using System.Text.RegularExpressions;
 
 namespace Application.Services
 {
@@ -151,8 +152,9 @@ namespace Application.Services
                         double baseReactionTimeMs = 2000;
                         double timePerCharacterMs = 500;
 
-                        string expectedText = cardSide == CardSideType.Term ? expectedCard.Definition?.Text : expectedCard.Term?.Text;
-                        int lengthForCalculation = expectedText != null ? expectedText.Length : 0;
+                        string rawExpectedText = cardSide == CardSideType.Term ? expectedCard.Definition?.Text : expectedCard.Term?.Text;
+                        string expectedText = StripMarkdown(rawExpectedText ?? string.Empty);
+                        int lengthForCalculation = expectedText.Length;
 
                         double easyThresholdMs = baseReactionTimeMs + (lengthForCalculation * timePerCharacterMs);
                         double goodThresholdMs = easyThresholdMs * 1.5;
@@ -174,7 +176,6 @@ namespace Application.Services
 
                         if (isSentence && !isCorrect) return null;
                         if (!isCorrect) return Rating.Again;
-
 
                         string expectedText = cardSide == CardSideType.Term ? expectedCard.Definition?.Text : expectedCard.Term?.Text;
                         int lengthForCalculation = expectedText != null ? expectedText.Length : 0;
@@ -304,17 +305,16 @@ namespace Application.Services
 
         private (bool isCorrect, bool isTypo) isTypingPermissible(Card card, string userAnswer, CardSideType side)
         {
-            string? expectedAnswer;
+            string? rawExpectedAnswer = side == CardSideType.Term
+                ? card.Definition?.Text
+                : card.Term?.Text;
 
-            if (side == CardSideType.Term)
-                expectedAnswer = card.Definition?.Text;
-            else
-                expectedAnswer = card.Term?.Text;
+            string expectedAnswer = StripMarkdown(rawExpectedAnswer ?? string.Empty);
 
             if (string.IsNullOrWhiteSpace(expectedAnswer))
                 return (isCorrect: false, isTypo: false);
 
-            int typoDistance = StringUtils.GetLevenshteinDistance(expectedAnswer.ToLower(), userAnswer.ToLower());
+            int typoDistance = StringUtils.GetLevenshteinDistance(expectedAnswer.ToLower(), userAnswer.Trim().ToLower());
 
             int allowedTypos = expectedAnswer.Length > 6 ? 2 : 1;
 
@@ -325,6 +325,17 @@ namespace Application.Services
                 return (isCorrect: true, isTypo: true);
 
             return (isCorrect: false, isTypo: false);
+        }
+
+        private static string StripMarkdown(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return text;
+
+            text = Regex.Replace(text, @"```[\s\S]*?```", m => m.Value.Replace("```", "").Trim());
+            text = Regex.Replace(text, @"`([^`]+)`", "$1");
+            text = Regex.Replace(text, @"\$\$?([^$]+)\$\$?", "$1");
+            text = Regex.Replace(text, @"(\*\*|__|\*|_|~~)", "");
+            return text.Trim();
         }
     }
 }
