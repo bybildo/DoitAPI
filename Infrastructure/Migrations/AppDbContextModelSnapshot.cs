@@ -32,6 +32,12 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("CustomDefinitionAudioUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CustomTermAudioUrl")
+                        .HasColumnType("text");
+
                     b.Property<long?>("DefinitionId")
                         .HasColumnType("bigint");
 

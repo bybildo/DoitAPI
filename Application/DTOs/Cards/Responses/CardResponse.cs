@@ -14,6 +14,11 @@ namespace Application.DTOs.Cards.Responses
         public string? DefinitionImageUrl { get; init; } = null;
         public string? DefinitionAudioUrl { get; init; } = null;
         [Required]
+        public bool IsCustomTermAudio { get; init; }
+        [Required]
+        public bool IsCustomDefinitionAudio { get; init; }
+
+        [Required]
         public int TermWordCount { get; init; } = 0;
         [Required]
         public int DefinitionWordCount { get; init; } = 0;

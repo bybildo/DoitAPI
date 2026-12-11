@@ -901,6 +901,8 @@ namespace Infrastructure.Persistence.Repositories
                     TopicId = c.Lesson.TopicId,
                     FromLanguage = c.Lesson.LanguageDirection != null ? c.Lesson.LanguageDirection.FromLanguage : null,
                     ToLanguage = c.Lesson.LanguageDirection != null ? c.Lesson.LanguageDirection.ToLanguage : null,
+                    CustomTermAudioUrl = c.CustomTermAudioUrl,
+                    CustomDefinitionAudioUrl = c.CustomDefinitionAudioUrl,
                     MemorizationType = includeMemorizationType
                         ? c.Lesson.UserLessonSettings
                             .Where(s => s.UserId == userId)

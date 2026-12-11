@@ -16,6 +16,7 @@ namespace Application.Interfaces.Services
         Task<List<CardResponse>> GetCardsByLessonIdAsync(long userId, Guid lessonId, CancellationToken ct);
         Task<FsrsSessionResponse> GetFsrsCardsByLessonIdAsync(long userId, GetFsrsCardsRequest request, CancellationToken ct);
         Task<List<CardForSearchResponse>> GetCardsForSearchRequestAsync(long userId, SearchRequest request, CancellationToken ct);
+        Task UpdateCardsAudioAsync(long userId, Guid lessonId, List<UpdateCardsAudioDto> request, CancellationToken ct);
         Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct);
         Task AddOrUpdateDraftAsync(long userId, AddLessonDraftRequest request, CancellationToken ct);
         Task<LessonDraftResponse?> GetDraftAsync(long userId, Guid draftId, CancellationToken ct);

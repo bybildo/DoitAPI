@@ -1,4 +1,5 @@
-﻿using Domain.Exceptions;
+﻿using Domain.Enums;
+using Domain.Exceptions;
 
 namespace Domain.Entities
 {
@@ -17,6 +18,9 @@ namespace Domain.Entities
         public long? DefinitionId { get; set; }
         public Collocation? Definition { get; init; }
         public string? DefinitionImageUrl { get; set; }
+
+        public string? CustomTermAudioUrl { get; set; }
+        public string? CustomDefinitionAudioUrl { get; set; }
 
         public ICollection<CardStatistics> Statistics { get; init; }
         public Card() { }
@@ -43,6 +47,14 @@ namespace Domain.Entities
             DefinitionId = definitionId;
             TermImageUrl = termImageUrl;
             DefinitionImageUrl = definitionImageUrl;
+        }
+
+        public void UpdateCustomAudio(CardSideType side, string? audioUrl)
+        {
+            if (side == CardSideType.Term)
+                CustomTermAudioUrl = audioUrl;
+            else
+                CustomDefinitionAudioUrl = audioUrl;
         }
     }
 }

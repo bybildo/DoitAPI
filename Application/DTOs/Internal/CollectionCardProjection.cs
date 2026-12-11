@@ -14,6 +14,8 @@ namespace Application.DTOs.Internal
         public string? DefinitionImageUrl { get; set; }
         public int TermWordCount { get; set; }
         public int DefinitionWordCount { get; set; }
+        public string? CustomTermAudioUrl { get; init; }
+        public string? CustomDefinitionAudioUrl { get; init; }
 
         public long TopicId { get; set; }
         public string? FromLanguage { get; set; }

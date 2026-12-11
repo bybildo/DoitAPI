@@ -2,7 +2,6 @@
 using Application.Interfaces.Services;
 using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
-using DocumentFormat.OpenXml.Bibliography;
 using Domain.Enums;
 using Microsoft.Extensions.Configuration;
 
@@ -115,9 +114,10 @@ namespace Infrastructure.Services
                 UploadType.CollocationAudio => $"doit_collocations/{fileName}",
                 UploadType.UserImage => $"doit_users/{fileName}",
                 UploadType.CollectionImage => $"doit_collections/{fileName}",
+                UploadType.CardAudio => $"doit_card_audios/{fileName}",
                 _ => throw new ArgumentException($"Unsupported image type: {type}")
             };
         }
     }
 }
-
+    

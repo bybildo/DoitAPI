@@ -1,6 +1,7 @@
 ﻿using Application.DTOs.Audio;
 using Application.DTOs.Cards.Request;
 using Application.DTOs.Cards.Responses;
+using Application.DTOs.External.FileStorage;
 using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
@@ -37,7 +38,7 @@ namespace Application.Services
 
         public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userAuthRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
-            IFileStorageService fileStorageService, ICardRepository cardRepository, IUserRepository userRepository, ILessonPrivacyService privacyService, 
+            IFileStorageService fileStorageService, ICardRepository cardRepository, IUserRepository userRepository, ILessonPrivacyService privacyService,
             ICollocationAudioQueue collocationAudioQueue)
         {
             _lessonRepository = lessonRepository;
@@ -148,8 +149,10 @@ namespace Application.Services
 
             if (topic.Id == SystemTopicIds.Language)
             {
-                var termIds = cards.Where(c => c.TermId.HasValue).Select(c => c.TermId!.Value).Distinct().ToList();
-                var defIds = cards.Where(c => c.DefinitionId.HasValue).Select(c => c.DefinitionId!.Value).Distinct().ToList();
+                var termIds = lessonRequest.Cards.Where(c => !c.SkipTermAudio && !string.IsNullOrWhiteSpace(c.Term))
+                    .Select(c => collocationMap[c.Term!].Id).Distinct().ToList();
+                var defIds = lessonRequest.Cards.Where(c => !c.SkipDefinitionAudio && !string.IsNullOrWhiteSpace(c.Definition))
+                    .Select(c => collocationMap[c.Definition!].Id).Distinct().ToList();
 
                 if (termIds.Any() || defIds.Any())
                 {
@@ -298,6 +301,11 @@ namespace Application.Services
                 {
                     exactMatch.UpdateDetails(termCollocation?.Id, defCollocation?.Id, request.TermImageUrl, request.DefinitionImageUrl);
                     exactMatch.Index = currentIndex;
+
+                    if (!request.SkipTermAudio) exactMatch.UpdateCustomAudio(CardSideType.Term, null);
+
+                    if (!request.SkipDefinitionAudio) exactMatch.UpdateCustomAudio(CardSideType.Definition, null);
+
                     existingCardsPool.Remove(exactMatch);
                 }
                 else
@@ -351,8 +359,11 @@ namespace Application.Services
 
             if (topic.Id == SystemTopicIds.Language)
             {
-                var termIds = lesson.Cards.Where(c => c.TermId.HasValue).Select(c => c.TermId!.Value).Distinct().ToList();
-                var defIds = lesson.Cards.Where(c => c.DefinitionId.HasValue).Select(c => c.DefinitionId!.Value).Distinct().ToList();
+                var termIds = lessonRequest.Cards.Where(c => !c.SkipTermAudio && !string.IsNullOrWhiteSpace(c.Term))
+                    .Select(c => collocationMap[c.Term!].Id).Distinct().ToList();
+
+                var defIds = lessonRequest.Cards.Where(c => !c.SkipDefinitionAudio && !string.IsNullOrWhiteSpace(c.Definition))
+                    .Select(c => collocationMap[c.Definition!].Id).Distinct().ToList();
 
                 if (termIds.Any() || defIds.Any())
                 {
@@ -394,7 +405,6 @@ namespace Application.Services
             }
 
             double actualPercentage = (double)sentenceCardsCount / cardList.Count * 100;
-            Console.WriteLine(actualPercentage >= minPercentageThreshold);
             return actualPercentage >= minPercentageThreshold;
         }
 
@@ -527,10 +537,16 @@ namespace Application.Services
                     Definition = card.Definition?.Text,
                     TermImageUrl = card.TermImageUrl,
                     DefinitionImageUrl = card.DefinitionImageUrl,
-                    TermAudioUrl = lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
-                        ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
-                    DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language && toLangCode != null
-                        ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null,
+                    TermAudioUrl = card.CustomTermAudioUrl
+                        ?? (lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
+                            ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url
+                            : null),
+                    DefinitionAudioUrl = card.CustomDefinitionAudioUrl
+                        ?? (lesson.TopicId == SystemTopicIds.Language && toLangCode != null
+                            ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url
+                            : null),
+                    IsCustomTermAudio = !string.IsNullOrEmpty(card.CustomTermAudioUrl),
+                    IsCustomDefinitionAudio = !string.IsNullOrEmpty(card.CustomDefinitionAudioUrl),
                     TermWordCount = card.Term?.WordsCount ?? 0,
                     DefinitionWordCount = card.Definition?.WordsCount ?? 0
                 },
@@ -577,10 +593,17 @@ namespace Application.Services
                     Definition = card.Definition?.Text,
                     TermImageUrl = card.TermImageUrl,
                     DefinitionImageUrl = card.DefinitionImageUrl,
-                    TermAudioUrl = lesson.TopicId == SystemTopicIds.Language ? card.Term?.CollocationAudios
-                            .FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
-                    DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language ? card.Definition?.CollocationAudios
-                            .FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null,
+                    TermAudioUrl = card.CustomTermAudioUrl
+                        ?? (lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
+                            ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url
+                            : null),
+
+                    DefinitionAudioUrl = card.CustomDefinitionAudioUrl
+                        ?? (lesson.TopicId == SystemTopicIds.Language && toLangCode != null
+                            ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url
+                            : null),
+                    IsCustomTermAudio = !string.IsNullOrEmpty(card.CustomTermAudioUrl),
+                    IsCustomDefinitionAudio = !string.IsNullOrEmpty(card.CustomDefinitionAudioUrl),
                     TermWordCount = card.Term?.WordsCount ?? 0,
                     DefinitionWordCount = card.Definition?.WordsCount ?? 0
                 })
@@ -684,13 +707,18 @@ namespace Application.Services
                 Definition = card.Definition?.Text,
                 TermImageUrl = card.TermImageUrl,
                 DefinitionImageUrl = card.DefinitionImageUrl,
-                TermAudioUrl = lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
-                    ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url : null,
-                DefinitionAudioUrl = lesson.TopicId == SystemTopicIds.Language && toLangCode != null
-                    ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url : null,
+                TermAudioUrl = card.CustomTermAudioUrl
+                    ?? (lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
+                        ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url
+                        : null),
+                DefinitionAudioUrl = card.CustomDefinitionAudioUrl
+                    ?? (lesson.TopicId == SystemTopicIds.Language && toLangCode != null
+                        ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url
+                        : null),
+                IsCustomTermAudio = !string.IsNullOrEmpty(card.CustomTermAudioUrl),
+                IsCustomDefinitionAudio = !string.IsNullOrEmpty(card.CustomDefinitionAudioUrl),
                 TermWordCount = card.Term?.WordsCount ?? 0,
                 DefinitionWordCount = card.Definition?.WordsCount ?? 0
-
             }).ToList();
 
             return new FsrsSessionResponse
@@ -746,6 +774,42 @@ namespace Application.Services
                     LessonId = request.InteractedOnly ? stats.Card!.Lesson.PublicId : null,
                 })
                 .ToList();
+        }
+
+        public async Task UpdateCardsAudioAsync(long userId, Guid lessonId, List<UpdateCardsAudioDto> request, CancellationToken ct)
+        {
+            var lesson = await _lessonRepository.GetByPublicWithDetailsAsync(userId, lessonId, ct);
+
+            if (lesson == null || lesson.User.Id != userId)
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+
+            var cardsByIndex = lesson.Cards.ToDictionary(c => c.Index);
+            var uploadRequests = new List<UploadAudioRequest<(Card Card, CardSideType Side)>>();
+
+            foreach (var item in request)
+            {
+                if (!cardsByIndex.TryGetValue(item.Index, out var card))
+                    continue;
+
+                uploadRequests.Add(new UploadAudioRequest<(Card Card, CardSideType Side)>
+                {
+                    Key = (card, item.Side),
+                    Name = $"{card.Id}-{item.Side}",
+                    File = item.Stream
+                });
+            }
+
+            if (!uploadRequests.Any())
+                return;
+
+            var uploadResponses = await _fileStorageService.UploadAudiosAsync(uploadRequests, UploadType.CardAudio, ct);
+
+            foreach (var response in uploadResponses)
+            {
+                response.Key.Card.UpdateCustomAudio(response.Key.Side, response.Url);
+            }
+
+            await _unitOfWork.SaveChangesAsync(ct);
         }
         #endregion
 

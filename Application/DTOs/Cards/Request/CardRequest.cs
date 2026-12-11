@@ -17,5 +17,8 @@ namespace Application.DTOs.Cards.Request
 
         [Url]
         public string? DefinitionImageUrl { get; init; } = null;
+
+        public bool SkipTermAudio { get; set; }
+        public bool SkipDefinitionAudio { get; set; }
     }
 }

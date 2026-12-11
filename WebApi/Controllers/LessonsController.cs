@@ -1,10 +1,13 @@
 ﻿using Application.DTOs.Cards.Request;
 using Application.DTOs.Cards.Responses;
+using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.Interfaces.Services;
+using Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WebApi.DTOs;
 
 namespace WebApi.Controllers
 {
@@ -133,6 +136,69 @@ namespace WebApi.Controllers
         {
             var userId = await GetUserIdAsync(true);
             return await _lessonService.GetFsrsCardsByLessonIdAsync(userId, request, ct);
+        }
+
+        [HttpPost("cardsAudioUpdate")]
+        [Consumes("multipart/form-data")]
+        [Authorize]
+        [RequestSizeLimit(50 * 1024 * 1024)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 50 * 1024 * 1024)]
+        public async Task<IActionResult> CardsAudioUpdate([FromForm] UploadCardsAudioUpdate request, CancellationToken ct)
+        {
+            if (request.Files.Count == 0 || request.Indexes.Count != request.Files.Count || request.Sides.Count != request.Files.Count)
+            {
+                return BadRequest("Indexes, sides, and files lists must be non-empty and have the same length.");
+            }
+
+
+            const long maxFileSize = 5 * 1024 * 1024;
+
+            var allowedContentTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "audio/mpeg",
+                "audio/mp3",
+                "audio/wav",
+                "audio/webm",
+                "audio/ogg",
+                "audio/mp4",
+                "audio/aac"
+            };
+
+            var audioItems = new List<UpdateCardsAudioDto>();
+
+            for (int i = 0; i < request.Files.Count; i++)
+            {
+                var file = request.Files[i];
+
+                var contentType = file.ContentType.Split(';')[0].Trim();
+                if (!allowedContentTypes.Contains(contentType))
+                {
+                    return BadRequest($"Invalid file format at index {i}.");
+                }
+
+                if (file == null || file.Length == 0)
+                {
+                    return BadRequest($"File at index {i} is empty.");
+                }
+
+                if (file.Length > maxFileSize)
+                {
+                    return BadRequest($"File at index {i} exceeds the 5 MB limit.");
+                }
+
+                if (!allowedContentTypes.Contains(file.ContentType))
+                {
+                    return BadRequest($"Invalid file format at index {i}.");
+                }
+
+                audioItems.Add(new UpdateCardsAudioDto(request.Indexes[i], request.Sides[i], file.OpenReadStream()));
+            }
+
+            var userId = await GetUserIdAsync();
+
+            await _lessonService.UpdateCardsAudioAsync(userId, request.LessonId, audioItems, ct);
+
+            return Ok();
         }
         #endregion
 

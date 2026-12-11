@@ -924,12 +924,16 @@ namespace Application.Services
                 Definition = c.Definition,
                 TermImageUrl = c.TermImageUrl,
                 DefinitionImageUrl = c.DefinitionImageUrl,
-                TermAudioUrl = fromLangCode != null
-                    ? c.TermAudios.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode).Url
-                    : null,
-                DefinitionAudioUrl = toLangCode != null
-                    ? c.DefinitionAudios.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode).Url
-                    : null,
+                TermAudioUrl = c.CustomTermAudioUrl
+                    ?? (fromLangCode != null
+                        ? c.TermAudios.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode).Url
+                        : null),
+                DefinitionAudioUrl = c.CustomDefinitionAudioUrl
+                    ?? (toLangCode != null
+                        ? c.DefinitionAudios.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode).Url
+                        : null),
+                IsCustomTermAudio = !string.IsNullOrEmpty(c.CustomTermAudioUrl),
+                IsCustomDefinitionAudio = !string.IsNullOrEmpty(c.CustomDefinitionAudioUrl),
                 TermWordCount = c.TermWordCount,
                 DefinitionWordCount = c.DefinitionWordCount
             };
