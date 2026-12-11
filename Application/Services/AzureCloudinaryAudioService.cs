@@ -1,7 +1,9 @@
-﻿using Application.DTOs.External.FileStorage;
+﻿using Application.DTOs.Audio;
+using Application.DTOs.External.FileStorage;
+using Application.Interfaces.External;
+using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
-using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
 
@@ -10,48 +12,61 @@ namespace Application.Services
     public class AzureCloudinaryAudioService : IAudioService
     {
         private readonly ISpeechService _speechService;
+        private readonly ICollocationRepository _collocationRepository;
         private readonly IFileStorageService _fileStorageService;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public AzureCloudinaryAudioService(ISpeechService speechService, IFileStorageService fileStorageService)
+        public AzureCloudinaryAudioService(ISpeechService speechService, ICollocationRepository collocationRepository, IFileStorageService fileStorageService, IUnitOfWork unitOfWork)
         {
             _speechService = speechService;
+            _collocationRepository = collocationRepository;
             _fileStorageService = fileStorageService;
+            _unitOfWork = unitOfWork;
         }
 
-        public async Task UploadAudioToLessonCards(Lesson lesson, CancellationToken ct)
+        public async Task ProcessAudioJobAsync(CollocationAudioJob job, CancellationToken ct)
         {
-            if (lesson.TopicId != SystemTopicIds.Language) return;
-            if (lesson.LanguageDirection == null) return;
+            var allIds = job.TermIds.Concat(job.DefinitionIds).Distinct().ToList();
+            if (!allIds.Any()) return;
 
-            var termCodes = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection.FromLanguage);
-            var definitionCodes = AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection.ToLanguage);
-            Dictionary<string, Collocation> terms = new();
-            Dictionary<string, Collocation> definitions = new();
+            var collocations = await _collocationRepository.GetByIdsWithAudiosAsync(allIds, ct);
+            var map = collocations.ToDictionary(c => c.Id);
 
-            foreach (var card in lesson.Cards)
+            var termCodes = AzureSpeechUtils.GetVoiceDetails(job.FromLanguage);
+            var defCodes = AzureSpeechUtils.GetVoiceDetails(job.ToLanguage);
+
+            var terms = new Dictionary<string, Collocation>();
+            var definitions = new Dictionary<string, Collocation>();
+
+            foreach (var id in job.TermIds)
             {
-                if (card.Term != null)
+                if (map.TryGetValue(id, out var col) &&
+                    !(col.CollocationAudios?.Any(a => a.SpeechLanguageCode == termCodes.LanguageCode) ?? false))
                 {
-                    bool hasTermAudio = card.Term.CollocationAudios?.Any(
-                        a => a.SpeechLanguageCode == termCodes.LanguageCode) ?? false;
-
-                    if (!hasTermAudio) terms.TryAdd(card.Term.Text, card.Term);
-                }
-
-                if (card.Definition != null)
-                {
-                    bool hasDefAudio = card.Definition.CollocationAudios?.Any(
-                        a => a.SpeechLanguageCode == definitionCodes.LanguageCode) ?? false;
-
-                    if (!hasDefAudio) definitions.TryAdd(card.Definition.Text, card.Definition);
+                    terms.TryAdd(col.Text, col);
                 }
             }
 
-            var speechedText = await _speechService.GenerateAudioForWordsAsync(terms.Keys, termCodes.LanguageCode, termCodes.VoiceName, ct);
-            var speechedDefinitions = await _speechService.GenerateAudioForWordsAsync(definitions.Keys, definitionCodes.LanguageCode, definitionCodes.VoiceName, ct);
+            foreach (var id in job.DefinitionIds)
+            {
+                if (map.TryGetValue(id, out var col) &&
+                    !(col.CollocationAudios?.Any(a => a.SpeechLanguageCode == defCodes.LanguageCode) ?? false))
+                {
+                    definitions.TryAdd(col.Text, col);
+                }
+            }
+
+            if (!terms.Any() && !definitions.Any()) return;
+
+            var speechedText = terms.Any()
+                ? await _speechService.GenerateAudioForWordsAsync(terms.Keys, termCodes.LanguageCode, termCodes.VoiceName, ct)
+                : new Dictionary<string, byte[]>();
+
+            var speechedDefinitions = definitions.Any()
+                ? await _speechService.GenerateAudioForWordsAsync(definitions.Keys, defCodes.LanguageCode, defCodes.VoiceName, ct)
+                : new Dictionary<string, byte[]>();
 
             var uploadRequests = new List<UploadAudioRequest<Collocation>>();
-
             var audioMeta = new Dictionary<string, (string Lang, string Voice, Collocation Col)>();
 
             foreach (var kvp in speechedText)
@@ -88,7 +103,7 @@ namespace Application.Services
 
                 if (definitions.TryGetValue(kvp.Key, out var collocation))
                 {
-                    string fileName = $"{collocation.Id}-{definitionCodes.LanguageCode}";
+                    string fileName = $"{collocation.Id}-{defCodes.LanguageCode}";
 
                     if (!audioMeta.ContainsKey(fileName))
                     {
@@ -99,7 +114,7 @@ namespace Application.Services
                             File = new MemoryStream(kvp.Value)
                         });
 
-                        audioMeta[fileName] = (definitionCodes.LanguageCode, definitionCodes.VoiceName, collocation);
+                        audioMeta[fileName] = (defCodes.LanguageCode, defCodes.VoiceName, collocation);
                     }
                 }
             }
@@ -110,18 +125,17 @@ namespace Application.Services
 
             foreach (var response in uploadResponses)
             {
-                var meta = audioMeta[response.Name]; 
-                var collocation = meta.Col;  
-
-                collocation.CollocationAudios ??= new List<CollocationAudio>();
-
-                collocation.CollocationAudios.Add(new CollocationAudio(
-                    collocation.Id,
+                var meta = audioMeta[response.Name];
+                meta.Col.CollocationAudios ??= new List<CollocationAudio>();
+                meta.Col.CollocationAudios.Add(new CollocationAudio(
+                    meta.Col.Id,
                     meta.Lang,
                     meta.Voice,
                     response.Url
                 ));
             }
+
+            await _unitOfWork.SaveChangesAsync(ct);
         }
     }
 }

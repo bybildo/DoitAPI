@@ -46,8 +46,10 @@ builder.Services.AddHttpClient();
 
 builder.Services.AddHostedService<PopulatingDatabaseWithTestDataJob>();
 builder.Services.AddHostedService<RecommendationRecalculationJob>();
+builder.Services.AddHostedService<AudioGenerationBackgroundService>();
 builder.Services.AddSingleton<IJwtService, JwtService>();
 builder.Services.AddSingleton<IFsrsService, FsrsService>();
+builder.Services.AddSingleton<ICollocationAudioQueue, CollocationAudioQueue>();
 
 builder.Services.AddScoped<IGoogleAuthService, GoogleAuthService>();
 builder.Services.AddScoped<IUserAuthService, UserAuthService>();

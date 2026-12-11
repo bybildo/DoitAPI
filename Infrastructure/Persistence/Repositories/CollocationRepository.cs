@@ -1,4 +1,6 @@
 ﻿using Application.Interfaces.Repositories;
+using DocumentFormat.OpenXml.InkML;
+using DocumentFormat.OpenXml.Office2010.Excel;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,6 +13,17 @@ namespace Infrastructure.Persistence.Repositories
         public CollocationRepository(AppDbContext dbContext)
         {
             _dbContext = dbContext;
+        }
+
+        public async Task<List<Collocation>> GetByIdsWithAudiosAsync(IReadOnlyCollection<long> ids, CancellationToken ct)
+        {
+            if (ids == null || ids.Count == 0)
+                return new List<Collocation>();
+
+            return await _dbContext.Collocations
+                .Include(c => c.CollocationAudios)
+                .Where(c => ids.Contains(c.Id))
+                .ToListAsync(ct);
         }
 
         public async Task<Collocation> GetOrCreateIdAsync(string text, CancellationToken ct)

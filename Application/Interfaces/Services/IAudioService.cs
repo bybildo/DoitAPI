@@ -1,9 +1,10 @@
-﻿using Domain.Entities;
+﻿using Application.DTOs.Audio;
+using Domain.Entities;
 
 namespace Application.Interfaces.Services
 {
     public interface IAudioService 
     {
-        Task UploadAudioToLessonCards(Lesson lesson, CancellationToken ct);
+        Task ProcessAudioJobAsync(CollocationAudioJob job, CancellationToken ct);
     }
 }

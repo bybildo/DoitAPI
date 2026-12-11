@@ -1,10 +1,12 @@
-﻿using Application.DTOs.Cards.Request;
+﻿using Application.DTOs.Audio;
+using Application.DTOs.Cards.Request;
 using Application.DTOs.Cards.Responses;
 using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.Interfaces.External;
+using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
@@ -30,12 +32,13 @@ namespace Application.Services
         ITagRepository _tagRepository;
         ILessonDraftRepository _lessonDraftRepository;
         IFileStorageService _fileStorageService;
-        IAudioService _audioService;
         ILessonPrivacyService _privacyService;
+        ICollocationAudioQueue _audioQueue;
 
         public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userAuthRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
-            IFileStorageService fileStorageService, IAudioService audioService, ICardRepository cardRepository, IUserRepository userRepository, ILessonPrivacyService privacyService)
+            IFileStorageService fileStorageService, ICardRepository cardRepository, IUserRepository userRepository, ILessonPrivacyService privacyService, 
+            ICollocationAudioQueue collocationAudioQueue)
         {
             _lessonRepository = lessonRepository;
             _collocationService = collocationService;
@@ -46,10 +49,10 @@ namespace Application.Services
             _tagRepository = tagRepository;
             _lessonDraftRepository = lessonDraftRepository;
             _fileStorageService = fileStorageService;
-            _audioService = audioService;
             _cardRepository = cardRepository;
             _userRepository = userRepository;
             _privacyService = privacyService;
+            _audioQueue = collocationAudioQueue;
         }
 
         #region Lessons
@@ -140,11 +143,19 @@ namespace Application.Services
             cards.ForEach(c => c.Lesson = lesson);
             lessonTags.ForEach(t => t.Lesson = lesson);
 
-            if (topic.Id == SystemTopicIds.Language)
-                await _audioService.UploadAudioToLessonCards(lesson, ct);
-
             await _lessonRepository.AddAsync(lesson, ct);
             await _unitOfWork.SaveChangesAsync(ct);
+
+            if (topic.Id == SystemTopicIds.Language)
+            {
+                var termIds = cards.Where(c => c.TermId.HasValue).Select(c => c.TermId!.Value).Distinct().ToList();
+                var defIds = cards.Where(c => c.DefinitionId.HasValue).Select(c => c.DefinitionId!.Value).Distinct().ToList();
+
+                if (termIds.Any() || defIds.Any())
+                {
+                    await _audioQueue.EnqueueAsync(new CollocationAudioJob(termIds, defIds, lessonRequest.FromLanguage, lessonRequest.ToLanguage), ct);
+                }
+            }
 
             if (lessonRequest.Privacy == PrivacyType.ByUsername && lessonRequest.AccessUsers.Any())
             {
@@ -336,10 +347,18 @@ namespace Application.Services
             lesson.IsHavePictures = lesson.Cards.Any(c => !string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl));
             lesson.HasSentences = CheckIfLessonHasSentences(lesson.Cards);
 
-            if (topic.Id == SystemTopicIds.Language)
-                await _audioService.UploadAudioToLessonCards(lesson, ct);
-
             await _unitOfWork.SaveChangesAsync(ct);
+
+            if (topic.Id == SystemTopicIds.Language)
+            {
+                var termIds = lesson.Cards.Where(c => c.TermId.HasValue).Select(c => c.TermId!.Value).Distinct().ToList();
+                var defIds = lesson.Cards.Where(c => c.DefinitionId.HasValue).Select(c => c.DefinitionId!.Value).Distinct().ToList();
+
+                if (termIds.Any() || defIds.Any())
+                {
+                    await _audioQueue.EnqueueAsync(new CollocationAudioJob(termIds, defIds, lessonRequest.FromLanguage, lessonRequest.ToLanguage), ct);
+                }
+            }
 
             if (lesson.Privacy != PrivacyType.ByUsername && beforePrivacy == PrivacyType.ByUsername
                || lesson.Privacy != PrivacyType.ByPassword && beforePrivacy == PrivacyType.ByPassword

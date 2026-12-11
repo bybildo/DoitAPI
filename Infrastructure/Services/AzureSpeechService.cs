@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using System.Collections.Concurrent;
 using System.Security;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Infrastructure.Services
 {
@@ -29,10 +30,11 @@ namespace Infrastructure.Services
 
         public async Task<byte[]> GenerateAudioAsync(string text, string languageCode, string voiceName, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(text))
+            string cleanText = CleanTextForSpeech(text);
+            if (string.IsNullOrWhiteSpace(cleanText))
                 return Array.Empty<byte>();
 
-            string safeText = SecurityElement.Escape(text);
+            string safeText = SecurityElement.Escape(cleanText);
 
             string ssml = $@"
                 <speak version='1.0' xml:lang='{languageCode}'>
@@ -86,6 +88,25 @@ namespace Infrastructure.Services
             });
 
             return concurrentResult.ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+        }
+
+        private static string CleanTextForSpeech(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return string.Empty;
+
+            text = Regex.Replace(text, @"```[\s\S]*?```", m => m.Value.Replace("```", " "));
+            text = Regex.Replace(text, @"`([^`]+)`", "$1");
+
+            text = Regex.Replace(text, @"\$\$([\s\S]*?)\$\$", "$1");
+            text = Regex.Replace(text, @"\$([^$]+)\$", "$1");
+            text = Regex.Replace(text, @"[\\{}^]", " ");
+
+            text = Regex.Replace(text, @"(\*\*|__|\*|_|~~)", "");
+
+            text = Regex.Replace(text, @"\s+", " ").Trim();
+
+            return text;
         }
     }
 }
