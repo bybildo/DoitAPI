@@ -21,8 +21,6 @@ namespace Infrastructure.Persistence.Configurations
                 .WithMany(x => x.UserLessonSettings)
                 .HasForeignKey(x => x.LessonId)
                 .OnDelete(DeleteBehavior.Cascade);
-
-            builder.Property(x => x.MemorizationType).HasConversion<int>();
         }
     }
 }

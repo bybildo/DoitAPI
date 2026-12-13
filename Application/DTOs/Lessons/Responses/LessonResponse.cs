@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Cards.Responses;
+using Application.DTOs.Internal;
 using DocumentFormat.OpenXml.Presentation;
 using Domain.Enums;
 using System.ComponentModel.DataAnnotations;
@@ -17,9 +18,7 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public required PrivacyType Privacy { get; init; }
         [Required] public required List<TeachingMethodsType> TeachingMethods { get; init; }
         [Required] public required DateTime CreatedAt { get; init; }
-        [Required] public required int Progress { get; init; }
         [Required] public required List<string> Tags { get; init; }
-        [Required] public required LearningMemorizationType MemorizationType { get; init; }
         [Required] public required CardWithProgressResponse[] Cards { get; init; }
         [Required] public required bool IsFavorite { get; init; }
         [Required] public required bool IsAuthor { get; init; }
@@ -28,8 +27,10 @@ namespace Application.DTOs.Lessons.Responses
         public required string? ToLanguage { get; init; }
         public required string? LessonImageUrl { get; init; }
         public required DateTime? LastRepetitionAt { get; init; }
-
         public DateTime? FsrsRecommendedTime { get; init; }
-
+        public FsrsProgressPercentDto? FsrsProgressPercent { get; init; }
+        public DeadlineProgressPercentDto? DeadlineProgressPercent { get; init; }
+        public DateOnly? DeadlineDate { get; init; }
+        public bool IsEnergyIgnore { get; init; }
     }
 }

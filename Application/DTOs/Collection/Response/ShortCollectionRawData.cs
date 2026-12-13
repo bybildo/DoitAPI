@@ -16,7 +16,7 @@ namespace Application.DTOs.Collection.Response
         public DateTime? OpenedAt { get; init; }
         public int FsrsDueCount { get; init; }
         public int FsrsNewCount { get; init; }
-        public MasteryProgressPercentDto MasteryProgressPercent { get; init; }
+        public FsrsProgressPercentDto MasteryProgressPercent { get; init; }
         public bool IsSubscribe { get; init; }
     }
 }

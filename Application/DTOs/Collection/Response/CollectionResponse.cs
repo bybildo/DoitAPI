@@ -13,7 +13,7 @@ namespace Application.DTOs.Collection.Response
         required public string Title { get; init; }
         required public string? Description { get; init; }
         [Required]
-        required public MasteryProgressPercentDto MasteryProgress { get; init; }
+        required public FsrsProgressPercentDto FsrsProgressPercent { get; init; }
         [Required]
         required public int LessonCount {  get; init; }
         [Required]

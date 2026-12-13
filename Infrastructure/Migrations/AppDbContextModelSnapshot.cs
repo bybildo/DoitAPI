@@ -740,6 +740,9 @@ namespace Infrastructure.Migrations
                     b.Property<double?>("DailyEnergy")
                         .HasColumnType("double precision");
 
+                    b.Property<DateOnly?>("Deadline")
+                        .HasColumnType("date");
+
                     b.Property<bool>("IsEnergyIgnored")
                         .HasColumnType("boolean");
 
@@ -751,9 +754,6 @@ namespace Infrastructure.Migrations
 
                     b.Property<DateTime?>("LastStudiedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("MemorizationType")
-                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("OpenedAt")
                         .HasColumnType("timestamp with time zone");

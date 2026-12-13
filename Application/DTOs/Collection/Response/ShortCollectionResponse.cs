@@ -19,6 +19,6 @@ namespace Application.DTOs.Collection.Response
         [Required] public bool IsSubscribe { get; init; }
         public bool IsAuthor { get; init; }
         public PrivacyType PrivacyType { get; init; }
-        public MasteryProgressPercentDto MasteryProgressPercent { get; init; }
+        public FsrsProgressPercentDto FsrsProgressPercent { get; init; }
     }
 }

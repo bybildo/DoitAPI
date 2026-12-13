@@ -342,7 +342,7 @@ namespace Application.Services
                     OpenedAt = child.OpenedAt,
                     FsrsDueCount = childLessons.Sum(l => l.FsrsDueCount),
                     FsrsNewCount = childLessons.Sum(l => l.FsrsNewCount),
-                    MasteryProgressPercent = childMastery,
+                    FsrsProgressPercent = childMastery,
                     IsAuthor = child.IsAuthor,
                     PrivacyType = child.PrivacyType,
                     IsSubscribe = child.IsSubscribe
@@ -376,7 +376,7 @@ namespace Application.Services
                 Id = raw.PublicId,
                 Title = raw.Title,
                 Description = raw.Description,
-                MasteryProgress = totalMastery,
+                FsrsProgressPercent = totalMastery,
                 LessonCount = raw.LessonCount,
                 CollectionCount = raw.CollectionCount,
                 ParentCollectionId = raw.ParentPublicId,
@@ -399,38 +399,33 @@ namespace Application.Services
             };
         }
 
-        private static MasteryProgressPercentDto AggregateLessonsMastery(List<LessonsShortListResponse> lessons)
+        private static FsrsProgressPercentDto AggregateLessonsMastery(List<LessonsShortListResponse> lessons)
         {
             if (lessons.Count == 0)
-                return new MasteryProgressPercentDto();
+                return new FsrsProgressPercentDto();
 
-            int totalCards = lessons.Sum(l => l.CardsCount);
-            double memSum = 0, revSum = 0, learnSum = 0, relearnSum = 0;
+            int totalCards = 0;
+            double revSum = 0, learnSum = 0, relearnSum = 0;
 
-            if (totalCards > 0)
+            foreach (var l in lessons)
             {
-                foreach (var l in lessons)
-                {
-                    if (l.CardsCount == 0 || l.MasteryProgressPercent == null) continue;
-                    memSum += l.MasteryProgressPercent.Memorization * l.CardsCount;
-                    revSum += l.MasteryProgressPercent.FsrsReview * l.CardsCount;
-                    learnSum += l.MasteryProgressPercent.FsrsLearning * l.CardsCount;
-                    relearnSum += l.MasteryProgressPercent.FsrsRelearning * l.CardsCount;
-                }
+                if (l.CardsCount == 0) continue;
 
-                memSum /= totalCards;
-                revSum /= totalCards;
-                learnSum /= totalCards;
-                relearnSum /= totalCards;
-            }
-            else
-            {
-                memSum = lessons.Average(l => l.MasteryProgressPercent?.Memorization ?? 0);
+                totalCards += l.CardsCount;
+
+                if (l.FsrsProgressPercent == null) continue;
+
+                revSum += l.FsrsProgressPercent.FsrsReview * l.CardsCount;
+                learnSum += l.FsrsProgressPercent.FsrsLearning * l.CardsCount;
+                relearnSum += l.FsrsProgressPercent.FsrsRelearning * l.CardsCount;
             }
 
-            int reviewPct = (int)Math.Round(revSum);
-            int learningPct = (int)Math.Round(learnSum);
-            int relearningPct = (int)Math.Round(relearnSum);
+            if (totalCards == 0)
+                return new FsrsProgressPercentDto();
+
+            int reviewPct = (int)Math.Round(revSum / totalCards);
+            int learningPct = (int)Math.Round(learnSum / totalCards);
+            int relearningPct = (int)Math.Round(relearnSum / totalCards);
 
             int overflow = (reviewPct + learningPct + relearningPct) - 100;
             if (overflow > 0)
@@ -440,12 +435,11 @@ namespace Application.Services
                 else relearningPct -= overflow;
             }
 
-            return new MasteryProgressPercentDto
+            return new FsrsProgressPercentDto
             {
-                Memorization = (byte)Math.Clamp((int)Math.Round(memSum), 0, 100),
-                FsrsReview = (byte)Math.Clamp(reviewPct, 0, 100),
-                FsrsLearning = (byte)Math.Clamp(learningPct, 0, 100),
-                FsrsRelearning = (byte)Math.Clamp(relearningPct, 0, 100)
+                FsrsReview = Math.Clamp(reviewPct, 0, 100),
+                FsrsLearning = Math.Clamp(learningPct, 0, 100),
+                FsrsRelearning = Math.Clamp(relearningPct, 0, 100)
             };
         }
 
@@ -565,7 +559,7 @@ namespace Application.Services
                     FsrsDueCount = stats?.FsrsDueCount ?? 0,
                     FsrsNewCount = stats?.FsrsNewCount ?? 0,
                     IsSubscribe = c.IsSubscribe,
-                    MasteryProgressPercent = stats?.MasteryProgressPercent ?? new MasteryProgressPercentDto()
+                    FsrsProgressPercent = stats?.FsrsProgressPercent ?? new FsrsProgressPercentDto()
                 };
             }).ToList();
         }
@@ -781,7 +775,7 @@ namespace Application.Services
             var collection = await GetCollectionAndTouchOpenedAtAsync(userId, collectionId, ct);
 
             var rawCards = await _collectionRepository.GetCollectionCardsAsync(
-                userId, collection.Id, includeStatistics: false, ct);
+                userId, collection.Id, ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
 
@@ -826,7 +820,7 @@ namespace Application.Services
             await _unitOfWork.SaveChangesAsync(ct);
 
             var rawCards = await _collectionRepository.GetCollectionCardsAsync(
-                userId, collection.Id, includeStatistics: true, ct);
+                userId, collection.Id, ct);
 
             if (rawCards.Count == 0)
                 throw new AllCardsStudiedException("");
@@ -844,7 +838,7 @@ namespace Application.Services
             {
                 Index = index,
                 Card = MapToCardResponse(c),
-                Progress = CalculateCardProgress(statsDict.GetValueOrDefault(c.CardId), c.MemorizationType)
+                Progress = CalculateCardProgress(statsDict.GetValueOrDefault(c.CardId))
             }).ToList();
 
             if (cardWithProgress.All(x => x.Progress.NextRepetitionAt > now))
@@ -917,7 +911,7 @@ namespace Application.Services
             };
         }
 
-        private static CardProgressResponse CalculateCardProgress(CardStatistics? stats, LearningMemorizationType memorizationType)
+        private static CardProgressResponse CalculateCardProgress(CardStatistics? stats)
         {
             if (stats == null)
                 return new CardProgressResponse();
@@ -928,7 +922,6 @@ namespace Application.Services
                 NextRepetitionAt = stats.Due,
                 Stability = stats.Stability,
                 Difficulty = stats.Difficulty,
-                Percent = LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, memorizationType)
             };
         }
 

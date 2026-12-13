@@ -743,19 +743,10 @@ namespace Infrastructure.Persistence.Repositories
             if (!allLessonIds.Any())
                 return collectionPublicIds.ToDictionary(id => id, _ => new CollectionStatsDto());
 
-            var lessonMetaDict = await _dbContext.Lessons
+            var lessonCardsCountDict = await _dbContext.Lessons
                 .AsNoTracking()
                 .Where(l => allLessonIds.Contains(l.Id))
-                .Select(l => new
-                {
-                    l.Id,
-                    l.CardsCount,
-                    MemorizationProgress = l.UserLessonSettings
-                        .Where(uls => uls.UserId == userId)
-                        .Select(uls => (int?)uls.Progress)
-                        .FirstOrDefault() ?? 0
-                })
-                .ToDictionaryAsync(x => x.Id, ct);
+                .ToDictionaryAsync(l => l.Id, l => l.CardsCount, ct);
 
             var now = DateTime.UtcNow;
 
@@ -797,7 +788,6 @@ namespace Infrastructure.Persistence.Repositories
                 }
 
                 int totalCards = 0;
-                long weightedMemorizationSum = 0;
                 int learningCount = 0;
                 int reviewCount = 0;
                 int relearningCount = 0;
@@ -805,11 +795,8 @@ namespace Infrastructure.Persistence.Repositories
 
                 foreach (var lessonId in item.LessonIds)
                 {
-                    if (lessonMetaDict.TryGetValue(lessonId, out var meta))
-                    {
-                        totalCards += meta.CardsCount;
-                        weightedMemorizationSum += (long)meta.MemorizationProgress * meta.CardsCount;
-                    }
+                    if (lessonCardsCountDict.TryGetValue(lessonId, out int cardsCount))
+                        totalCards += cardsCount;
 
                     if (includeFsrsStats && fsrsByLessonDict.TryGetValue(lessonId, out var fsrs))
                     {
@@ -833,7 +820,6 @@ namespace Infrastructure.Persistence.Repositories
                 int activeCards = learningCount + reviewCount + relearningCount;
                 int newCount = Math.Max(0, totalCards - activeCards);
 
-                byte memorizationPct = (byte)Math.Clamp((int)Math.Round((double)weightedMemorizationSum / totalCards), 0, 100);
                 int reviewPct = (int)Math.Round(reviewCount * 100.0 / totalCards);
                 int learningPct = (int)Math.Round(learningCount * 100.0 / totalCards);
                 int relearningPct = (int)Math.Round(relearningCount * 100.0 / totalCards);
@@ -853,12 +839,11 @@ namespace Infrastructure.Persistence.Repositories
                     CardCount = totalCards,
                     FsrsDueCount = dueCount,
                     FsrsNewCount = newCount,
-                    MasteryProgressPercent = new MasteryProgressPercentDto
+                    FsrsProgressPercent = new FsrsProgressPercentDto
                     {
-                        Memorization = memorizationPct,
-                        FsrsReview = (byte)Math.Clamp(reviewPct, 0, 100),
-                        FsrsLearning = (byte)Math.Clamp(learningPct, 0, 100),
-                        FsrsRelearning = (byte)Math.Clamp(relearningPct, 0, 100)
+                        FsrsReview = Math.Clamp(reviewPct, 0, 100),
+                        FsrsLearning = Math.Clamp(learningPct, 0, 100),
+                        FsrsRelearning = Math.Clamp(relearningPct, 0, 100)
                     }
                 };
             }
@@ -878,7 +863,7 @@ namespace Infrastructure.Persistence.Repositories
                 _dbContext.UserCollectionSubscriptions.Remove(sub);
         }
 
-        public async Task<List<CollectionCardProjection>> GetCollectionCardsAsync(long userId, long collectionId, bool includeMemorizationType, CancellationToken ct)
+        public async Task<List<CollectionCardProjection>> GetCollectionCardsAsync(long userId, long collectionId, CancellationToken ct)
         {
             var lessonIdsQuery = GetAccessibleCollectionLessonIdsQuery(userId, collectionId);
 
@@ -901,12 +886,6 @@ namespace Infrastructure.Persistence.Repositories
                     ToLanguage = c.Lesson.LanguageDirection != null ? c.Lesson.LanguageDirection.ToLanguage : null,
                     CustomTermAudioUrl = c.CustomTermAudioUrl,
                     CustomDefinitionAudioUrl = c.CustomDefinitionAudioUrl,
-                    MemorizationType = includeMemorizationType
-                        ? c.Lesson.UserLessonSettings
-                            .Where(s => s.UserId == userId)
-                            .Select(s => (LearningMemorizationType?)s.MemorizationType)
-                            .FirstOrDefault() ?? LearningMemorizationType.Standard
-                        : LearningMemorizationType.Standard,
                     TermAudios = c.Lesson.TopicId == SystemTopicIds.Language && c.Term != null
                         ? c.Term.CollocationAudios.Select(a => new ValueTuple<string, string>(a.SpeechLanguageCode, a.Url)).ToList()
                         : new List<ValueTuple<string, string>>(),
@@ -953,3 +932,4 @@ namespace Infrastructure.Persistence.Repositories
         }
     }
 }
+

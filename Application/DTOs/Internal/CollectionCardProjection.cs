@@ -22,7 +22,6 @@ namespace Application.DTOs.Internal
         public string? ToLanguage { get; set; }
         public List<(string SpeechLanguageCode, string Url)> TermAudios { get; set; } = [];
         public List<(string SpeechLanguageCode, string Url)> DefinitionAudios { get; set; } = [];
-        public LearningMemorizationType MemorizationType { get; set; }
 
         public CardStatistics? Statistics { get; set; }
     }

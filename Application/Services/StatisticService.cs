@@ -47,16 +47,22 @@ namespace Application.Services
             if (!_privacyService.HasAccess(userId, card.Lesson))
                 throw new EntityNotFoundException(DomainErrors.PermisionDenied);
 
-            var lessonCardsCount = await _cardRepository.GetCountByLessonPublicIdAsync(card.Lesson.PublicId, ct);
-
             var parameters = await _topicFsrsWeightsRepository.GetByCardIdAsync(userId, request.CardId, ct);
-
             var cardStatistic = await _cardStatisticsRepository.GetStatisticForCardAsync(userId, card.Id, card.TermId, card.DefinitionId, ct);
 
             bool isNewCard = cardStatistic == null;
 
-            var rating = CalculateRating(request.TeachingMethod, request.IsCorrect, request.DurationMs, request.MistakesCount, card, request.UserAnswer, request.CardSide.Value);
-            if (rating == null) return (false, 0, null, false);
+            var rating = CalculateRating(
+                request.TeachingMethod,
+                request.IsCorrect,
+                request.DurationMs,
+                request.MistakesCount,
+                card,
+                request.UserAnswer,
+                request.CardSide!.Value);
+
+            if (rating == null)
+                return (false, 0, null, false);
 
             if (parameters == null)
             {
@@ -65,20 +71,34 @@ namespace Application.Services
                 await _topicFsrsWeightsRepository.AddAsync(parameters, ct);
             }
 
-            if (isNewCard)
+            var userSettings = card.Lesson.UserLessonSettings.FirstOrDefault();
+            if (userSettings == null)
             {
-                if (card.TermId.HasValue && card.DefinitionId.HasValue)
-                    cardStatistic = new CardStatistics(userId, card.TermId.Value, card.DefinitionId.Value);
-                else
-                    cardStatistic = new CardStatistics(userId, card.Id);
+                userSettings = new UserLessonSettings(userId, card.LessonId);
+                await _lessonRepository.AddUserLessonSettingsAsync(userSettings, ct);
             }
 
-            cardStatistic.AddAnswer(rating != Rating.Again);
+            if (isNewCard)
+            {
+                cardStatistic = card.TermId.HasValue && card.DefinitionId.HasValue
+                    ? new CardStatistics(userId, card.TermId.Value, card.DefinitionId.Value)
+                    : new CardStatistics(userId, card.Id);
+            }
+
+            cardStatistic!.AddAnswer(rating != Rating.Again);
+
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            double desiredRetention = FsrsDeadlineHelper.GetDesiredRetention(userSettings.Deadline, today);
+            int? maxInterval = userSettings.Deadline.HasValue
+                ? Math.Max(1, userSettings.Deadline.Value.DayNumber - today.DayNumber - 1)
+                : null;
 
             var updatedCard = _fsrsService.Review(
                 cardStatistic.ToFsrsCard(),
                 (FSRS.Core.Enums.Rating)rating,
-                parameters.FsrsWeight
+                parameters.FsrsWeight,
+                desiredRetention,
+                maxInterval
             );
 
             int scheduledDays = (updatedCard.Due - DateTime.UtcNow).Days;
@@ -98,20 +118,6 @@ namespace Application.Services
                 await _cardStatisticsRepository.UpdateAsync(cardStatistic, ct);
 
             await _reviewLogRepository.AddAsync(reviewLog, ct);
-
-            await _unitOfWork.SaveChangesAsync(ct);
-
-            var userSettings = card.Lesson.UserLessonSettings.FirstOrDefault();
-            if (userSettings == null)
-            {
-                userSettings = new UserLessonSettings(userId, card.LessonId);
-                await _lessonRepository.AddUserLessonSettingsAsync(userSettings, ct);
-            }
-
-            double targetStabilityDays = LearningMemorizationTypeHelper.GetTargetStabilityDays(userSettings.MemorizationType);
-            double progressSum = await _cardStatisticsRepository.CalculateProgressSumAsync(userId, card.LessonId, targetStabilityDays, ct);
-
-            userSettings.Progress = (sbyte)(lessonCardsCount > 0 ? progressSum / lessonCardsCount : 0);
 
             await _unitOfWork.SaveChangesAsync(ct);
 

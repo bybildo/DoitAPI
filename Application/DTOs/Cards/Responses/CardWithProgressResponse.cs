@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Application.DTOs.Internal;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.Cards.Responses
 {

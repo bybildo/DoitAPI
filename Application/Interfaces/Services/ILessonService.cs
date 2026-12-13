@@ -17,7 +17,6 @@ namespace Application.Interfaces.Services
         Task<FsrsSessionResponse> GetFsrsCardsByLessonIdAsync(long userId, GetFsrsCardsRequest request, CancellationToken ct);
         Task<List<CardForSearchResponse>> GetCardsForSearchRequestAsync(long userId, SearchRequest request, CancellationToken ct);
         Task UpdateCardsAudioAsync(long userId, Guid lessonId, List<UpdateCardsAudioDto> request, CancellationToken ct);
-        Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct);
         Task AddOrUpdateDraftAsync(long userId, AddLessonDraftRequest request, CancellationToken ct);
         Task<LessonDraftResponse?> GetDraftAsync(long userId, Guid draftId, CancellationToken ct);
         Task DeleteDraftAsync(long userId, Guid draftId, CancellationToken ct);
@@ -37,6 +36,7 @@ namespace Application.Interfaces.Services
         Task UpdateLessonScoresAsync(CancellationToken ct);
         Task<Guid> CopyLessonAsync(long userId, CopyLessonRequest request, CancellationToken ct);
         Task AddUserAccessToLessonAsync(long userId, Guid lessonId, List<string> usernames, CancellationToken ct);
+        Task UpdateUserLessonSettingsAsync(long userId, UpdateUserLessonSettingsRequest request, CancellationToken ct);
         Task DeleteUserAccessAsync(long userId, Guid lessonId, List<Guid> usernames, CancellationToken ct);
         Task ClearAccess(long userId, Guid lessonId, CancellationToken ct);
         Task<PrivacySettingsResponse> GetPrivacySettingsAsync(long userId, Guid lessonId, CancellationToken ct);

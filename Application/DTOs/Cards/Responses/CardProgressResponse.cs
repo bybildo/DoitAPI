@@ -13,15 +13,13 @@ namespace Application.DTOs.Cards.Responses
         public double Difficulty { get; init; }
         [Required]
         public DateTime? NextRepetitionAt { get; init; }
-        [Required]
-        public int Percent { get; init; }
+        public int? DeadlineProgressPercent { get; init; }
 
         public CardProgressResponse()
         {
             Status = CardProgressStatusType.New;
             Stability = 0;
             NextRepetitionAt = null;
-            Percent = 0;
         }
     }
 }

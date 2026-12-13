@@ -3,6 +3,7 @@ using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
 using Application.Interfaces.Repositories;
+using Application.Utils;
 using Domain.Entities;
 using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -344,11 +345,17 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<Dictionary<long, LessonFsrsStatsDto>> GetFsrsStatsForLessonsAsync(long userId, List<ShortLessonRawData> lessons, CancellationToken ct)
         {
-            if (!lessons.Any())
+            if (lessons.Count == 0)
                 return new Dictionary<long, LessonFsrsStatsDto>();
 
             var lessonIds = lessons.Select(l => l.InternalId).Distinct().ToList();
             var now = DateTime.UtcNow;
+            var today = DateOnly.FromDateTime(now);
+
+            var deadlinesByLessonDict = await _dbContext.UserLessonSettings
+                .AsNoTracking()
+                .Where(s => s.UserId == userId && lessonIds.Contains(s.LessonId) && s.Deadline != null)
+                .ToDictionaryAsync(s => s.LessonId, s => s.Deadline!.Value, ct);
 
             var fsrsByLessonDict = await (
                 from card in _dbContext.Cards.AsNoTracking()
@@ -370,7 +377,8 @@ namespace Infrastructure.Persistence.Repositories
                         (cs.Status == CardProgressStatusType.Learning
                          || cs.Status == CardProgressStatusType.Review
                          || cs.Status == CardProgressStatusType.Relearning)
-                        && cs.Due <= now)
+                        && cs.Due <= now),
+                    Stabilities = g.Select(cs => cs.Stability).ToList()
                 }
             ).ToDictionaryAsync(x => x.LessonId, ct);
 
@@ -378,16 +386,41 @@ namespace Infrastructure.Persistence.Repositories
 
             foreach (var lesson in lessons)
             {
+                fsrsByLessonDict.TryGetValue(lesson.InternalId, out var fsrs);
+                bool hasDeadline = deadlinesByLessonDict.TryGetValue(lesson.InternalId, out var deadline);
+
+                DeadlineProgressPercentDto? deadlineProgress = null;
+                if (hasDeadline)
+                {
+                    int deadlinePct = 0;
+
+                    if (lesson.CardsCount > 0 && fsrs?.Stabilities is { Count: > 0 })
+                    {
+                        int sum = 0;
+                        foreach (var stability in fsrs.Stabilities)
+                        {
+                            sum += FsrsDeadlineHelper.CalculateProgressValue(stability, deadline, today) ?? 0;
+                        }
+
+                        deadlinePct = sum / lesson.CardsCount;
+                    }
+
+                    deadlineProgress = new DeadlineProgressPercentDto
+                    {
+                        Deadline = deadline,
+                        ProgressPercent = deadlinePct
+                    };
+                }
+
                 if (lesson.CardsCount == 0)
                 {
                     result[lesson.InternalId] = new LessonFsrsStatsDto
                     {
-                        MasteryProgressPercent = new MasteryProgressPercentDto { Memorization = lesson.MemorizationProgress }
+                        FsrsProgressPercent = new FsrsProgressPercentDto(),
+                        DeadlineProgressPercent = deadlineProgress
                     };
                     continue;
                 }
-
-                fsrsByLessonDict.TryGetValue(lesson.InternalId, out var fsrs);
 
                 int learningCount = fsrs?.LearningCount ?? 0;
                 int reviewCount = fsrs?.ReviewCount ?? 0;
@@ -414,13 +447,13 @@ namespace Infrastructure.Persistence.Repositories
                 {
                     FsrsDueCount = dueCount,
                     FsrsNewCount = newCount,
-                    MasteryProgressPercent = new MasteryProgressPercentDto
+                    FsrsProgressPercent = new FsrsProgressPercentDto
                     {
-                        Memorization = lesson.MemorizationProgress,
-                        FsrsReview = (byte)Math.Clamp(reviewPct, 0, 100),
-                        FsrsLearning = (byte)Math.Clamp(learningPct, 0, 100),
-                        FsrsRelearning = (byte)Math.Clamp(relearningPct, 0, 100)
-                    }
+                        FsrsReview = Math.Clamp(reviewPct, 0, 100),
+                        FsrsLearning = Math.Clamp(learningPct, 0, 100),
+                        FsrsRelearning = Math.Clamp(relearningPct, 0, 100)
+                    },
+                    DeadlineProgressPercent = deadlineProgress
                 };
             }
 
@@ -482,14 +515,14 @@ namespace Infrastructure.Persistence.Repositories
                 CardsCount = x.CardsCount,
                 UpdatedAt = x.UpdatedAt,
                 IsHavePictures = x.IsHavePictures,
+                Deadline = x.UserLessonSettings
+                    .Where(s => s.UserId == userId)
+                    .Select(s => (DateOnly?)s.Deadline)
+                    .FirstOrDefault(),
                 OpenedAt = x.UserLessonSettings
                     .Where(s => s.UserId == userId)
                     .Select(s => (DateTime?)s.OpenedAt)
-                    .FirstOrDefault(),
-                MemorizationProgress = (byte)(x.UserLessonSettings
-                    .Where(s => s.UserId == userId)
-                    .Select(s => (int?)s.Progress)
-                    .FirstOrDefault() ?? 0)
+                    .FirstOrDefault()
             });
         }
 

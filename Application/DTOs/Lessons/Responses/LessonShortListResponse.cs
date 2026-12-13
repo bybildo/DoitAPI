@@ -12,9 +12,11 @@ namespace Application.DTOs.Lessons.Responses
         [Required] public int CardsCount { get; init; }
         [Required] public DateTime UpdatedAt { get; init; }
         public DateTime? OpenedAt { get; init; }
-        public MasteryProgressPercentDto MasteryProgressPercent { get; init; }
         [Required] public int FsrsDueCount { get; init; }
         [Required] public int FsrsNewCount { get; init; }
         [Required] public bool IsHavePictures { get; init; }
+        public FsrsProgressPercentDto? FsrsProgressPercent { get; init; }
+        public DeadlineProgressPercentDto? DeadlineProgressPercent { get; init; }
+        public DateOnly? DeadlineDate { get; init; }
     }
 }

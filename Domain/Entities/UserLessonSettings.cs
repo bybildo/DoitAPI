@@ -10,11 +10,11 @@ namespace Domain.Entities
         public long LessonId { get; private set; }
         public Lesson Lesson { get; private set; }
 
-        public LearningMemorizationType MemorizationType { get; set; } = LearningMemorizationType.Standard;
         public bool IsFavorite { get; set; } = false;
+        public DateOnly? Deadline { get; set; } = null;
         public DateTime? OpenedAt { get; set; } = null;
         public DateTime? LastStudiedAt { get; set; } = null;
-        public DateTime? LastFsrsStudiedAt { get; set; } = null;
+        public DateTime? LastFsrsStudiedAt { get; set; } = null; // Чи и рахуєм
 
         public bool IsEnergyIgnored { get; set; } = false;
         public double? DailyEnergy { get; set; } = null;
@@ -29,13 +29,6 @@ namespace Domain.Entities
         {
             UserId = userId;
             LessonId = lessonId;
-        }
-
-        public UserLessonSettings(long userId, long lessonId, LearningMemorizationType memorizationType)
-        {
-            UserId = userId;
-            LessonId = lessonId;
-            MemorizationType = memorizationType;
         }
 
         public UserLessonSettings(long userId, long lessonId, DateTime openedAt)

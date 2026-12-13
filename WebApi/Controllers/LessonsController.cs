@@ -290,12 +290,12 @@ namespace WebApi.Controllers
         #endregion
 
         #region UserLessonSettings
-        [HttpPost("settings/updateMemorization")]
+        [HttpPost("settings/updateUserLessonSettings")]
         [Authorize]
-        public async Task<IActionResult> AddMemorization([FromBody] UpdateLearningMemorizationRequest request, CancellationToken ct)
+        public async Task<IActionResult> AddMemorization([FromBody] UpdateUserLessonSettingsRequest request, CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
-            await _lessonService.AddLessonMemorizationAsync(userId, request, ct);
+            await _lessonService.UpdateUserLessonSettingsAsync(userId, request, ct);
             return Ok();
         }
 

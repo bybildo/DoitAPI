@@ -4,5 +4,6 @@ public record LessonFsrsStatsDto
 {
     public int FsrsDueCount { get; init; }
     public int FsrsNewCount { get; init; }
-    public MasteryProgressPercentDto MasteryProgressPercent { get; init; } = new();
+    public FsrsProgressPercentDto FsrsProgressPercent { get; init; } = new();
+    public DeadlineProgressPercentDto? DeadlineProgressPercent { get; init; }
 }

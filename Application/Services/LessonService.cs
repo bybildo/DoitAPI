@@ -193,31 +193,76 @@ namespace Application.Services
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
             var userLessonSettings = lesson.UserLessonSettings.FirstOrDefault();
-            var openedAt = userLessonSettings?.OpenedAt ?? null;
+            var openedAt = userLessonSettings?.OpenedAt;
             var isFavorite = userLessonSettings?.IsFavorite ?? false;
+            var deadline = userLessonSettings?.Deadline;
 
-            var memorizationType = lesson.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard;
+            var fromLangCode = lesson.TopicId == SystemTopicIds.Language
+                ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode
+                : null;
+            var toLangCode = lesson.TopicId == SystemTopicIds.Language
+                ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.ToLanguage).LanguageCode
+                : null;
 
-            var fromLangCode = lesson.TopicId == SystemTopicIds.Language ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode : null;
-            var toLangCode = lesson.TopicId == SystemTopicIds.Language ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.ToLanguage).LanguageCode : null;
-
-            var cardsWithProgress = await GetCardsWithProgressAsync(userId, lesson, lesson.Cards, memorizationType, fromLangCode, toLangCode, ct);
+            var cardsWithProgress = await GetCardsWithProgressAsync(userId, lesson, lesson.Cards, deadline, fromLangCode, toLangCode, ct);
 
             List<TeachingMethodsType> teachingMethods = TeachingMethodUtils.GetAvailableTeachingMethods(lesson);
+            List<string> tags = lesson.LessonTags.Select(x => x.Tag.Text).ToList();
 
-            List<string> tags = new();
-            tags.AddRange(lesson.LessonTags.Select(x => x.Tag.Text).ToList());
-
-            TitleGuidResponse copyFrom = null;
+            TitleGuidResponse? copyFrom = null;
             if (lesson.CopyFrom != null && lesson.CopyFrom.Privacy == PrivacyType.Public)
             {
-                copyFrom = new TitleGuidResponse() { Guid = lesson.CopyFrom.PublicId, Title = lesson.CopyFrom.Title };
+                copyFrom = new TitleGuidResponse { Guid = lesson.CopyFrom.PublicId, Title = lesson.CopyFrom.Title };
             }
 
-            int progress = cardsWithProgress.Length > 0 ? (int)cardsWithProgress.Average(x => x.Progress.Percent) : 0;
+            FsrsProgressPercentDto? fsrsProgressPercent = null;
+            if (cardsWithProgress.Length > 0)
+            {
+                int totalCards = cardsWithProgress.Length;
+                int reviewCount = 0;
+                int learningCount = 0;
+                int relearningCount = 0;
+
+                foreach (var item in cardsWithProgress)
+                {
+                    switch (item.Progress.Status)
+                    {
+                        case CardProgressStatusType.Review:
+                            reviewCount++;
+                            break;
+                        case CardProgressStatusType.Learning:
+                            learningCount++;
+                            break;
+                        case CardProgressStatusType.Relearning:
+                            relearningCount++;
+                            break;
+                    }
+                }
+
+                fsrsProgressPercent = new FsrsProgressPercentDto
+                {
+                    FsrsReview = (int)Math.Round((double)reviewCount / totalCards * 100),
+                    FsrsLearning = (int)Math.Round((double)learningCount / totalCards * 100),
+                    FsrsRelearning = (int)Math.Round((double)relearningCount / totalCards * 100)
+                };
+            }
+
+            DeadlineProgressPercentDto? deadlineProgressPercent = null;
+            if (deadline.HasValue)
+            {
+                int progressPercent = cardsWithProgress.Length > 0
+                    ? (int)cardsWithProgress.Average(x => x.Progress.DeadlineProgressPercent ?? 0)
+                    : 0;
+
+                deadlineProgressPercent = new DeadlineProgressPercentDto
+                {
+                    Deadline = deadline.Value,
+                    ProgressPercent = progressPercent
+                };
+            }
 
             DateTime? fsrsRecommendedTime = null;
-            if (userLessonSettings?.OpenedAt != null)
+            if (openedAt != null)
             {
                 var userSettings = await _userRepository.GetUserSettingsAsync(userId, ct);
 
@@ -239,15 +284,18 @@ namespace Application.Services
                             if (due.HasValue && (!minCardDue.HasValue || due.Value < minCardDue.Value))
                                 minCardDue = due.Value;
                         }
+
                         if (minCardDue.HasValue && minCardDue.Value > now)
-                            fsrsRecommendedTime = serviceTime.HasValue && serviceTime.Value > minCardDue.Value ? serviceTime.Value : minCardDue.Value;
+                            fsrsRecommendedTime = serviceTime.HasValue && serviceTime.Value > minCardDue.Value
+                                ? serviceTime.Value
+                                : minCardDue.Value;
                         else
                             fsrsRecommendedTime = serviceTime;
                     }
                 }
             }
 
-            var lessonResponse = new LessonResponse()
+            return new LessonResponse
             {
                 Id = lesson.PublicId,
                 AuthorId = lesson.User.PublicId,
@@ -261,19 +309,19 @@ namespace Application.Services
                 LastRepetitionAt = openedAt,
                 IsFavorite = isFavorite,
                 Privacy = lesson.Privacy,
-                Progress = progress,
                 Tags = tags,
-                MemorizationType = memorizationType,
                 FromLanguage = lesson.LanguageDirection?.FromLanguage ?? string.Empty,
                 ToLanguage = lesson.LanguageDirection?.ToLanguage ?? string.Empty,
                 LessonImageUrl = lesson.ImageUrl,
                 Cards = cardsWithProgress,
                 IsAuthor = lesson.User.Id == userId,
                 TitleGuidResponse = copyFrom,
-                FsrsRecommendedTime = fsrsRecommendedTime
+                FsrsRecommendedTime = fsrsRecommendedTime,
+                FsrsProgressPercent = fsrsProgressPercent,
+                DeadlineProgressPercent = deadlineProgressPercent,
+                DeadlineDate = userLessonSettings?.Deadline,
+                IsEnergyIgnore = userLessonSettings?.IsEnergyIgnored ?? false,
             };
-
-            return lessonResponse;
         }
 
         public async Task UpdateLessonAsync(long userId, UpdateLessonRequest lessonRequest, CancellationToken ct)
@@ -545,55 +593,55 @@ namespace Application.Services
         #endregion
 
         #region Cards
-        private async Task<CardWithProgressResponse[]> GetCardsWithProgressAsync(long userId, Lesson lesson, List<Card> cards, LearningMemorizationType memorizationType,
+        private async Task<CardWithProgressResponse[]> GetCardsWithProgressAsync(long userId, Lesson lesson, List<Card> cards, DateOnly? deadline,
             string? fromLangCode, string? toLangCode, CancellationToken ct)
         {
             var cardsStatisticsDict = await _cardStatisticsRepository.GetDictionaryForCardsAsync(userId, cards, ct);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            var cardsProgressDict = new Dictionary<long, int>(cards.Count);
-
-            foreach (var card in cards)
+            return cards.Select((card, index) =>
             {
-                if (cardsStatisticsDict.TryGetValue(card.Id, out var stats))
-                {
-                    cardsProgressDict[card.Id] = LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, memorizationType);
-                }
-            }
+                bool hasStats = cardsStatisticsDict.TryGetValue(card.Id, out var stats);
 
-            return cards.Select((card, index) => new CardWithProgressResponse
-            {
-                Index = index,
-
-                Card = new CardResponse
+                return new CardWithProgressResponse
                 {
-                    Id = card.Id,
-                    Term = card.Term?.Text,
-                    Definition = card.Definition?.Text,
-                    TermImageUrl = card.TermImageUrl,
-                    DefinitionImageUrl = card.DefinitionImageUrl,
-                    TermAudioUrl = card.CustomTermAudioUrl
-                        ?? (lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
-                            ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url
-                            : null),
-                    DefinitionAudioUrl = card.CustomDefinitionAudioUrl
-                        ?? (lesson.TopicId == SystemTopicIds.Language && toLangCode != null
-                            ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url
-                            : null),
-                    IsCustomTermAudio = !string.IsNullOrEmpty(card.CustomTermAudioUrl),
-                    IsCustomDefinitionAudio = !string.IsNullOrEmpty(card.CustomDefinitionAudioUrl),
-                    TermWordCount = card.Term?.WordsCount ?? 0,
-                    DefinitionWordCount = card.Definition?.WordsCount ?? 0
-                },
-                Progress = cardsStatisticsDict.TryGetValue(card.Id, out var stats)
-                    ? new()
+                    Index = index,
+
+                    Card = new CardResponse
                     {
-                        Status = stats.Status,
-                        NextRepetitionAt = stats.Due,
-                        Stability = stats.Stability,
-                        Difficulty = stats.Difficulty,
-                        Percent = cardsProgressDict[card.Id]
-                    }
-                    : new()
+                        Id = card.Id,
+                        Term = card.Term?.Text,
+                        Definition = card.Definition?.Text,
+                        TermImageUrl = card.TermImageUrl,
+                        DefinitionImageUrl = card.DefinitionImageUrl,
+                        TermAudioUrl = card.CustomTermAudioUrl
+                            ?? (lesson.TopicId == SystemTopicIds.Language && fromLangCode != null
+                                ? card.Term?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == fromLangCode)?.Url
+                                : null),
+                        DefinitionAudioUrl = card.CustomDefinitionAudioUrl
+                            ?? (lesson.TopicId == SystemTopicIds.Language && toLangCode != null
+                                ? card.Definition?.CollocationAudios?.FirstOrDefault(a => a.SpeechLanguageCode == toLangCode)?.Url
+                                : null),
+                        IsCustomTermAudio = !string.IsNullOrEmpty(card.CustomTermAudioUrl),
+                        IsCustomDefinitionAudio = !string.IsNullOrEmpty(card.CustomDefinitionAudioUrl),
+                        TermWordCount = card.Term?.WordsCount ?? 0,
+                        DefinitionWordCount = card.Definition?.WordsCount ?? 0
+                    },
+
+                    Progress = hasStats
+                        ? new CardProgressResponse
+                        {
+                            Status = stats!.Status,
+                            NextRepetitionAt = stats.Due,
+                            Stability = stats.Stability,
+                            Difficulty = stats.Difficulty,
+                            DeadlineProgressPercent = FsrsDeadlineHelper.CalculateProgressValue(stats.Stability, deadline, today)
+                        }
+                        : new CardProgressResponse
+                        {
+                            DeadlineProgressPercent = deadline.HasValue ? 0 : null
+                        }
+                };
             }).ToArray();
         }
 
@@ -713,12 +761,12 @@ namespace Application.Services
 
             await _unitOfWork.SaveChangesAsync(ct);
 
-            var memorizationType = userLessonSettings.MemorizationType;
+            var dedline = userLessonSettings.Deadline;
 
             var fromLangCode = lesson.TopicId == SystemTopicIds.Language ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode : null;
             var toLangCode = lesson.TopicId == SystemTopicIds.Language ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.ToLanguage).LanguageCode : null;
 
-            var cardWithProgress = await GetCardsWithProgressAsync(userId, lesson, lesson.Cards, memorizationType, fromLangCode, toLangCode, ct);
+            var cardWithProgress = await GetCardsWithProgressAsync(userId, lesson, lesson.Cards, dedline, fromLangCode, toLangCode, ct);
 
             if (cardWithProgress.All(x => x.Progress.NextRepetitionAt > now))
                 throw new AllCardsStudiedException("");
@@ -816,37 +864,45 @@ namespace Application.Services
         public async Task<List<CardForSearchResponse>> GetCardsForSearchRequestAsync(long userId, SearchRequest request, CancellationToken ct)
         {
             var statistics = await _cardStatisticsRepository.GetBySearchRequestAsync(userId, request, ct);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             return statistics
-                .Select(stats => new CardForSearchResponse
+                .Select(stats =>
                 {
-                    Card = new CardResponse
+                    var deadline = request.InteractedOnly ? stats.Card!.Lesson.UserLessonSettings.FirstOrDefault(s => s.UserId == userId)?.Deadline : null;
+
+                    return new CardForSearchResponse
                     {
-                        Id = stats.Card!.Id,
+                        Card = new CardResponse
+                        {
+                            Id = stats.Card!.Id,
 
-                        Term = stats.Card.Term?.Text ?? string.Empty,
-                        Definition = stats.Card.Definition?.Text ?? string.Empty,
+                            Term = stats.Card.Term?.Text ?? string.Empty,
+                            Definition = stats.Card.Definition?.Text ?? string.Empty,
 
-                        TermImageUrl = stats.Card.TermImageUrl,
-                        DefinitionImageUrl = stats.Card.DefinitionImageUrl,
+                            TermImageUrl = stats.Card.TermImageUrl,
+                            DefinitionImageUrl = stats.Card.DefinitionImageUrl,
 
-                        TermAudioUrl = stats.Card.Term?.CollocationAudios
-                            .FirstOrDefault()?.Url,
+                            TermAudioUrl = stats.Card.Term?.CollocationAudios
+                                .FirstOrDefault()?.Url,
 
-                        DefinitionAudioUrl = stats.Card.Definition?.CollocationAudios
-                            .FirstOrDefault()?.Url,
+                            DefinitionAudioUrl = stats.Card.Definition?.CollocationAudios
+                                .FirstOrDefault()?.Url,
 
-                        TermWordCount = stats.Card.Term?.WordsCount ?? 0,
-                        DefinitionWordCount = stats.Card.Definition?.WordsCount ?? 0
-                    },
+                            TermWordCount = stats.Card.Term?.WordsCount ?? 0,
+                            DefinitionWordCount = stats.Card.Definition?.WordsCount ?? 0
+                        },
 
-                    HasStatistic = request.InteractedOnly,
+                        HasStatistic = request.InteractedOnly,
 
-                    Progress = request.InteractedOnly ? LearningMemorizationTypeHelper.CalculateProgressValue(stats.Stability, stats.Card.Lesson.UserLessonSettings.FirstOrDefault()?.MemorizationType ?? LearningMemorizationType.Standard) : 0,
+                        DeadlineProgressPercent = request.InteractedOnly
+                            ? FsrsDeadlineHelper.CalculateProgressValue(stats.Stability, deadline, today)
+                            : null,
 
-                    Due = stats.Due,
+                        Due = stats.Due,
 
-                    LessonId = request.InteractedOnly ? stats.Card!.Lesson.PublicId : null,
+                        LessonId = request.InteractedOnly ? stats.Card!.Lesson.PublicId : null,
+                    };
                 })
                 .ToList();
         }
@@ -1010,8 +1066,8 @@ namespace Application.Services
                         CardsCount = x.CardsCount,
                         UpdatedAt = x.UpdatedAt,
                         OpenedAt = userSettings?.OpenedAt,
-                        MemorizationProgress = (byte)(userSettings?.Progress ?? 0),
-                        IsHavePictures = x.IsHavePictures
+                        IsHavePictures = x.IsHavePictures,
+                        Deadline = x.UserLessonSettings.FirstOrDefault()?.Deadline
                     };
                 })
                 .ToList();
@@ -1030,7 +1086,7 @@ namespace Application.Services
                 UpdatedAt = x.CreatedAt,
                 OpenedAt = x.CreatedAt,
                 Topic = x.Topic,
-                MasteryProgressPercent = new MasteryProgressPercentDto()
+                DeadlineDate = null
             }).ToList();
         }
 
@@ -1081,10 +1137,9 @@ namespace Application.Services
                     IsHavePictures = x.IsHavePictures,
                     FsrsDueCount = fsrs?.FsrsDueCount ?? 0,
                     FsrsNewCount = fsrs?.FsrsNewCount ?? x.CardsCount,
-                    MasteryProgressPercent = fsrs?.MasteryProgressPercent ?? new MasteryProgressPercentDto
-                    {
-                        Memorization = x.MemorizationProgress
-                    }
+                    FsrsProgressPercent = fsrs?.FsrsProgressPercent ?? new FsrsProgressPercentDto(),
+                    DeadlineProgressPercent = fsrs?.DeadlineProgressPercent,
+                    DeadlineDate = x.Deadline
                 };
             }).ToList();
         }
@@ -1092,49 +1147,41 @@ namespace Application.Services
         #endregion
 
         #region UserLessonSettings
-
-        ////Видалити в майбутньому
-        //public async Task EmitateActivityAsync(int count, CancellationToken ct)
-        //{
-        //    Random random = new Random();
-        //    List<int> lessonIds = new List<int>();
-
-        //    for (int i = 0; i < count; i++)
-        //        lessonIds.Add(random.Next(45, 89));
-
-        //    foreach (var id in lessonIds)
-        //    {
-        //        int userId = random.Next(4, 7);
-        //        var lesson = await _lessonRepository.GetByIdAsyncWithUserSettings(id, userId, ct);
-
-        //        var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
-        //        if (existingSettings == null)
-        //        {
-        //            var newSettings = new UserLessonSettings(userId, lesson.Id, DateTime.UtcNow);
-        //            await _lessonRepository.AddUserLessonSettingsAsync(newSettings, ct);
-        //        }
-        //        else
-        //            existingSettings.OpenedAt = DateTime.UtcNow;
-
-        //        await _unitOfWork.SaveChangesAsync(ct);
-        //    }
-        //}
-
-        public async Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct)
+        public async Task UpdateUserLessonSettingsAsync(long userId, UpdateUserLessonSettingsRequest request, CancellationToken ct)
         {
+            if (request.Deadline.HasValue)
+            {
+                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                if (request.Deadline.Value <= today)
+                    throw new EntityCreationException("Deadline must be in the future.");
+            }
+
             var lesson = await _lessonRepository.GetByPublicIdAsyncWithUserSettings(request.LessonId, userId, ct);
 
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
-            var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
+            var ignoreEnergy = request.IsEnergyIgnore ?? false;
+            var existingSettings = lesson.UserLessonSettings.FirstOrDefault(s => s.UserId == userId);
+
             if (existingSettings == null)
             {
-                var newSettings = new UserLessonSettings(userId, lesson.Id, request.MemorizationType);
+                if (!request.Deadline.HasValue && !ignoreEnergy)
+                    return;
+
+                var newSettings = new UserLessonSettings(userId, lesson.Id)
+                {
+                    Deadline = request.Deadline,
+                    IsEnergyIgnored = ignoreEnergy
+                };
                 await _lessonRepository.AddUserLessonSettingsAsync(newSettings, ct);
             }
             else
-                existingSettings.MemorizationType = request.MemorizationType;
+            {
+                existingSettings.Deadline = request.Deadline;
+                if (request.IsEnergyIgnore.HasValue)
+                    existingSettings.IsEnergyIgnored = request.IsEnergyIgnore.Value;
+            }
 
             await _unitOfWork.SaveChangesAsync(ct);
         }
@@ -1358,3 +1405,4 @@ namespace Application.Services
         #endregion
     }
 }
+
