@@ -9,6 +9,7 @@ using Application.Interfaces.Services;
 using Application.Utils;
 using Domain.Constants;
 using Domain.Entities;
+using Domain.Exceptions;
 
 namespace Application.Services
 {
@@ -142,6 +143,76 @@ namespace Application.Services
             await _unitOfWork.SaveChangesAsync(ct);
 
             return user.Id;
+        }
+
+        public async Task UpdateUserSettingAsync(long userId, UpdateUserSettingsRequest request, CancellationToken ct)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var userSetting = await _userRepository.GetUserSettingsAsync(userId, ct);
+
+            if (userSetting == null)
+            {
+                userSetting = new UserSettings(userId, FsrsConstants.DefaultDailyEnergy)
+                {
+                    EnergyUpdatedAt = today
+                };
+                await _userRepository.AddUserSettingsAsync(userSetting, ct);
+            }
+            else
+            {
+                userSetting.ResetDailyEnergyIfNeeded(today);
+            }
+
+            if (request.DailyEnergy.HasValue)
+            {
+                if (request.DailyEnergy.Value <= 0)
+                    throw new EntityCreationException("DailyEnergy must be greater than 0.");
+
+                userSetting.DailyEnergy = request.DailyEnergy.Value;
+            }
+
+            if (request.IsEnergyIgnoredAlways.HasValue)
+                userSetting.IsEnergyIgnoredAlways = request.IsEnergyIgnoredAlways.Value;
+
+            if (request.IsEnergyIgnoredToday.HasValue)
+            {
+                userSetting.IsEnergyIgnoredToday = request.IsEnergyIgnoredToday.Value;
+                userSetting.EnergyUpdatedAt = today;
+            }
+
+            if (request.IsShowNextSessionTime.HasValue)
+                userSetting.IsShowTimeNextSession = request.IsShowNextSessionTime.Value;
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task<UserSettingsResponse> GetUserSettingAsync(long userId, CancellationToken ct)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var userSetting = await _userRepository.GetUserSettingsAsync(userId, ct);
+
+            if (userSetting == null)
+            {
+                return new UserSettingsResponse
+                {
+                    DailyEnergy = FsrsConstants.DefaultDailyEnergy,
+                    CurrentEnergy = 0,
+                    IsEnergyIgnoredAlways = false,
+                    IsEnergyIgnoredToday = false,
+                    IsShowNextSessionTime = true,
+                };
+            }
+
+            bool isIgnoredToday = userSetting.EnergyUpdatedAt == today && userSetting.IsEnergyIgnoredToday;
+
+            return new UserSettingsResponse
+            {
+                DailyEnergy = userSetting.DailyEnergy,
+                CurrentEnergy = userSetting.GetActualCurrentEnergy(today),
+                IsEnergyIgnoredAlways = userSetting.IsEnergyIgnoredAlways,
+                IsEnergyIgnoredToday = isIgnoredToday,
+                IsShowNextSessionTime = userSetting.IsShowTimeNextSession
+            };
         }
     }
 }

@@ -697,6 +697,38 @@ namespace Infrastructure.Migrations
                     b.ToTable("UserLessonAccesses");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserLessonActivity", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("LessonId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<double>("EnergySpent")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("NewCardsCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReviewedCardsCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SessionCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "LessonId", "Date");
+
+                    b.HasIndex("LessonId");
+
+                    b.HasIndex("UserId", "Date");
+
+                    b.ToTable("UserLessonActivities");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserLessonSettings", b =>
                 {
                     b.Property<long>("UserId")
@@ -705,14 +737,20 @@ namespace Infrastructure.Migrations
                     b.Property<long>("LessonId")
                         .HasColumnType("bigint");
 
-                    b.Property<double>("CurrentQuota")
+                    b.Property<double?>("DailyEnergy")
                         .HasColumnType("double precision");
 
-                    b.Property<double?>("DailyQuota")
-                        .HasColumnType("double precision");
+                    b.Property<bool>("IsEnergyIgnored")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("IsFavorite")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastFsrsStudiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastStudiedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("MemorizationType")
                         .HasColumnType("integer");
@@ -735,8 +773,26 @@ namespace Infrastructure.Migrations
                     b.Property<long>("UserId")
                         .HasColumnType("bigint");
 
-                    b.Property<int>("DefaultDailyQuota")
-                        .HasColumnType("integer");
+                    b.Property<double>("CurrentEnergy")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("DailyEnergy")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateOnly?>("EnergyUpdatedAt")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsEnergyIgnoredAlways")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsEnergyIgnoredToday")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsShowTimeNextSession")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastFsrsStudiedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("UserId");
 
@@ -1050,6 +1106,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserLessonActivity", b =>
+                {
+                    b.HasOne("Domain.Entities.Lesson", "Lesson")
+                        .WithMany("UserLessonActivities")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany("UserLessonActivities")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserLessonSettings", b =>
                 {
                     b.HasOne("Domain.Entities.Lesson", "Lesson")
@@ -1115,6 +1190,8 @@ namespace Infrastructure.Migrations
 
                     b.Navigation("UserLessonAccess");
 
+                    b.Navigation("UserLessonActivities");
+
                     b.Navigation("UserLessonSettings");
                 });
 
@@ -1139,6 +1216,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("UserCollectionSubscriptions");
 
                     b.Navigation("UserLessonAccess");
+
+                    b.Navigation("UserLessonActivities");
 
                     b.Navigation("UserLessonSettings");
 

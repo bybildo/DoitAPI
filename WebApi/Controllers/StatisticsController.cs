@@ -32,10 +32,9 @@ namespace WebApi.Controllers
         {
             var userId = await GetUserIdAsync();
             var result = await _statisticService.UpdateStatisticsAsync(userId, request, ct);
-            Console.WriteLine($"RESULT: isSuccess={result.isSuccess}, quota={result.quota}, lessonId={result.lessonId}");
 
             if (result.lessonId != null)
-               await _lessonService.AddCurrentQuoteAsync(userId, result.lessonId.Value, result.quota, ct);
+               await _lessonService.AddCurrentEnergyAsync(userId, result.lessonId.Value, result.quota, result.isNewCard, ct);
 
             return result.isSuccess;
         }

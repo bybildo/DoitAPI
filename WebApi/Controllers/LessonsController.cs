@@ -307,15 +307,6 @@ namespace WebApi.Controllers
             await _lessonService.UpdateFavoriteAsync(userId, request, ct);
             return Ok();
         }
-
-        //Видалити в майбутньому
-        [HttpGet("activityEmitate")]
-        [AllowAnonymous]
-        public async Task<IActionResult> ActivityEmitate([FromQuery] int count, CancellationToken ct)
-        {
-            await _lessonService.EmitateActivityAsync(count, ct);
-            return Ok();
-        }
         #endregion
 
         #region PrivacySettings

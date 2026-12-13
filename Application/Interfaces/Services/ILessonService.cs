@@ -33,7 +33,7 @@ namespace Application.Interfaces.Services
         Task<List<LessonsShortListResponse>> GetLatestLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetAllTimePopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetWeekPopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct);
-        Task AddCurrentQuoteAsync(long userId, long lessonId, double quote, CancellationToken ct);
+        Task AddCurrentEnergyAsync(long userId, long lessonId, double quote, bool isNewCard, CancellationToken ct);
         Task UpdateLessonScoresAsync(CancellationToken ct);
         Task<Guid> CopyLessonAsync(long userId, CopyLessonRequest request, CancellationToken ct);
         Task AddUserAccessToLessonAsync(long userId, Guid lessonId, List<string> usernames, CancellationToken ct);
@@ -42,7 +42,5 @@ namespace Application.Interfaces.Services
         Task<PrivacySettingsResponse> GetPrivacySettingsAsync(long userId, Guid lessonId, CancellationToken ct);
         Task UpdateAccessAsync(long userId, Guid lessonId, List<Guid> accessUsers, CancellationToken ct);
         Task UpdatePasswordAsync(long userId, Guid lessonId, string password, CancellationToken ct);
-
-        Task EmitateActivityAsync(int count, CancellationToken ct);
     }
 }

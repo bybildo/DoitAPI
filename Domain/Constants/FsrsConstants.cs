@@ -2,6 +2,8 @@
 {
     public static class FsrsConstants
     {
+        public static readonly double DefaultDailyEnergy = 15;
+        public static readonly double MaxSessionEnergy = 15;
         public static readonly double RepeatedCoefficient = 0.5;
         public static readonly double NewCoefficient = 1;
 

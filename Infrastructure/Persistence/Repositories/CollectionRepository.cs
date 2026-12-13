@@ -41,8 +41,6 @@ namespace Infrastructure.Persistence.Repositories
         {
             return await _dbContext.Collections
                 .Include(c => c.UserCollectionSettings.Where(s => s.UserId == userId))
-                .Include(c => c.User)
-                    .ThenInclude(u => u.UserSettings)
                 .FirstOrDefaultAsync(c => c.PublicId == publicId, ct);
         }
 

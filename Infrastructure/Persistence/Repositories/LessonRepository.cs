@@ -88,11 +88,13 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
         }
 
-        public async Task<Lesson?> GeByPublicIdForFsrs(Guid publicLessonId, long userId, CancellationToken ct)
+        public async Task<Lesson?> GeByPublicIdForFsrs(Guid publicLessonId, long userId, DateOnly today, CancellationToken ct)
         {
             return await _dbContext.Lessons
-                .Include(x => x.User).ThenInclude(x => x.UserSettings)
+                .AsSplitQuery()
                 .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
+                .Include(x => x.UserLessonActivities.Where(a => a.UserId == userId && a.Date == today))
+                .Include(x => x.UserLessonAccess.Where(s => s.UserId == userId))
                 .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Term).ThenInclude(x => x.CollocationAudios)
                 .Include(x => x.Cards.OrderBy(c => c.Index)).ThenInclude(x => x.Definition).ThenInclude(x => x.CollocationAudios)
                 .FirstOrDefaultAsync(x => x.PublicId == publicLessonId, ct);
@@ -304,11 +306,12 @@ namespace Infrastructure.Persistence.Repositories
         #endregion
 
         #region UserLessonSettings
-        public async Task<Lesson?> GetByIdAsyncWithUserSettings(long id, long userId, CancellationToken ct)
+        public async Task<Lesson?> GetByIdAsyncWithUserSettings(long id, long userId, DateOnly today, CancellationToken ct)
         {
             return await _dbContext.Lessons
-             .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
-             .FirstOrDefaultAsync(x => x.Id == id, ct);
+                .Include(x => x.UserLessonSettings.Where(s => s.UserId == userId))
+                .Include(x => x.UserLessonActivities.Where(a => a.UserId == userId && a.Date == today))
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
         public async Task<Lesson?> GetByPublicIdAsyncWithUserSettings(Guid publicLessonId, long userId, CancellationToken ct)

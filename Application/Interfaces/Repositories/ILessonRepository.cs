@@ -11,8 +11,8 @@ namespace Application.Interfaces.Repositories
     {
         Task AddAsync(Lesson lesson, CancellationToken ct);
         Task<Lesson?> GetByPublicIdAsync(Guid publicLessonId, CancellationToken ct);
-        Task<Lesson?> GetByIdAsyncWithUserSettings(long id, long userId, CancellationToken ct);
-        Task<Lesson?> GeByPublicIdForFsrs(Guid publicLessonId, long userId, CancellationToken ct);
+        Task<Lesson?> GetByIdAsyncWithUserSettings(long id, long userId, DateOnly today, CancellationToken ct);
+        Task<Lesson?> GeByPublicIdForFsrs(Guid publicLessonId, long userId, DateOnly today, CancellationToken ct);
         Task<Lesson?> GetByPublicIdAsyncWithUserSettings(Guid publicLessonId, long userId, CancellationToken ct);
         Task<Lesson?> GetByPublicWithDetailsAsync(long currentUserId, Guid publicLessonId, CancellationToken ct);
         Task<Lesson?> GetByPublicIdWithAccessAsync(Guid publicLessonId, CancellationToken ct);

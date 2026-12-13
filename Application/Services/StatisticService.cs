@@ -23,7 +23,7 @@ namespace Application.Services
         private ILessonRepository _lessonRepository;
         private ILessonPrivacyService _privacyService;
 
-        public StatisticService(ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,  
+        public StatisticService(ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,
             IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository, ILessonRepository lessonRepository, ILessonPrivacyService privacyService)
         {
             _topicRepository = topicRepository;
@@ -37,7 +37,7 @@ namespace Application.Services
             _privacyService = privacyService;
         }
 
-        public async Task<(bool isSuccess, double quota, long? lessonId)> UpdateStatisticsAsync(long userId, UpdateCardStatisticsRequest request, CancellationToken ct)
+        public async Task<(bool isSuccess, double quota, long? lessonId, bool isNewCard)> UpdateStatisticsAsync(long userId, UpdateCardStatisticsRequest request, CancellationToken ct)
         {
             var card = await _cardRepository.GetByIdWithLessonAsync(userId, request.CardId, ct);
 
@@ -56,7 +56,7 @@ namespace Application.Services
             bool isNewCard = cardStatistic == null;
 
             var rating = CalculateRating(request.TeachingMethod, request.IsCorrect, request.DurationMs, request.MistakesCount, card, request.UserAnswer, request.CardSide.Value);
-            if (rating == null) return (false, 0, null);
+            if (rating == null) return (false, 0, null, false);
 
             if (parameters == null)
             {
@@ -115,8 +115,8 @@ namespace Application.Services
 
             await _unitOfWork.SaveChangesAsync(ct);
 
-            double quotaConsumed = isNewCard ? 1.0 : 0.5;
-            return (rating != Rating.Again, quotaConsumed, card.LessonId);
+            double quotaConsumed = isNewCard ? FsrsConstants.NewCoefficient : FsrsConstants.RepeatedCoefficient;
+            return (rating != Rating.Again, quotaConsumed, card.LessonId, isNewCard);
         }
 
         private Rating? CalculateRating(TeachingMethodsType teachingMethod, bool isCorrect, double durationMs, int? mistakesCount, Card expectedCard, string? userAnswer, CardSideType cardSide)

@@ -36,10 +36,11 @@ namespace Domain.Entities
         public long? CopyFromId { get; set; }
         public Lesson? CopyFrom { get; set; }
 
-        public ICollection<LessonTag> LessonTags { get; private set; } = new List<LessonTag>();
-        public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = new List<UserLessonSettings>();
-        public ICollection<CollectionLesson> CollectionLessons { get; private set; } = new List<CollectionLesson>();
-        public ICollection<UserLessonAccess> UserLessonAccess { get; private set; } = new List<UserLessonAccess>();
+        public ICollection<LessonTag> LessonTags { get; private set; } = [];
+        public ICollection<CollectionLesson> CollectionLessons { get; private set; } = [];
+        public ICollection<UserLessonSettings> UserLessonSettings { get; private set; } = [];
+        public ICollection<UserLessonAccess> UserLessonAccess { get; private set; } = [];
+        public ICollection<UserLessonActivity> UserLessonActivities { get; private set; } = [];
 
         public int AllTimeScore { get; private set; } = 0;
         public int TrendingScore { get; private set; } = 0;

@@ -6,6 +6,5 @@ namespace Application.DTOs.Cards.Request
     {
         [Required]
         public Guid contentId { get; init; }
-        public bool isQuotaIgnored { get; init; } = false;
     }
 }

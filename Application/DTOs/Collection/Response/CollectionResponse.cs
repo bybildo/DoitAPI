@@ -49,5 +49,7 @@ namespace Application.DTOs.Collection.Response
         required public Guid? ParentCollectionId { get; init; }
         required public List<ShortCollectionResponse> Child { get; init; }
         required public List<LessonsShortListResponse> Lessons { get; init; }
+
+        public DateTime? FsrsRecommendedTime { get; init; }
     }
 }

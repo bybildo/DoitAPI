@@ -17,5 +17,7 @@ namespace Application.Interfaces.Services
         Task UpdateImageAsync(long userId, string imageUrl, CancellationToken cancellationToken);
         Task<ProfileUserInfoResponse> GetProfileUserInfoAsync(Guid publicUserId, CancellationToken cancellationToken);
         Task<long> CreateUser(CreateUserRequest request, CancellationToken ct);
+        Task UpdateUserSettingAsync(long userId, UpdateUserSettingsRequest request, CancellationToken ct);
+        Task<UserSettingsResponse> GetUserSettingAsync(long userId, CancellationToken ct);
     }
 }

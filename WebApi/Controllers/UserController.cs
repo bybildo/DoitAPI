@@ -37,6 +37,24 @@ namespace WebApi.Controllers
             return await _userService.GetProfileUserInfoAsync(userId, ct);
         }
 
+        [HttpGet("settings")]
+        [Authorize]
+        public async Task<ActionResult<UserSettingsResponse>> GetUserSettings(CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            var response = await _userService.GetUserSettingAsync(userId, ct);
+            return Ok(response);
+        }
+
+        [HttpPatch("settings")]
+        [Authorize]
+        public async Task<IActionResult> UpdateUserSettings([FromBody] UpdateUserSettingsRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _userService.UpdateUserSettingAsync(userId, request, ct);
+            return NoContent();
+        }
+
         #region Update My Info
         [HttpPut("name")]
         [Authorize]

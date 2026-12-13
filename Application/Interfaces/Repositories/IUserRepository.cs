@@ -13,5 +13,7 @@ namespace Application.Interfaces.Repositories
         Task<bool> IsUsernameTakenAsync(string username, CancellationToken ct);
         Task<List<User>> GetBySearchRequestAsync(long userId, SearchRequest request, CancellationToken ct);
         Task<List<long>> GetIdsByUsernamesAsync(List<string> usernames, CancellationToken ct);
+        Task<UserSettings?> GetUserSettingsAsync(long userId, CancellationToken ct);
+        Task AddUserSettingsAsync(UserSettings userSettings, CancellationToken ct);
     }
 }

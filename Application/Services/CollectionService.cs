@@ -30,7 +30,7 @@ namespace Application.Services
         private readonly IUnitOfWork _unitOfWork;
 
         public CollectionService(ICollectionRepository collectionRepository, ILessonRepository lessonRepository, IUnitOfWork unitOfWork, ILessonService lessonService, IUserRepository userRepository, ILessonPrivacyService lessonPrivacyService,
-            ICollectionPrivacyService privacyService, IFileStorageService fileStorageService, ICardStatisticsRepository cardStatisticsRepository    )
+            ICollectionPrivacyService privacyService, IFileStorageService fileStorageService, ICardStatisticsRepository cardStatisticsRepository)
         {
             _collectionRepository = collectionRepository;
             _lessonRepository = lessonRepository;
@@ -359,9 +359,17 @@ namespace Application.Services
 
             var totalMastery = AggregateLessonsMastery(allAccessibleLessons);
             int totalCardsCount = allAccessibleLessons.Sum(l => l.CardsCount);
-            
+
             List<TeachingMethodsType> teachingMethods = TeachingMethodUtils.GetAvailableTeachingMethods(totalCardsCount, raw.HasSentences, raw.HasWords,
                 raw.HasLanguageAudio, raw.HasLanguageWordsAudio);
+
+            DateTime? fsrsRecommendedTime = null;
+
+            if (allAccessibleLessons.Count > 0)
+            {
+                var userSettings = await _userRepository.GetUserSettingsAsync(userId, ct);
+                fsrsRecommendedTime = userSettings?.GetRecommendedNextSessionTime(DateTime.UtcNow);
+            }
 
             return new CollectionResponse
             {
@@ -387,6 +395,7 @@ namespace Application.Services
                 CreatedAt = raw.CreatedAt,
                 CardCount = totalCardsCount,
                 ImageUrl = raw.ImageUrl,
+                FsrsRecommendedTime = fsrsRecommendedTime
             };
         }
 
@@ -781,12 +790,40 @@ namespace Application.Services
 
         public async Task<FsrsSessionResponse> GetFsrsCardsByCollectionIdAsync(long userId, GetFsrsCardsRequest request, CancellationToken ct)
         {
-            var collection = await GetCollectionAndTouchOpenedAtAsync(userId, request.contentId, ct);
-            await _unitOfWork.SaveChangesAsync(ct);
+            var now = DateTime.UtcNow;
+            var today = DateOnly.FromDateTime(now);
 
-            double quota = request.isQuotaIgnored
-                ? double.MaxValue
-                : collection.User.UserSettings?.DefaultDailyQuota ?? 15;
+            var collection = await GetCollectionAndTouchOpenedAtAsync(userId, request.contentId, ct);
+
+            var userSettings = await _userRepository.GetUserSettingsAsync(userId, ct);
+            if (userSettings == null)
+            {
+                userSettings = new UserSettings(userId, FsrsConstants.DefaultDailyEnergy);
+                await _userRepository.AddUserSettingsAsync(userSettings, ct);
+            }
+            else
+            {
+                userSettings.ResetDailyEnergyIfNeeded(today);
+            }
+
+            double sessionEnergy = FsrsConstants.MaxSessionEnergy;
+            if (userSettings.CurrentEnergy == 0 && userSettings.DailyEnergy == 20)
+            {
+                sessionEnergy = 20;
+            }
+
+            bool isEnergyIgnored = userSettings.IsEnergyIgnored;
+
+            if (!isEnergyIgnored)
+            {
+                if (userSettings.CurrentEnergy >= userSettings.DailyEnergy)
+                    throw new QuotaFulfilledException("");
+
+                double remainingEnergy = userSettings.DailyEnergy - userSettings.CurrentEnergy;
+                sessionEnergy = Math.Min(remainingEnergy, sessionEnergy);
+            }
+
+            await _unitOfWork.SaveChangesAsync(ct);
 
             var rawCards = await _collectionRepository.GetCollectionCardsAsync(
                 userId, collection.Id, includeStatistics: true, ct);
@@ -810,19 +847,24 @@ namespace Application.Services
                 Progress = CalculateCardProgress(statsDict.GetValueOrDefault(c.CardId), c.MemorizationType)
             }).ToList();
 
-            if (cardWithProgress.All(x => x.Progress.NextRepetitionAt > DateTime.UtcNow))
+            if (cardWithProgress.All(x => x.Progress.NextRepetitionAt > now))
                 throw new AllCardsStudiedException("");
 
             var repeatedCards = new List<CardWithProgressResponse>();
             var newCards = new List<CardWithProgressResponse>();
 
-            foreach (var card in cardWithProgress.Where(x => x.Progress.NextRepetitionAt < DateTime.UtcNow))
+            var dueCards = cardWithProgress
+                .Where(x => x.Progress.NextRepetitionAt <= now && x.Progress.Status != CardProgressStatusType.New)
+                .OrderBy(x => x.Progress.NextRepetitionAt);
+
+            foreach (var card in dueCards)
             {
+                if (sessionEnergy <= 0) break;
                 repeatedCards.Add(card);
-                quota -= FsrsConstants.RepeatedCoefficient;
+                sessionEnergy -= FsrsConstants.RepeatedCoefficient;
             }
 
-            if (quota > 0)
+            if (sessionEnergy > 0)
             {
                 var availableNewCards = cardWithProgress
                     .Where(x => x.Progress.Status == CardProgressStatusType.New)
@@ -832,9 +874,9 @@ namespace Application.Services
 
                 foreach (var card in availableNewCards)
                 {
-                    if (quota <= 0) break;
+                    if (sessionEnergy <= 0) break;
                     newCards.Add(card);
-                    quota -= FsrsConstants.NewCoefficient;
+                    sessionEnergy -= FsrsConstants.NewCoefficient;
                 }
             }
 

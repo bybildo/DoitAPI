@@ -28,5 +28,8 @@ namespace Application.DTOs.Lessons.Responses
         public required string? ToLanguage { get; init; }
         public required string? LessonImageUrl { get; init; }
         public required DateTime? LastRepetitionAt { get; init; }
+
+        public DateTime? FsrsRecommendedTime { get; init; }
+
     }
 }

@@ -214,6 +214,39 @@ namespace Application.Services
                 copyFrom = new TitleGuidResponse() { Guid = lesson.CopyFrom.PublicId, Title = lesson.CopyFrom.Title };
             }
 
+            int progress = cardsWithProgress.Length > 0 ? (int)cardsWithProgress.Average(x => x.Progress.Percent) : 0;
+
+            DateTime? fsrsRecommendedTime = null;
+            if (userLessonSettings?.OpenedAt != null)
+            {
+                var userSettings = await _userRepository.GetUserSettingsAsync(userId, ct);
+
+                if (userSettings is { IsShowTimeNextSession: true })
+                {
+                    var now = DateTime.UtcNow;
+                    var serviceTime = userSettings.GetRecommendedNextSessionTime(now);
+
+                    bool hasNewCards = cardsWithProgress.Any(c => c.Progress.NextRepetitionAt == null);
+
+                    if (hasNewCards)
+                        fsrsRecommendedTime = serviceTime;
+                    else
+                    {
+                        DateTime? minCardDue = null;
+                        foreach (var card in cardsWithProgress)
+                        {
+                            var due = card.Progress.NextRepetitionAt;
+                            if (due.HasValue && (!minCardDue.HasValue || due.Value < minCardDue.Value))
+                                minCardDue = due.Value;
+                        }
+                        if (minCardDue.HasValue && minCardDue.Value > now)
+                            fsrsRecommendedTime = serviceTime.HasValue && serviceTime.Value > minCardDue.Value ? serviceTime.Value : minCardDue.Value;
+                        else
+                            fsrsRecommendedTime = serviceTime;
+                    }
+                }
+            }
+
             var lessonResponse = new LessonResponse()
             {
                 Id = lesson.PublicId,
@@ -228,7 +261,7 @@ namespace Application.Services
                 LastRepetitionAt = openedAt,
                 IsFavorite = isFavorite,
                 Privacy = lesson.Privacy,
-                Progress = cardsWithProgress.Length > 0 ? (int)cardsWithProgress.Average(x => x.Progress.Percent) : 0,
+                Progress = progress,
                 Tags = tags,
                 MemorizationType = memorizationType,
                 FromLanguage = lesson.LanguageDirection?.FromLanguage ?? string.Empty,
@@ -236,7 +269,8 @@ namespace Application.Services
                 LessonImageUrl = lesson.ImageUrl,
                 Cards = cardsWithProgress,
                 IsAuthor = lesson.User.Id == userId,
-                TitleGuidResponse = copyFrom
+                TitleGuidResponse = copyFrom,
+                FsrsRecommendedTime = fsrsRecommendedTime
             };
 
             return lessonResponse;
@@ -615,63 +649,104 @@ namespace Application.Services
 
         public async Task<FsrsSessionResponse> GetFsrsCardsByLessonIdAsync(long userId, GetFsrsCardsRequest request, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GeByPublicIdForFsrs(request.contentId, userId, ct);
-            if (lesson == null) throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
+            var lesson = await _lessonRepository.GeByPublicIdForFsrs(request.contentId, userId, DateOnly.FromDateTime(DateTime.UtcNow), ct);
 
-            var existingUserLessonSettings = lesson.UserLessonSettings.FirstOrDefault();
-            var existingUserSettings = lesson.User.UserSettings;
+            if (lesson == null || !_privacyService.HasAccess(userId, lesson))
+                throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
-            if (existingUserLessonSettings == null)
+            var now = DateTime.UtcNow;
+            var today = DateOnly.FromDateTime(now);
+
+            var userLessonSettings = lesson.UserLessonSettings.FirstOrDefault();
+            var userSettings = await _userRepository.GetUserSettingsAsync(userId, ct);
+
+            if (userSettings == null)
             {
-                existingUserLessonSettings = new UserLessonSettings(userId, lesson.Id, DateTime.UtcNow);
-                await _lessonRepository.AddUserLessonSettingsAsync(existingUserLessonSettings, ct);
+                userSettings = new UserSettings(userId, FsrsConstants.DefaultDailyEnergy);
+                await _userRepository.AddUserSettingsAsync(userSettings, ct);
             }
             else
-                existingUserLessonSettings.OpenedAt = DateTime.UtcNow;
-
-            await _unitOfWork.SaveChangesAsync();
-
-            double quota = 15;
-
-            if (!request.isQuotaIgnored)
             {
-                var dailyQuota = existingUserLessonSettings.DailyQuota ?? existingUserSettings?.DefaultDailyQuota ?? 15;
-
-                if (existingUserLessonSettings.CurrentQuota >= dailyQuota)
-                    throw new QuotaFulfilledException("");
-
-                quota = dailyQuota - existingUserLessonSettings.CurrentQuota;
+                userSettings.ResetDailyEnergyIfNeeded(today);
             }
 
-            var memorizationType = existingUserLessonSettings?.MemorizationType ?? LearningMemorizationType.Standard;
+            if (userLessonSettings == null)
+            {
+                userLessonSettings = new UserLessonSettings(userId, lesson.Id, now);
+                await _lessonRepository.AddUserLessonSettingsAsync(userLessonSettings, ct);
+            }
+            else
+            {
+                userLessonSettings.OpenedAt = now;
+            }
+
+            var effectiveDailyEnergy = userLessonSettings.DailyEnergy ?? userSettings.DailyEnergy;
+            var remainingDailyEnergy = Math.Max(0, effectiveDailyEnergy - userSettings.CurrentEnergy);
+
+            double sessionEnergy = FsrsConstants.MaxSessionEnergy;
+
+            if (userSettings.CurrentEnergy == 0 && effectiveDailyEnergy == 20)
+            {
+                sessionEnergy = 20;
+            }
+
+            if (!userSettings.IsEnergyIgnored && !userLessonSettings.IsEnergyIgnored)
+            {
+                sessionEnergy = Math.Min(sessionEnergy, remainingDailyEnergy);
+            }
+
+            bool isEnergyIgnored = userSettings.IsEnergyIgnored || userLessonSettings.IsEnergyIgnored;
+
+            if (!isEnergyIgnored)
+            {
+                var todayLessonActivity = lesson.UserLessonActivities.FirstOrDefault();
+                double lessonEnergySpentToday = todayLessonActivity?.EnergySpent ?? 0;
+
+                double effectiveDailyLimit = userLessonSettings.DailyEnergy ?? userSettings.DailyEnergy;
+
+                if (lessonEnergySpentToday >= effectiveDailyLimit)
+                    throw new QuotaFulfilledException("");
+
+                double remainingEnergy = effectiveDailyLimit - lessonEnergySpentToday;
+                sessionEnergy = Math.Min(remainingEnergy, FsrsConstants.MaxSessionEnergy);
+            }
+
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            var memorizationType = userLessonSettings.MemorizationType;
 
             var fromLangCode = lesson.TopicId == SystemTopicIds.Language ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.FromLanguage).LanguageCode : null;
             var toLangCode = lesson.TopicId == SystemTopicIds.Language ? AzureSpeechUtils.GetVoiceDetails(lesson.LanguageDirection?.ToLanguage).LanguageCode : null;
 
             var cardWithProgress = await GetCardsWithProgressAsync(userId, lesson, lesson.Cards, memorizationType, fromLangCode, toLangCode, ct);
 
-            if (cardWithProgress.All(x => x.Progress.NextRepetitionAt > DateTime.UtcNow))
+            if (cardWithProgress.All(x => x.Progress.NextRepetitionAt > now))
                 throw new AllCardsStudiedException("");
 
             var repeatedCards = new List<CardWithProgressResponse>();
             var newCards = new List<CardWithProgressResponse>();
 
-            foreach (var card in cardWithProgress.Where(x => x.Progress.NextRepetitionAt < DateTime.UtcNow))
+            var dueCards = cardWithProgress.Where(x => x.Progress.NextRepetitionAt <= now && x.Progress.Status != CardProgressStatusType.New).OrderBy(x => x.Progress.NextRepetitionAt);
+
+            foreach (var card in dueCards)
             {
+                if (sessionEnergy <= 0) break;
                 repeatedCards.Add(card);
-                quota -= FsrsConstants.RepeatedCoefficient;
+                sessionEnergy -= FsrsConstants.RepeatedCoefficient;
             }
 
-            if (quota > 0)
+            if (sessionEnergy > 0)
             {
-                var availableNewCards = cardWithProgress.Where(x => x.Progress.Status == CardProgressStatusType.New).ToArray();
+                var availableNewCards = cardWithProgress
+                    .Where(x => x.Progress.Status == CardProgressStatusType.New)
+                    .ToArray();
                 ArrayUtils.Shuffle(availableNewCards);
 
                 foreach (var card in availableNewCards)
                 {
-                    if (quota <= 0) break;
+                    if (sessionEnergy <= 0) break;
                     newCards.Add(card);
-                    quota -= FsrsConstants.NewCoefficient;
+                    sessionEnergy -= FsrsConstants.NewCoefficient;
                 }
             }
 
@@ -1018,32 +1093,32 @@ namespace Application.Services
 
         #region UserLessonSettings
 
-        //Видалити в майбутньому
-        public async Task EmitateActivityAsync(int count, CancellationToken ct)
-        {
-            Random random = new Random();
-            List<int> lessonIds = new List<int>();
+        ////Видалити в майбутньому
+        //public async Task EmitateActivityAsync(int count, CancellationToken ct)
+        //{
+        //    Random random = new Random();
+        //    List<int> lessonIds = new List<int>();
 
-            for (int i = 0; i < count; i++)
-                lessonIds.Add(random.Next(45, 89));
+        //    for (int i = 0; i < count; i++)
+        //        lessonIds.Add(random.Next(45, 89));
 
-            foreach (var id in lessonIds)
-            {
-                int userId = random.Next(4, 7);
-                var lesson = await _lessonRepository.GetByIdAsyncWithUserSettings(id, userId, ct);
+        //    foreach (var id in lessonIds)
+        //    {
+        //        int userId = random.Next(4, 7);
+        //        var lesson = await _lessonRepository.GetByIdAsyncWithUserSettings(id, userId, ct);
 
-                var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
-                if (existingSettings == null)
-                {
-                    var newSettings = new UserLessonSettings(userId, lesson.Id, DateTime.UtcNow);
-                    await _lessonRepository.AddUserLessonSettingsAsync(newSettings, ct);
-                }
-                else
-                    existingSettings.OpenedAt = DateTime.UtcNow;
+        //        var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
+        //        if (existingSettings == null)
+        //        {
+        //            var newSettings = new UserLessonSettings(userId, lesson.Id, DateTime.UtcNow);
+        //            await _lessonRepository.AddUserLessonSettingsAsync(newSettings, ct);
+        //        }
+        //        else
+        //            existingSettings.OpenedAt = DateTime.UtcNow;
 
-                await _unitOfWork.SaveChangesAsync(ct);
-            }
-        }
+        //        await _unitOfWork.SaveChangesAsync(ct);
+        //    }
+        //}
 
         public async Task AddLessonMemorizationAsync(long userId, UpdateLearningMemorizationRequest request, CancellationToken ct)
         {
@@ -1083,32 +1158,67 @@ namespace Application.Services
             await _unitOfWork.SaveChangesAsync(ct);
         }
 
-        public async Task AddCurrentQuoteAsync(long userId, long lessonId, double quote, CancellationToken ct)
+        public async Task AddCurrentEnergyAsync(long userId, long lessonId, double quote, bool isNewCard, CancellationToken ct)
         {
-            var lesson = await _lessonRepository.GetByIdAsyncWithUserSettings(lessonId, userId, ct);
+            var now = DateTime.UtcNow;
+            var today = DateOnly.FromDateTime(now);
 
+            var lesson = await _lessonRepository.GetByIdAsyncWithUserSettings(lessonId, userId, today, ct);
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
-            var existingSettings = lesson.UserLessonSettings.FirstOrDefault();
-            if (existingSettings == null)
+            var userSettings = await _userRepository.GetUserSettingsAsync(userId, ct);
+            if (userSettings == null)
             {
-                var newSettings = new UserLessonSettings(userId, lesson.Id)
-                {
-                    CurrentQuota = quote
-                };
-
-                await _lessonRepository.AddUserLessonSettingsAsync(newSettings, ct);
+                userSettings = new UserSettings(userId, FsrsConstants.DefaultDailyEnergy);
+                await _userRepository.AddUserSettingsAsync(userSettings, ct);
             }
             else
             {
-                Console.WriteLine($"BEFORE: {existingSettings.CurrentQuota}");
-                existingSettings.CurrentQuota += quote;
-                Console.WriteLine($"AFTER: {existingSettings.CurrentQuota}");
+                userSettings.ResetDailyEnergyIfNeeded(today);
             }
 
+            userSettings.CurrentEnergy += quote;
+            userSettings.LastFsrsStudiedAt = now;
+
+            var lessonSettings = lesson.UserLessonSettings.FirstOrDefault();
+            bool isNewSession;
+
+            if (lessonSettings == null)
+            {
+                isNewSession = true;
+                lessonSettings = new UserLessonSettings(userId, lesson.Id)
+                {
+                    LastStudiedAt = now,
+                    LastFsrsStudiedAt = now
+                };
+                await _lessonRepository.AddUserLessonSettingsAsync(lessonSettings, ct);
+            }
+            else
+            {
+                isNewSession = lessonSettings.IsNewSession(now, TimeSpan.FromMinutes(20));
+                lessonSettings.LastStudiedAt = now;
+                lessonSettings.LastFsrsStudiedAt = now;
+            }
+
+            var activity = lesson.UserLessonActivities.FirstOrDefault();
+            if (activity == null)
+            {
+                activity = new UserLessonActivity(userId, lesson.Id, today);
+                lesson.UserLessonActivities.Add(activity);
+            }
+
+            if (isNewSession)
+                activity.SessionCount++;
+
+            activity.EnergySpent += quote;
+
+            if (isNewCard)
+                activity.NewCardsCount++;
+            else
+                activity.ReviewedCardsCount++;
+
             await _unitOfWork.SaveChangesAsync(ct);
-            Console.WriteLine("SAVED TO DB!");
         }
 
         public async Task UpdateLessonScoresAsync(CancellationToken ct)

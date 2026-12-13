@@ -102,5 +102,15 @@ namespace Infrastructure.Persistence.Repositories
 
             return firstAvailable;
         }
+
+        public async Task<UserSettings?> GetUserSettingsAsync(long userId, CancellationToken ct)
+        {
+            return await _dbContext.UserSettings.FirstOrDefaultAsync(x => x.UserId == userId, ct);
+        }
+
+        public async Task AddUserSettingsAsync(UserSettings userSettings, CancellationToken ct)
+        {
+            await _dbContext.UserSettings.AddAsync(userSettings, ct);
+        }
     }
 }
