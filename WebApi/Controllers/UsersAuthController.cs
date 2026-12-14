@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Users.Requests;
+﻿using Application.DTOs.User.Response;
+using Application.DTOs.Users.Requests;
 using Application.DTOs.Users.Responses;
 using Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -21,10 +22,10 @@ namespace WebApi.Controllers
 
         [HttpGet("me")]
         [Authorize]
-        public async Task<ActionResult<ShortUserInfoResponse>> Get(CancellationToken ct)
+        public async Task<ActionResult<EntryUserInfoResponse>> Get(CancellationToken ct)
         {
             var userId = await GetUserIdAsync();
-            var shortUserInfo = await _userService.GetMyShortUserInfoAsync(userId, ct);
+            var shortUserInfo = await _userService.GetUserEntryInfoAsync(userId, ct);
 
             return Ok(shortUserInfo);
         }

@@ -19,12 +19,7 @@ namespace WebApi.Controllers
 
         [HttpPatch]
         [Authorize]
-        public async Task<bool> UpdateCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct)
-        {
-            var userId = await GetUserIdAsync();
-            var result = await _statisticService.UpdateStatisticsAsync(userId, request, ct);
-            return result.isSuccess;
-        }
+        public async Task<bool> UpdateCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct) => await UpdateFsrsCardStatistic(request, ct);
 
         [HttpPatch("fsrs")]
         [Authorize]

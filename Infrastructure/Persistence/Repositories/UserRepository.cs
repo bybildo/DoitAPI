@@ -20,6 +20,13 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Users.FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
+        public async Task<User?> GetByIdWithSettingsAsync(long id, CancellationToken ct)
+        {
+            return await _dbContext.Users
+                .Include(x => x.UserSettings)
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
         public async Task<User?> GetByPublicIdAsync(Guid publicUserId, CancellationToken ct)
         {
             return await _dbContext.Users.Where(x => x.PublicId == publicUserId).FirstOrDefaultAsync(ct);

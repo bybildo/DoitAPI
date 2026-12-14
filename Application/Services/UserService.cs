@@ -40,18 +40,32 @@ namespace Application.Services
             };
         }
 
-        public async Task<ShortUserInfoResponse> GetMyShortUserInfoAsync(long userId, CancellationToken cancellationToken)
+        public async Task<EntryUserInfoResponse> GetUserEntryInfoAsync(long userId, CancellationToken cancellationToken)
         {
-            var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+            var user = await _userRepository.GetByIdWithSettingsAsync(userId, cancellationToken);
 
             if (user == null)
                 throw new Exception(DomainErrors.UserDoesNotExist);
 
-            return new ShortUserInfoResponse()
+            var settings = user.UserSettings;
+            bool isEnergyIgnored = settings?.IsEnergyIgnored ?? false;
+
+            double? currentEnergy = null;
+            double? maxEnergy = null;
+
+            if (settings != null && !isEnergyIgnored)
+            {
+                currentEnergy = settings.GetActualCurrentEnergy(DateOnly.FromDateTime(DateTime.UtcNow));
+                maxEnergy = settings.DailyEnergy;
+            }
+
+            return new EntryUserInfoResponse
             {
                 Name = user.Name,
-                Id = user.PublicId.ToString(),
-                PictureUrl = user.PictureUrl
+                Id = user.PublicId,
+                PictureUrl = user.PictureUrl,
+                CurrentEnergy = currentEnergy,
+                MaxEnergy = maxEnergy
             };
         }
 

@@ -9,7 +9,7 @@ namespace Application.Interfaces.Services
     public interface IUserService
     {
         Task<MyUserInfoResponse> GetMyUserInfoAsync(long userId, CancellationToken cancellationToken);
-        Task<ShortUserInfoResponse> GetMyShortUserInfoAsync(long userId, CancellationToken cancellationToken);
+        Task<EntryUserInfoResponse> GetUserEntryInfoAsync(long userId, CancellationToken cancellationToken);
         Task<List<ShortUserInfoResponse>> GetUsersBySearchRequestAsync(long userId, SearchRequest request, CancellationToken cancellationToken);
         Task UpdateNameAsync(long userId, UpdateNameRequest request, CancellationToken cancellationToken);
         Task UpdateUsernameAsync(long userId, UpdateUsernameRequest request, CancellationToken cancellationToken);
