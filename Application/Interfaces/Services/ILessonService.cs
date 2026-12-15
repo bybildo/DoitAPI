@@ -32,7 +32,7 @@ namespace Application.Interfaces.Services
         Task<List<LessonsShortListResponse>> GetLatestLessonsShortListByUserIdAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetAllTimePopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct);
         Task<List<LessonsShortListResponse>> GetWeekPopularLessonsShortListAsync(long userId, int? limit, CancellationToken ct);
-        Task AddCurrentEnergyAsync(long userId, long lessonId, double quote, bool isNewCard, CancellationToken ct);
+        Task AddCurrentEnergyAsync(long userId, long lessonId, double quote, bool isNewCard, bool isFsrs, CancellationToken ct);
         Task UpdateLessonScoresAsync(CancellationToken ct);
         Task<Guid> CopyLessonAsync(long userId, CopyLessonRequest request, CancellationToken ct);
         Task AddUserAccessToLessonAsync(long userId, Guid lessonId, List<string> usernames, CancellationToken ct);

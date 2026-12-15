@@ -14,12 +14,9 @@ namespace Domain.Entities
         public DateOnly? Deadline { get; set; } = null;
         public DateTime? OpenedAt { get; set; } = null;
         public DateTime? LastStudiedAt { get; set; } = null;
-        public DateTime? LastFsrsStudiedAt { get; set; } = null; // Чи и рахуєм
+        public DateTime? LastFsrsStudiedAt { get; set; } = null;
 
         public bool IsEnergyIgnored { get; set; } = false;
-        public double? DailyEnergy { get; set; } = null;
-
-        public sbyte Progress { get; set; } = 0;
 
         public bool IsNewSession(DateTime now, TimeSpan sessionTimeout) => LastStudiedAt == null || (now - LastStudiedAt.Value) >= sessionTimeout;
 

@@ -19,17 +19,17 @@ namespace WebApi.Controllers
 
         [HttpPatch]
         [Authorize]
-        public async Task<bool> UpdateCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct) => await UpdateFsrsCardStatistic(request, ct);
+        public async Task<bool> UpdateCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct) => await UpdateFsrsCardStatistic(request, ct, false);
 
         [HttpPatch("fsrs")]
         [Authorize]
-        public async Task<bool> UpdateFsrsCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct)
+        public async Task<bool> UpdateFsrsCardStatistic([FromBody] UpdateCardStatisticsRequest request, CancellationToken ct, bool isFsrs = true)
         {
             var userId = await GetUserIdAsync();
             var result = await _statisticService.UpdateStatisticsAsync(userId, request, ct);
 
             if (result.lessonId != null)
-               await _lessonService.AddCurrentEnergyAsync(userId, result.lessonId.Value, result.quota, result.isNewCard, ct);
+               await _lessonService.AddCurrentEnergyAsync(userId, result.lessonId.Value, result.quota, result.isNewCard, isFsrs, ct);
 
             return result.isSuccess;
         }

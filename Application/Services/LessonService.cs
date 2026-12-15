@@ -728,14 +728,14 @@ namespace Application.Services
                 userLessonSettings.OpenedAt = now;
             }
 
-            var effectiveDailyEnergy = userLessonSettings.DailyEnergy ?? userSettings.DailyEnergy;
+            var effectiveDailyEnergy = userSettings.DailyEnergy;
             var remainingDailyEnergy = Math.Max(0, effectiveDailyEnergy - userSettings.CurrentEnergy);
 
             double sessionEnergy = FsrsConstants.MaxSessionEnergy;
 
-            if (userSettings.CurrentEnergy == 0 && effectiveDailyEnergy == 20)
+            if (userSettings.CurrentEnergy == 0 && effectiveDailyEnergy <= 20)
             {
-                sessionEnergy = 20;
+                sessionEnergy = effectiveDailyEnergy;
             }
 
             if (!userSettings.IsEnergyIgnored && !userLessonSettings.IsEnergyIgnored)
@@ -750,7 +750,7 @@ namespace Application.Services
                 var todayLessonActivity = lesson.UserLessonActivities.FirstOrDefault();
                 double lessonEnergySpentToday = todayLessonActivity?.EnergySpent ?? 0;
 
-                double effectiveDailyLimit = userLessonSettings.DailyEnergy ?? userSettings.DailyEnergy;
+                double effectiveDailyLimit = userSettings.DailyEnergy;
 
                 if (lessonEnergySpentToday >= effectiveDailyLimit)
                     throw new QuotaFulfilledException("");
@@ -1205,7 +1205,7 @@ namespace Application.Services
             await _unitOfWork.SaveChangesAsync(ct);
         }
 
-        public async Task AddCurrentEnergyAsync(long userId, long lessonId, double quote, bool isNewCard, CancellationToken ct)
+        public async Task AddCurrentEnergyAsync(long userId, long lessonId, double quote, bool isNewCard, bool isFsrs, CancellationToken ct)
         {
             var now = DateTime.UtcNow;
             var today = DateOnly.FromDateTime(now);
@@ -1226,7 +1226,7 @@ namespace Application.Services
             }
 
             userSettings.CurrentEnergy += quote;
-            userSettings.LastFsrsStudiedAt = now;
+            if (isFsrs) userSettings.LastFsrsStudiedAt = now;
 
             var lessonSettings = lesson.UserLessonSettings.FirstOrDefault();
             bool isNewSession;
@@ -1236,16 +1236,18 @@ namespace Application.Services
                 isNewSession = true;
                 lessonSettings = new UserLessonSettings(userId, lesson.Id)
                 {
-                    LastStudiedAt = now,
-                    LastFsrsStudiedAt = now
+                    LastStudiedAt = now
                 };
+                if (isFsrs) lessonSettings.LastFsrsStudiedAt = now;
+
                 await _lessonRepository.AddUserLessonSettingsAsync(lessonSettings, ct);
             }
             else
             {
                 isNewSession = lessonSettings.IsNewSession(now, TimeSpan.FromMinutes(20));
                 lessonSettings.LastStudiedAt = now;
-                lessonSettings.LastFsrsStudiedAt = now;
+                if (isFsrs)
+                    lessonSettings.LastFsrsStudiedAt = now;
             }
 
             var activity = lesson.UserLessonActivities.FirstOrDefault();
