@@ -1214,7 +1214,8 @@ namespace Application.Services
             if (lesson == null)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
-            var userSettings = await _userRepository.GetUserSettingsAsync(userId, ct);
+            var (userSettings, dailyActivity) = await _userRepository.GetUserSettingsAndDailyActivityAsync(userId, today, ct);
+
             if (userSettings == null)
             {
                 userSettings = new UserSettings(userId, FsrsConstants.DefaultDailyEnergy);
@@ -1225,47 +1226,58 @@ namespace Application.Services
                 userSettings.ResetDailyEnergyIfNeeded(today);
             }
 
+            bool isNewFsrsSession = false;
+            if (isFsrs)
+            {
+                isNewFsrsSession = userSettings.IsNewFsrsSession(now, TimeSpan.FromMinutes(3));
+                userSettings.LastFsrsStudiedAt = now;
+            }
+
             userSettings.CurrentEnergy += quote;
-            if (isFsrs) userSettings.LastFsrsStudiedAt = now;
 
             var lessonSettings = lesson.UserLessonSettings.FirstOrDefault();
-            bool isNewSession;
-
             if (lessonSettings == null)
             {
-                isNewSession = true;
                 lessonSettings = new UserLessonSettings(userId, lesson.Id)
                 {
                     LastStudiedAt = now
                 };
-                if (isFsrs) lessonSettings.LastFsrsStudiedAt = now;
-
                 await _lessonRepository.AddUserLessonSettingsAsync(lessonSettings, ct);
             }
             else
             {
-                isNewSession = lessonSettings.IsNewSession(now, TimeSpan.FromMinutes(20));
                 lessonSettings.LastStudiedAt = now;
-                if (isFsrs)
-                    lessonSettings.LastFsrsStudiedAt = now;
             }
 
-            var activity = lesson.UserLessonActivities.FirstOrDefault();
-            if (activity == null)
+            var lessonActivity = lesson.UserLessonActivities.FirstOrDefault();
+            if (lessonActivity == null)
             {
-                activity = new UserLessonActivity(userId, lesson.Id, today);
-                lesson.UserLessonActivities.Add(activity);
+                lessonActivity = new UserLessonActivity(userId, lesson.Id, today);
+                lesson.UserLessonActivities.Add(lessonActivity);
             }
 
-            if (isNewSession)
-                activity.SessionCount++;
+            if (isNewFsrsSession)
+                lessonActivity.SessionCount++;
 
-            activity.EnergySpent += quote;
+            lessonActivity.EnergySpent += quote;
 
+            if (dailyActivity == null)
+            {
+                dailyActivity = new UserActivity(userId, today);
+                await _userRepository.AddUserActivityAsync(dailyActivity, ct);
+            }
+
+            dailyActivity.EnergySpent += quote;
             if (isNewCard)
-                activity.NewCardsCount++;
+                dailyActivity.NewCardsCount++;
             else
-                activity.ReviewedCardsCount++;
+                dailyActivity.ReviewedCardsCount++;
+
+            var frozenActivities = StreakHelper.UpdateStreakAndFlame(userSettings, dailyActivity, today);
+            if (frozenActivities.Count > 0)
+            {
+                await _userRepository.AddUserActivitiesAsync(frozenActivities, ct);
+            }
 
             await _unitOfWork.SaveChangesAsync(ct);
         }

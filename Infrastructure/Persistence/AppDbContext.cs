@@ -33,6 +33,7 @@ namespace Infrastructure.Persistence
         public DbSet<UserCollectionSubscriptions> UserCollectionSubscriptions { get; set; }
         public DbSet<UserSettings> UserSettings { get; set; }
         public DbSet<UserLessonActivity> UserLessonActivities { get; set; }
+        public DbSet<UserActivity> UserActivities { get; set; }
             
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         { 

@@ -1,6 +1,5 @@
 ﻿using Application.DTOs.Search.Requests;
 using Application.Interfaces.Repositories;
-using DocumentFormat.OpenXml.InkML;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,10 +19,13 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Users.FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
-        public async Task<User?> GetByIdWithSettingsAsync(long id, CancellationToken ct)
+        public async Task<User?> GetByIdWithSettingsAndActivityAsync(long id, DateOnly today, CancellationToken ct)
         {
+            var yesterday = today.AddDays(-1);
+
             return await _dbContext.Users
                 .Include(x => x.UserSettings)
+                .Include(x => x.UserActivities.Where(a => a.Date == today || a.Date == yesterday))
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
@@ -115,9 +117,35 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.UserSettings.FirstOrDefaultAsync(x => x.UserId == userId, ct);
         }
 
+        public async Task<(UserSettings? Settings, UserActivity? Activity)> GetUserSettingsAndDailyActivityAsync(long userId, DateOnly date, CancellationToken ct)
+        {
+            var data = await _dbContext.Users
+                .Where(u => u.Id == userId)
+                .Select(u => new
+                {
+                    u.UserSettings,
+                    DailyActivity = u.UserActivities.FirstOrDefault(a => a.Date == date)
+                })
+                .FirstOrDefaultAsync(ct);
+
+            return (data?.UserSettings, data?.DailyActivity);
+        }
+
         public async Task AddUserSettingsAsync(UserSettings userSettings, CancellationToken ct)
         {
             await _dbContext.UserSettings.AddAsync(userSettings, ct);
+        }
+
+        public Task AddUserActivityAsync(UserActivity activity, CancellationToken ct)
+        {
+            _dbContext.Add(activity);
+            return Task.CompletedTask;
+        }
+
+        public Task AddUserActivitiesAsync(List<UserActivity> activities, CancellationToken ct)
+        {
+            _dbContext.UserActivities.AddRange(activities);
+            return Task.CompletedTask;
         }
     }
 }

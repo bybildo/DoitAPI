@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Domain.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.DTOs.User.Response
 {
@@ -9,10 +10,12 @@ namespace Application.DTOs.User.Response
 
         [Required]
         public string Name { get; init; } = string.Empty;
-        [Required]
-        public int Streak { get; init; } = 3;
         public string? PictureUrl { get; set; }
         public double? MaxEnergy { get; init; }
         public double? CurrentEnergy { get; init; }
-     }
+
+        public int? Streak { get; init; }
+        public FlameStatus? FlameStatus { get; init; }
+        public bool WasYesterdayFrozen { get; init; }
+    }
 }

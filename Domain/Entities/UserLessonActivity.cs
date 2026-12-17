@@ -9,8 +9,6 @@
         public DateOnly Date { get; set; }
         public int SessionCount { get; set; }
         public double EnergySpent { get; set; } 
-        public int NewCardsCount { get; set; }
-        public int ReviewedCardsCount { get; set; }
 
         private UserLessonActivity() { }
 

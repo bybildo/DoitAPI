@@ -20,6 +20,8 @@ namespace WebApi.BackgroundJobs
 
         protected override async Task ExecuteAsync(CancellationToken ct)
         {
+            return;
+
             using var scope = _scopeFactory.CreateScope();
 
             var _searchService = scope.ServiceProvider.GetRequiredService<ISearchService>();

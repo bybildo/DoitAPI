@@ -9,6 +9,7 @@ using Application.Interfaces.Services;
 using Application.Utils;
 using Domain.Constants;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Exceptions;
 
 namespace Application.Services
@@ -42,7 +43,8 @@ namespace Application.Services
 
         public async Task<EntryUserInfoResponse> GetUserEntryInfoAsync(long userId, CancellationToken cancellationToken)
         {
-            var user = await _userRepository.GetByIdWithSettingsAsync(userId, cancellationToken);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var user = await _userRepository.GetByIdWithSettingsAndActivityAsync(userId, today, cancellationToken);
 
             if (user == null)
                 throw new Exception(DomainErrors.UserDoesNotExist);
@@ -55,8 +57,20 @@ namespace Application.Services
 
             if (settings != null && !isEnergyIgnored)
             {
-                currentEnergy = settings.GetActualCurrentEnergy(DateOnly.FromDateTime(DateTime.UtcNow));
+                currentEnergy = settings.GetActualCurrentEnergy(today);
                 maxEnergy = settings.DailyEnergy;
+            }
+
+            var streak = StreakHelper.ValidateAndGetEntryState(settings, user.UserActivities, today);
+
+            if (streak.FrozenActivities.Count > 0)
+            {
+                await _userRepository.AddUserActivitiesAsync(streak.FrozenActivities, cancellationToken);
+            }
+
+            if (streak.IsChanged)
+            {
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
             }
 
             return new EntryUserInfoResponse
@@ -65,7 +79,10 @@ namespace Application.Services
                 Id = user.PublicId,
                 PictureUrl = user.PictureUrl,
                 CurrentEnergy = currentEnergy,
-                MaxEnergy = maxEnergy
+                MaxEnergy = maxEnergy,
+                Streak = streak.CurrentStreak,
+                FlameStatus = streak.TodayFlameStatus,
+                WasYesterdayFrozen = streak.WasYesterdayFrozen
             };
         }
 
