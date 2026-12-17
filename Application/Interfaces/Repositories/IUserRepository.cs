@@ -19,5 +19,6 @@ namespace Application.Interfaces.Repositories
         Task AddUserActivityAsync(UserActivity activity, CancellationToken ct);
         Task AddUserSettingsAsync(UserSettings userSettings, CancellationToken ct);
         Task AddUserActivitiesAsync(List<UserActivity> activities, CancellationToken ct);
+        Task<(UserSettings? Settings, List<UserActivity> Activities)> GetSettingsAndActivitiesRangeAsync(long userId, DateOnly from, DateOnly to, CancellationToken ct);
     }
 }

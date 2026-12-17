@@ -617,6 +617,31 @@ namespace Infrastructure.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserActivity", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<double>("EnergySpent")
+                        .HasColumnType("double precision");
+
+                    b.Property<byte>("FlameStatus")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("NewCardsCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReviewedCardsCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "Date");
+
+                    b.ToTable("UserActivities");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserCollectionAccess", b =>
                 {
                     b.Property<long>("UserId")
@@ -711,12 +736,6 @@ namespace Infrastructure.Migrations
                     b.Property<double>("EnergySpent")
                         .HasColumnType("double precision");
 
-                    b.Property<int>("NewCardsCount")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("ReviewedCardsCount")
-                        .HasColumnType("integer");
-
                     b.Property<int>("SessionCount")
                         .HasColumnType("integer");
 
@@ -737,9 +756,6 @@ namespace Infrastructure.Migrations
                     b.Property<long>("LessonId")
                         .HasColumnType("bigint");
 
-                    b.Property<double?>("DailyEnergy")
-                        .HasColumnType("double precision");
-
                     b.Property<DateOnly?>("Deadline")
                         .HasColumnType("date");
 
@@ -749,17 +765,11 @@ namespace Infrastructure.Migrations
                     b.Property<bool>("IsFavorite")
                         .HasColumnType("boolean");
 
-                    b.Property<DateTime?>("LastFsrsStudiedAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<DateTime?>("LastStudiedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<short>("Progress")
-                        .HasColumnType("smallint");
 
                     b.HasKey("UserId", "LessonId");
 
@@ -775,6 +785,9 @@ namespace Infrastructure.Migrations
 
                     b.Property<double>("CurrentEnergy")
                         .HasColumnType("double precision");
+
+                    b.Property<int>("CurrentStreak")
+                        .HasColumnType("integer");
 
                     b.Property<double>("DailyEnergy")
                         .HasColumnType("double precision");
@@ -793,6 +806,12 @@ namespace Infrastructure.Migrations
 
                     b.Property<DateTime?>("LastFsrsStudiedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("LastStreakDate")
+                        .HasColumnType("date");
+
+                    b.Property<byte>("StreakFreezes")
+                        .HasColumnType("smallint");
 
                     b.HasKey("UserId");
 
@@ -1022,6 +1041,17 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.UserActivity", b =>
+                {
+                    b.HasOne("Domain.Entities.User", "User")
+                        .WithMany("UserActivities")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.UserCollectionAccess", b =>
                 {
                     b.HasOne("Domain.Entities.Collection", "Collection")
@@ -1208,6 +1238,8 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {
                     b.Navigation("Lessons");
+
+                    b.Navigation("UserActivities");
 
                     b.Navigation("UserCollectionAccess");
 

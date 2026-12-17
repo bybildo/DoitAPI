@@ -55,6 +55,14 @@ namespace WebApi.Controllers
             return NoContent();
         }
 
+        [HttpGet("streak/toolbar")]
+        [Authorize]
+        public async Task<FlameToolbarResponse> GetStreakToolbarResponse(CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _userService.GetToolbarStreakResponse(userId, ct);
+        }
+
         #region Update My Info
         [HttpPut("name")]
         [Authorize]

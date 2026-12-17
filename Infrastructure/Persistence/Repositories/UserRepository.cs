@@ -147,5 +147,13 @@ namespace Infrastructure.Persistence.Repositories
             _dbContext.UserActivities.AddRange(activities);
             return Task.CompletedTask;
         }
+
+        public async Task<(UserSettings? Settings, List<UserActivity> Activities)> GetSettingsAndActivitiesRangeAsync(long userId, DateOnly from, DateOnly to, CancellationToken ct)
+        {
+            var settings = await _dbContext.UserSettings.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == userId, ct);
+            var activities = await _dbContext.UserActivities.AsNoTracking().Where(x => x.UserId == userId && x.Date >= from && x.Date <= to).ToListAsync(ct);
+
+            return (settings, activities);
+        }
     }
 }

@@ -27,7 +27,7 @@ namespace Application.Services
             _userAuthRepository = userAuthRepository;
         }
 
-        #region Get
+        #region User
         public async Task<MyUserInfoResponse> GetMyUserInfoAsync(long userId, CancellationToken cancellationToken)
         {
             var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
@@ -113,6 +113,21 @@ namespace Application.Services
                 PictureUrl = x.PictureUrl
             }).ToList();
         }
+        public async Task<long> CreateUser(CreateUserRequest request, CancellationToken ct)
+        {
+            var user = new User(request.Email, request.Username, request.Name, request.ImageUrl);
+            await _userAuthRepository.AddAsync(user, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return user.Id;
+        }
+
+        public async Task<bool> IsUsernameValidAsync(string username, CancellationToken cancellationToken)
+        {
+            var usernameTaken = await _userRepository.IsUsernameTakenAsync(username, cancellationToken);
+            return !usernameTaken;
+        }
+
         #endregion
 
         #region Update
@@ -161,20 +176,7 @@ namespace Application.Services
         }
         #endregion
 
-        public async Task<bool> IsUsernameValidAsync(string username, CancellationToken cancellationToken)
-        {
-            var usernameTaken = await _userRepository.IsUsernameTakenAsync(username, cancellationToken);
-            return !usernameTaken;
-        }
-
-        public async Task<long> CreateUser(CreateUserRequest request, CancellationToken ct)
-        {
-            var user = new User(request.Email, request.Username, request.Name, request.ImageUrl);
-            await _userAuthRepository.AddAsync(user, ct);
-            await _unitOfWork.SaveChangesAsync(ct);
-
-            return user.Id;
-        }
+        #region UserSetting
 
         public async Task UpdateUserSettingAsync(long userId, UpdateUserSettingsRequest request, CancellationToken ct)
         {
@@ -245,5 +247,20 @@ namespace Application.Services
                 IsShowNextSessionTime = userSetting.IsShowTimeNextSession
             };
         }
+        #endregion
+
+        #region Streak
+        public async Task<FlameToolbarResponse> GetToolbarStreakResponse(long userId, CancellationToken ct)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            int daysSinceMonday = ((int)today.DayOfWeek + 6) % 7;
+            var monday = today.AddDays(-daysSinceMonday);
+
+            var (settings, weekActivities) = await _userRepository.GetSettingsAndActivitiesRangeAsync(userId, monday, today, ct);
+
+            return StreakHelper.BuildToolbarResponse(settings, weekActivities, today);
+        }
+
+        #endregion
     }
 }

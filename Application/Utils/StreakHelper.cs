@@ -1,23 +1,28 @@
-﻿using Domain.Entities;
+﻿using Application.DTOs.User.Response;
+using Domain.Entities;
 using Domain.Enums;
 
 namespace Application.Utils
 {
     public static class StreakHelper
     {
+        private const double SparkMinEnergy = 0.5;
+        private const double FlameMinEnergy = 10;
+        private const double MaxFlameMinEnergy = 20;
+
         private const int MaxFreezes = 2;
         private const int DaysPerFreeze = 7;
 
         public static List<UserActivity> UpdateStreakAndFlame(UserSettings settings, UserActivity activity, DateOnly today)
         {
             var frozenActivities = new List<UserActivity>();
-            int totalCardsToday = activity.NewCardsCount + activity.ReviewedCardsCount;
+            double totalEnergyToday = activity.EnergySpent;
 
-            var newStatus = totalCardsToday switch
+            var newStatus = totalEnergyToday switch
             {
-                >= 20 => FlameStatus.MaxFlame,
-                >= 10 => FlameStatus.Flame,
-                >= 1 => FlameStatus.Spark,
+                >= MaxFlameMinEnergy => FlameStatus.MaxFlame,
+                >= FlameMinEnergy => FlameStatus.Flame,
+                >= SparkMinEnergy => FlameStatus.Spark,
                 _ => FlameStatus.None
             };
 
@@ -103,6 +108,39 @@ namespace Application.Utils
             }
 
             return frozenActivities;
+        }
+
+        public static FlameToolbarResponse BuildToolbarResponse(UserSettings? settings, ICollection<UserActivity> weekActivities, DateOnly today)
+        {
+            var activityMap = weekActivities.ToDictionary(a => a.Date, a => a.FlameStatus);
+
+            int daysSinceMonday = ((int)today.DayOfWeek + 6) % 7;
+            var monday = today.AddDays(-daysSinceMonday);
+
+            int daysCount = daysSinceMonday + 1;
+            var weekStatuses = new List<FlameStatus>(daysCount);
+
+            for (int i = 0; i < daysCount; i++)
+            {
+                var date = monday.AddDays(i);
+                weekStatuses.Add(activityMap.GetValueOrDefault(date, FlameStatus.None));
+            }
+
+            int currentStreak = settings?.CurrentStreak ?? 0;
+            int currentFreezes = settings?.StreakFreezes ?? 0;
+
+            int daysToFreeze = currentFreezes >= MaxFreezes ? 0 : DaysPerFreeze - (currentStreak % DaysPerFreeze);
+
+            return new FlameToolbarResponse
+            {
+                SparkMinEnergy = SparkMinEnergy,
+                FlameMinEnergy = FlameMinEnergy,
+                MaxFlameMinEnergy = MaxFlameMinEnergy,
+                WeekStatuses = weekStatuses,
+                CurrentFreezes = currentFreezes,
+                MaxFreezes = MaxFreezes,
+                DaysToFreeze = daysToFreeze
+            };
         }
     }
 }

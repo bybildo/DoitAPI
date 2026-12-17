@@ -19,5 +19,6 @@ namespace Application.Interfaces.Services
         Task<long> CreateUser(CreateUserRequest request, CancellationToken ct);
         Task UpdateUserSettingAsync(long userId, UpdateUserSettingsRequest request, CancellationToken ct);
         Task<UserSettingsResponse> GetUserSettingAsync(long userId, CancellationToken ct);
+        Task<FlameToolbarResponse> GetToolbarStreakResponse(long userId, CancellationToken ct);
     }
 }
