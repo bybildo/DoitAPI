@@ -810,6 +810,9 @@ namespace Infrastructure.Migrations
                     b.Property<DateOnly?>("LastStreakDate")
                         .HasColumnType("date");
 
+                    b.Property<DateOnly?>("StartStreakDate")
+                        .HasColumnType("date");
+
                     b.Property<byte>("StreakFreezes")
                         .HasColumnType("smallint");
 

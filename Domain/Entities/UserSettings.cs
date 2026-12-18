@@ -18,9 +18,9 @@ namespace Domain.Entities
         public double CurrentEnergy { get; set; } = 0;
         public DateOnly? EnergyUpdatedAt { get; set; }
 
-
         public int CurrentStreak { get; set; }
         public byte StreakFreezes { get; set; }
+        public DateOnly? StartStreakDate { get; set; }
         public DateOnly? LastStreakDate { get; set; }
 
         private UserSettings() { }

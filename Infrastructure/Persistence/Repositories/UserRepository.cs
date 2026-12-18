@@ -1,6 +1,7 @@
 ﻿using Application.DTOs.Search.Requests;
 using Application.Interfaces.Repositories;
 using Domain.Entities;
+using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories
@@ -17,6 +18,11 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<User?> GetByIdAsync(long id, CancellationToken ct)
         {
             return await _dbContext.Users.FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<long?> GetIdByPublicIdAsync(Guid id, CancellationToken ct)
+        {
+            return await _dbContext.Users.Where(x => x.PublicId == id).Select(x => (long?)x.Id).FirstOrDefaultAsync(ct);
         }
 
         public async Task<User?> GetByIdWithSettingsAndActivityAsync(long id, DateOnly today, CancellationToken ct)
@@ -154,6 +160,23 @@ namespace Infrastructure.Persistence.Repositories
             var activities = await _dbContext.UserActivities.AsNoTracking().Where(x => x.UserId == userId && x.Date >= from && x.Date <= to).ToListAsync(ct);
 
             return (settings, activities);
+        }
+
+        public async Task<Dictionary<FlameStatus, int>> GetFlameCountsInRangeAsync(long userId, DateOnly from, DateOnly to, CancellationToken ct)
+        {
+            return await _dbContext.UserActivities
+                .AsNoTracking()
+                .Where(x => x.UserId == userId && x.Date >= from && x.Date <= to)
+                .GroupBy(x => x.FlameStatus)
+                .ToDictionaryAsync(g => g.Key, g => g.Count(), ct);
+        }
+
+        public async Task<Dictionary<DateOnly, FlameStatus>> GetFlameStatusesByDateRangeAsync(long userId, DateOnly from, DateOnly to, CancellationToken ct)
+        {
+            return await _dbContext.UserActivities
+                .AsNoTracking()
+                .Where(x => x.UserId == userId && x.Date >= from && x.Date <= to)
+                .ToDictionaryAsync(x => x.Date, x => x.FlameStatus, ct);
         }
     }
 }

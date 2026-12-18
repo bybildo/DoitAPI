@@ -261,6 +261,51 @@ namespace Application.Services
             return StreakHelper.BuildToolbarResponse(settings, weekActivities, today);
         }
 
+        public async Task<FlameProfileResponse> GetProfileStreakResponse(long userId, Guid? publicTargetId, CancellationToken ct)
+        {
+            long targetId = userId;
+
+            if (publicTargetId.HasValue)
+            {
+                var resolvedId = await _userRepository.GetIdByPublicIdAsync(publicTargetId.Value, ct);
+                if (resolvedId == null)
+                    throw new Exception(DomainErrors.UserDoesNotExist);
+
+                targetId = resolvedId.Value;
+            }
+
+            bool includeCalendar = targetId == userId;
+
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var firstDay = new DateOnly(today.Year, today.Month, 1);
+            var lastDay = firstDay.AddMonths(1).AddDays(-1);
+
+            var settings = await _userRepository.GetUserSettingsAsync(targetId, ct);
+
+            Dictionary<FlameStatus, int> totalTypes = [];
+            if (settings != null && settings.CurrentStreak > 0 && settings.LastStreakDate != null && settings.StartStreakDate != null)
+            {
+                totalTypes = await _userRepository.GetFlameCountsInRangeAsync(
+                    targetId, settings.StartStreakDate.Value, settings.LastStreakDate.Value, ct);
+            }
+
+            var currentMonth = await _userRepository.GetFlameStatusesByDateRangeAsync(
+                targetId, firstDay, lastDay, ct);
+
+            return StreakHelper.BuildProfileResponse(settings, totalTypes, currentMonth, today, includeCalendar);
+        }
+
+        public async Task<List<CalendarFlameStatusResponse>> GetProfileCalendarStreakResponse(long userId, DateOnly date, CancellationToken ct)
+        {
+            var firstDay = new DateOnly(date.Year, date.Month, 1);
+            var lastDay = firstDay.AddMonths(1).AddDays(-1);
+
+            var currentMonth = await _userRepository.GetFlameStatusesByDateRangeAsync(
+                userId, firstDay, lastDay, ct);
+
+            return StreakHelper.BuildCalendarResponse(currentMonth);
+        }
+
         #endregion
     }
 }

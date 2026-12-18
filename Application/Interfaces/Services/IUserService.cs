@@ -20,5 +20,7 @@ namespace Application.Interfaces.Services
         Task UpdateUserSettingAsync(long userId, UpdateUserSettingsRequest request, CancellationToken ct);
         Task<UserSettingsResponse> GetUserSettingAsync(long userId, CancellationToken ct);
         Task<FlameToolbarResponse> GetToolbarStreakResponse(long userId, CancellationToken ct);
+        Task<FlameProfileResponse> GetProfileStreakResponse(long userId, Guid? targetId, CancellationToken ct);
+        Task<List<CalendarFlameStatusResponse>> GetProfileCalendarStreakResponse(long userId, DateOnly date, CancellationToken ct);
     }
 }

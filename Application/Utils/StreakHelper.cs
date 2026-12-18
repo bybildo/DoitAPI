@@ -35,6 +35,11 @@ namespace Application.Utils
                         frozenActivities = ProcessMissedDays(settings, today);
                     }
 
+                    if (settings.CurrentStreak == 0)
+                    {
+                        settings.StartStreakDate = today;
+                    }
+
                     settings.CurrentStreak++;
                     settings.LastStreakDate = today;
 
@@ -105,6 +110,7 @@ namespace Application.Utils
             else
             {
                 settings.CurrentStreak = 0;
+                settings.StartStreakDate = null;
             }
 
             return frozenActivities;
@@ -141,6 +147,34 @@ namespace Application.Utils
                 MaxFreezes = MaxFreezes,
                 DaysToFreeze = daysToFreeze
             };
+        }
+
+        public static FlameProfileResponse BuildProfileResponse(UserSettings? settings, Dictionary<FlameStatus, int> flameCounts, Dictionary<DateOnly, 
+            FlameStatus> monthStatuses, DateOnly today, bool includeCalendar = true)
+        {
+            var currentStatus = monthStatuses.GetValueOrDefault(today, FlameStatus.None);
+
+            return new FlameProfileResponse
+            {
+                CurrentStatusType = currentStatus,
+                CurrentStreakCount = settings?.CurrentStreak ?? 0,
+                SparkCount = flameCounts.GetValueOrDefault(FlameStatus.Spark, 0),
+                FlameCount = flameCounts.GetValueOrDefault(FlameStatus.Flame, 0),
+                MaxFlameCount = flameCounts.GetValueOrDefault(FlameStatus.MaxFlame, 0),
+                CalendarStatuses = includeCalendar ? BuildCalendarResponse(monthStatuses) : null
+            };
+        }
+
+        public static List<CalendarFlameStatusResponse> BuildCalendarResponse(Dictionary<DateOnly, FlameStatus> monthStatuses)
+        {
+            return monthStatuses
+                .OrderBy(kv => kv.Key)
+                .Select(kv => new CalendarFlameStatusResponse
+                {
+                    Date = kv.Key,
+                    FlameStatus = kv.Value
+                })
+                .ToList();
         }
     }
 }

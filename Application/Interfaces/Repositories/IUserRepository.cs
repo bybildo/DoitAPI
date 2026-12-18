@@ -1,11 +1,13 @@
 ﻿using Application.DTOs.Search.Requests;
 using Domain.Entities;
+using Domain.Enums;
 
 namespace Application.Interfaces.Repositories
 {
     public interface IUserRepository
     {
         Task<User?> GetByIdAsync(long id, CancellationToken ct);
+        Task<long?> GetIdByPublicIdAsync(Guid id, CancellationToken ct);
         Task<User?> GetByIdWithSettingsAndActivityAsync(long id, DateOnly date, CancellationToken ct);
         Task<User?> GetByPublicIdAsync(Guid publicUserId, CancellationToken ct);
         Task<List<User>> GetByIdsAsync(List<long> ids, CancellationToken ct);
@@ -20,5 +22,7 @@ namespace Application.Interfaces.Repositories
         Task AddUserSettingsAsync(UserSettings userSettings, CancellationToken ct);
         Task AddUserActivitiesAsync(List<UserActivity> activities, CancellationToken ct);
         Task<(UserSettings? Settings, List<UserActivity> Activities)> GetSettingsAndActivitiesRangeAsync(long userId, DateOnly from, DateOnly to, CancellationToken ct);
+        Task<Dictionary<FlameStatus, int>> GetFlameCountsInRangeAsync(long userId, DateOnly from, DateOnly to, CancellationToken ct);
+        Task<Dictionary<DateOnly, FlameStatus>> GetFlameStatusesByDateRangeAsync(long userId, DateOnly from, DateOnly to, CancellationToken ct);
     }
 }

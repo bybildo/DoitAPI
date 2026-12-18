@@ -55,6 +55,7 @@ namespace WebApi.Controllers
             return NoContent();
         }
 
+        #region Streak
         [HttpGet("streak/toolbar")]
         [Authorize]
         public async Task<FlameToolbarResponse> GetStreakToolbarResponse(CancellationToken ct)
@@ -62,6 +63,23 @@ namespace WebApi.Controllers
             var userId = await GetUserIdAsync();
             return await _userService.GetToolbarStreakResponse(userId, ct);
         }
+
+        [HttpGet("streak/{publicUserId:guid?}")]
+        [Authorize]
+        public async Task<FlameProfileResponse> GetProfileStreakResponse([FromRoute] Guid? publicUserId, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _userService.GetProfileStreakResponse(userId, publicUserId, ct);
+        }
+
+        [HttpGet("streak/calendar")]
+        [Authorize]
+        public async Task<List<CalendarFlameStatusResponse>> GetProfileCalendarStreakResponse([FromQuery] DateOnly date, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            return await _userService.GetProfileCalendarStreakResponse(userId, date, ct);
+        }
+        #endregion
 
         #region Update My Info
         [HttpPut("name")]
