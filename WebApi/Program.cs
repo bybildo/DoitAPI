@@ -88,6 +88,7 @@ builder.Services.AddScoped<ILessonDraftRepository, LessonDraftRepository>();
 builder.Services.AddScoped<ICollectionRepository, CollectionRepository>();
 builder.Services.AddScoped<IUserLessonAccessRepository, UserLessonAccessRepository>();
 builder.Services.AddScoped<IUserCollectionAccessRepository, UserCollectionAccessRepository>();
+builder.Services.AddScoped<IStatisticRepository, StatisticRepository>();
 
 builder.Services.AddScoped<IDocumentExtractorFactory, DocumentExtractorFactory>();
 builder.Services.AddScoped<IDocumentTextExtractor, WordTextExtractor>();

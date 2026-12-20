@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Statistics.Requests;
+using Application.DTOs.Statistics.Response;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
@@ -13,6 +14,7 @@ namespace Application.Services
 {
     public class StatisticService : IStatisticService
     {
+        private IStatisticRepository _statisticRepository;
         private ITopicRepository _topicRepository;
         private ITopicFsrsWeightsRepository _topicFsrsWeightsRepository;
         private IReviewLogRepository _reviewLogRepository;
@@ -23,9 +25,10 @@ namespace Application.Services
         private ILessonRepository _lessonRepository;
         private ILessonPrivacyService _privacyService;
 
-        public StatisticService(ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,
+        public StatisticService(IStatisticRepository statisticRepository, ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,
             IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository, ILessonRepository lessonRepository, ILessonPrivacyService privacyService)
         {
+            _statisticRepository = statisticRepository;
             _topicRepository = topicRepository;
             _topicFsrsWeightsRepository = topicFsrsWeightsRepository;
             _reviewLogRepository = reviewLogRepository;
@@ -37,6 +40,7 @@ namespace Application.Services
             _privacyService = privacyService;
         }
 
+        #region Update
         public async Task<(bool isSuccess, double quota, long? lessonId, bool isNewCard)> UpdateStatisticsAsync(long userId, UpdateCardStatisticsRequest request, CancellationToken ct)
         {
             var card = await _cardRepository.GetByIdWithLessonAsync(userId, request.CardId, ct);
@@ -343,5 +347,18 @@ namespace Application.Services
             text = Regex.Replace(text, @"(\*\*|__|\*|_|~~)", "");
             return text.Trim();
         }
+        #endregion
+
+        #region Get
+        public async Task<StatisticsOverviewResponse> GetOverviewResponseAsync(long userId, CancellationToken ct)
+        {
+           return await _statisticRepository.GetOverviewResponseAsync(userId, ct);
+        }
+
+        public async Task<StatisticsActivityResponse> GetActivityResponseAsync(long userId, StatisticsPeriodType period, CancellationToken ct)
+        {
+            return await _statisticRepository.GetActivityResponseAsync(userId, period, ct);
+        }
+        #endregion
     }
 }
