@@ -42,10 +42,17 @@ namespace Application.Services
 
             var user = new User(googleUser.Email, username, name, googleUser.PictureUrl);
             await _userAuthRepository.AddAsync(user, ct);
+
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var initialActivity = new UserActivity(user, today)
+            {
+                EnergyGoal = FsrsConstants.DefaultDailyEnergy
+            };
+            await _userRepository.AddUserActivityAsync(initialActivity, ct);
+
             await _unitOfWork.SaveChangesAsync(ct);
 
-            var token = _jwtService.GenerateToken(new JwtUserClaimsDto(user.PublicId));
-            return token;
+            return _jwtService.GenerateToken(new JwtUserClaimsDto(user.PublicId));
         }
 
         public async Task<string> UpdateEmailAsync(long userId, string googleToken, CancellationToken ct)

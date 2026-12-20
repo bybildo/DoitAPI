@@ -177,11 +177,10 @@ namespace Application.Services
         #endregion
 
         #region UserSetting
-
         public async Task UpdateUserSettingAsync(long userId, UpdateUserSettingsRequest request, CancellationToken ct)
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var userSetting = await _userRepository.GetUserSettingsAsync(userId, ct);
+            var (userSetting, userActivity) = await _userRepository.GetUserSettingsAndDailyActivityAsync(userId, today, ct);
 
             if (userSetting == null)
             {
@@ -201,7 +200,15 @@ namespace Application.Services
                 if (request.DailyEnergy.Value <= 0)
                     throw new EntityCreationException("DailyEnergy must be greater than 0.");
 
-                userSetting.DailyEnergy = request.DailyEnergy.Value;
+                if (userSetting.DailyEnergy != request.DailyEnergy.Value)
+                {
+                    userSetting.DailyEnergy = request.DailyEnergy.Value;
+
+                    if (userActivity == null)
+                        await _userRepository.AddUserActivityAsync(new UserActivity(userId, today) { EnergyGoal = request.DailyEnergy.Value }, ct);
+                    else
+                        userActivity.EnergyGoal = request.DailyEnergy.Value;
+                }
             }
 
             if (request.IsEnergyIgnoredAlways.HasValue)

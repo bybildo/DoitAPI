@@ -625,6 +625,9 @@ namespace Infrastructure.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<double?>("EnergyGoal")
+                        .HasColumnType("double precision");
+
                     b.Property<double>("EnergySpent")
                         .HasColumnType("double precision");
 
