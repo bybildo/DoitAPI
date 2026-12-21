@@ -1,0 +1,17 @@
+﻿namespace Domain.Achievements
+{
+     /*
+     * Чекліст додавання нового досягнення:
+     * 1. Додати нове значення в цей enum
+     * 2. Зареєструвати категорію у AchievementRegistry.cs.
+     * 3. Створити івент пов'язаний з дією для досягнення та викликати _eventPublisher.PublishAsync(...) у потрібному сервісі до SaveChangesAsync().
+     * 4. Створити клас правила IAchievementRule<TEvent> у Application/Achievement/Rules/.
+     * 5. Зареєструвати правило в Program.cs
+     * 6. Оновити json вивід на фронтенді
+     */
+
+    public enum AchievementCodeType : short
+    {
+        FirstLessonCreated = 1,
+    }
+}

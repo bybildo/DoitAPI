@@ -1,3 +1,6 @@
+using Application.Achievement;
+using Application.Achievement.Handlers;
+using Application.Interfaces.Events;
 using Application.Interfaces.External;
 using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
@@ -6,6 +9,7 @@ using Application.Services;
 using Application.Services.DocumentTextExtractors;
 using Application.Utils;
 using DoitAPI.Infrastructure.External.Google;
+using Domain.Events;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
 using Infrastructure.Security;
@@ -14,16 +18,19 @@ using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using WebApi.BackgroundJobs;
 using WebApi.Extensions;
+using WebApi.Filters;
 using WebApi.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
-{
+builder.Services.AddSwaggerGen(options => {
     options.OperationFilter<FromQueryComplexObjectOperationFilter>();
 });
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+    {
+        options.Filters.Add<AchievementHeaderFilter>();
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -36,7 +43,8 @@ builder.Services.AddCors(options =>
         policy.WithOrigins("http://localhost:3000", "https://localhost:3000", "https://26.149.9.142:5000")
               .AllowCredentials()
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .WithExposedHeaders("X-Unlocked-Achievements");
     });
 });
 
@@ -44,13 +52,19 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddHttpClient();
 
+#region BackgroundJobs
 builder.Services.AddHostedService<PopulatingDatabaseWithTestDataJob>();
 builder.Services.AddHostedService<RecommendationRecalculationJob>();
 builder.Services.AddHostedService<AudioGenerationBackgroundService>();
+#endregion
+
+#region Singletons
 builder.Services.AddSingleton<IJwtService, JwtService>();
 builder.Services.AddSingleton<IFsrsService, FsrsService>();
 builder.Services.AddSingleton<ICollocationAudioQueue, CollocationAudioQueue>();
+#endregion
 
+#region Services
 builder.Services.AddScoped<IGoogleAuthService, GoogleAuthService>();
 builder.Services.AddScoped<IUserAuthService, UserAuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
@@ -71,7 +85,9 @@ builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddScoped<ICollectionService, CollectionService>();
 builder.Services.AddScoped<ILessonPrivacyService, LessonPrivacyService>();
 builder.Services.AddScoped<ICollectionPrivacyService, CollectionPrivacyService>();
+#endregion
 
+#region Repositories
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();
 builder.Services.AddScoped<ICollocationRepository, CollocationRepository>();
@@ -89,7 +105,10 @@ builder.Services.AddScoped<ICollectionRepository, CollectionRepository>();
 builder.Services.AddScoped<IUserLessonAccessRepository, UserLessonAccessRepository>();
 builder.Services.AddScoped<IUserCollectionAccessRepository, UserCollectionAccessRepository>();
 builder.Services.AddScoped<IStatisticRepository, StatisticRepository>();
+builder.Services.AddScoped<IUserAchievementRepository, UserAchievementRepository>();
+#endregion
 
+#region Text extractors
 builder.Services.AddScoped<IDocumentExtractorFactory, DocumentExtractorFactory>();
 builder.Services.AddScoped<IDocumentTextExtractor, WordTextExtractor>();
 builder.Services.AddScoped<IDocumentTextExtractor, ImageBase64Extractor>();
@@ -97,6 +116,14 @@ builder.Services.AddScoped<IDocumentTextExtractor, PowerPointTextExtractor>();
 builder.Services.AddScoped<IDocumentTextExtractor, PdfTextExtractor>();
 builder.Services.AddScoped<IDocumentTextExtractor, PlainTextExtractor>();
 builder.Services.AddScoped<IDocumentTextExtractor, ExcelTextExtractor>();
+#endregion
+
+#region Achievements
+builder.Services.AddScoped<AchievementNotificationContext>();
+builder.Services.AddScoped<IDomainEventPublisher, DomainEventPublisher>();
+builder.Services.AddScoped(typeof(IDomainEventHandler<>), typeof(AchievementEventHandler<>));
+builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, FirstLessonCreatedRule>();
+#endregion
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();

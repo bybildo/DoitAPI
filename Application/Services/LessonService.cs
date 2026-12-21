@@ -6,6 +6,7 @@ using Application.DTOs.Internal;
 using Application.DTOs.Lessons.Requests;
 using Application.DTOs.Lessons.Responses;
 using Application.DTOs.Search.Requests;
+using Application.Interfaces.Events;
 using Application.Interfaces.External;
 using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
@@ -14,6 +15,7 @@ using Application.Utils;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Events;
 using Domain.Exceptions;
 using Domain.ValueObjects;
 using Infrastructure.Persistence.Repositories;
@@ -35,11 +37,12 @@ namespace Application.Services
         IFileStorageService _fileStorageService;
         ILessonPrivacyService _privacyService;
         ICollocationAudioQueue _audioQueue;
+        IDomainEventPublisher _eventPublisher;
 
         public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userAuthRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
             IFileStorageService fileStorageService, ICardRepository cardRepository, IUserRepository userRepository, ILessonPrivacyService privacyService,
-            ICollocationAudioQueue collocationAudioQueue)
+            ICollocationAudioQueue collocationAudioQueue, IDomainEventPublisher eventPublisher)
         {
             _lessonRepository = lessonRepository;
             _collocationService = collocationService;
@@ -54,6 +57,7 @@ namespace Application.Services
             _userRepository = userRepository;
             _privacyService = privacyService;
             _audioQueue = collocationAudioQueue;
+            _eventPublisher = eventPublisher;
         }
 
         #region Lessons
@@ -145,6 +149,8 @@ namespace Application.Services
             lessonTags.ForEach(t => t.Lesson = lesson);
 
             await _lessonRepository.AddAsync(lesson, ct);
+            await _eventPublisher.PublishAsync(new LessonCreatedEvent(userId), ct);
+
             await _unitOfWork.SaveChangesAsync(ct);
 
             if (topic.Id == SystemTopicIds.Language)
