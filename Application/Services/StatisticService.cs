@@ -1,5 +1,6 @@
 ﻿using Application.DTOs.Statistics.Requests;
 using Application.DTOs.Statistics.Response;
+using Application.Interfaces.Events;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
@@ -7,6 +8,7 @@ using Application.Utils;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Events;
 using Domain.Exceptions;
 using System.Text.RegularExpressions;
 
@@ -24,9 +26,11 @@ namespace Application.Services
         private IFsrsService _fsrsService;
         private ILessonRepository _lessonRepository;
         private ILessonPrivacyService _privacyService;
+        private IDomainEventPublisher _eventPublisher;
 
         public StatisticService(IStatisticRepository statisticRepository, ITopicRepository topicRepository, ITopicFsrsWeightsRepository topicFsrsWeightsRepository, IUnitOfWork unitOfWork,
-            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository, ILessonRepository lessonRepository, ILessonPrivacyService privacyService)
+            IReviewLogRepository reviewLogRepository, ICardStatisticsRepository cardStatisticsRepository, IFsrsService fsrsService, ICardRepository cardRepository, 
+            ILessonRepository lessonRepository, ILessonPrivacyService privacyService, IDomainEventPublisher eventPublisher)
         {
             _statisticRepository = statisticRepository;
             _topicRepository = topicRepository;
@@ -38,6 +42,7 @@ namespace Application.Services
             _fsrsService = fsrsService;
             _lessonRepository = lessonRepository;
             _privacyService = privacyService;
+            _eventPublisher = eventPublisher;
         }
 
         #region Update
@@ -53,6 +58,7 @@ namespace Application.Services
 
             var parameters = await _topicFsrsWeightsRepository.GetByCardIdAsync(userId, request.CardId, ct);
             var cardStatistic = await _cardStatisticsRepository.GetStatisticForCardAsync(userId, card.Id, card.TermId, card.DefinitionId, ct);
+            var prevStatus = cardStatistic?.Status ?? CardProgressStatusType.New;
 
             bool isNewCard = cardStatistic == null;
 
@@ -122,6 +128,8 @@ namespace Application.Services
                 await _cardStatisticsRepository.UpdateAsync(cardStatistic, ct);
 
             await _reviewLogRepository.AddAsync(reviewLog, ct);
+
+            await _eventPublisher.PublishAsync(new CardProcessedEvent(userId, prevStatus, cardStatistic.Status, rating.Value, scheduledDays, request.DurationMs), ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
 

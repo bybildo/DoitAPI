@@ -1,8 +1,9 @@
 ﻿namespace Domain.Achievements
 {
-    public enum AchievementCategory
+    public enum AchievementCategoryType
     {
         Creation,
+        Fsrs,
         Secret
     }
 }

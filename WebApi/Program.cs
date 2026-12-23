@@ -1,5 +1,6 @@
 using Application.Achievement;
 using Application.Achievement.Handlers;
+using Application.Achievement.Rules;
 using Application.Interfaces.Events;
 using Application.Interfaces.External;
 using Application.Interfaces.Internal;
@@ -85,6 +86,7 @@ builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddScoped<ICollectionService, CollectionService>();
 builder.Services.AddScoped<ILessonPrivacyService, LessonPrivacyService>();
 builder.Services.AddScoped<ICollectionPrivacyService, CollectionPrivacyService>();
+builder.Services.AddScoped<IAchievementService, AchievementService>();
 #endregion
 
 #region Repositories
@@ -123,6 +125,8 @@ builder.Services.AddScoped<AchievementNotificationContext>();
 builder.Services.AddScoped<IDomainEventPublisher, DomainEventPublisher>();
 builder.Services.AddScoped(typeof(IDomainEventHandler<>), typeof(AchievementEventHandler<>));
 builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, FirstLessonCreatedRule>();
+builder.Services.AddScoped<IAchievementRule<CardProcessedEvent>, ReviewCardsCountRule>();
+builder.Services.AddScoped<IAchievementRule<NetworkManipulationEvent>, NetworkExplorerRule>();
 #endregion
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
