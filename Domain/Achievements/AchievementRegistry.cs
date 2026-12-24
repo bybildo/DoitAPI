@@ -34,7 +34,7 @@
                     Category: AchievementCategoryType.Secret,
                     Thresholds: [1],
                     IsSecret: true,
-                    AllowClientUnlocking: false
+                    AllowClientUnlocking: true
             ),
 
             [AchievementCodeType.AudioObsessed] = new(
