@@ -1,4 +1,5 @@
-﻿using Application.DTOs.Achievements.Responses;
+﻿using Application.DTOs.Achievements.Required;
+using Application.DTOs.Achievements.Responses;
 using Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,15 @@ namespace WebApi.Controllers
         {
             var userId = await GetUserIdAsync();
             return await _achievementService.GetUserAchievementsAsync(userId, isSecret, ct);
+        }
+
+        [HttpPost("unlock")]
+        [Authorize]
+        public async Task<IActionResult> TriggerAchievement([FromBody] UnclockAchievementRequest request, CancellationToken ct)
+        {
+            var userId = await GetUserIdAsync();
+            await _achievementService.UnlockClientAchievementAsync(userId, request.Code, ct);
+            return Ok();
         }
     }
 }

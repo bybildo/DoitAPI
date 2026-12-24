@@ -1,6 +1,7 @@
 ﻿using Application.Achievement;
 using Microsoft.AspNetCore.Mvc.Filters;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace WebApi.Filters
 {
@@ -8,7 +9,8 @@ namespace WebApi.Filters
     {
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            Converters = { new JsonStringEnumConverter() }
         };
 
         public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)

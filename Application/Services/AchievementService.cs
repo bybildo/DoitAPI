@@ -1,9 +1,11 @@
-﻿using Application.DTOs.Achievements.Responses;
+﻿using Application.Achievement;
+using Application.DTOs.Achievements.Responses;
 using Application.Interfaces.Events;
 using Application.Interfaces.External;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Domain.Achievements;
+using Domain.Entities;
 using Domain.Events;
 
 namespace Application.Services
@@ -13,12 +15,15 @@ namespace Application.Services
         private readonly IUserAchievementRepository _userAchievementRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IDomainEventPublisher _domainEventPublisher;
+        private readonly AchievementNotificationContext _achievementNotificationContext;
 
-        public AchievementService(IUserAchievementRepository userAchievementRepository, IUnitOfWork unitOfWork, IDomainEventPublisher domainEventPublisher)
+        public AchievementService(IUserAchievementRepository userAchievementRepository, IUnitOfWork unitOfWork, IDomainEventPublisher domainEventPublisher, 
+            AchievementNotificationContext achievementNotificationContext)
         {
             _userAchievementRepository = userAchievementRepository;
             _unitOfWork = unitOfWork;
             _domainEventPublisher = domainEventPublisher;
+            _achievementNotificationContext = achievementNotificationContext;
         }
 
         public async Task<List<UserAchievementResponse>> GetUserAchievementsAsync(long userId, bool isSecretUsed, CancellationToken ct)
@@ -79,6 +84,30 @@ namespace Application.Services
             }
 
             return result;
+        }
+
+        public async Task UnlockClientAchievementAsync(long userId, AchievementCodeType code, CancellationToken ct)
+        {
+            if (!AchievementRegistry.All.TryGetValue(code, out var def) || !def.AllowClientUnlocking)
+                throw new InvalidOperationException($"Achievement '{code}' cannot be triggered from the client.");
+
+            var existing = await _userAchievementRepository.GetByUserAndCodeAsync(userId, code, ct);
+            if (existing is not null)
+                return;
+
+            var newAchievement = new UserAchievement
+            {
+                UserId = userId,
+                Code = code,
+                CurrentProgress = 1,
+                UnlockedLevel = 1,
+                LastUnlockedAt = DateTime.UtcNow
+            };
+
+            await _userAchievementRepository.AddAsync(newAchievement, ct);
+            await _unitOfWork.SaveChangesAsync();
+
+            _achievementNotificationContext.Add(code, level: 1);
         }
     }
 }

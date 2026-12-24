@@ -15,5 +15,8 @@
         FirstLessonCreated = 1,
         ReviewCardsCount,
         NetworkExplorer,
+        FirstQuizletImport,
+        AudioObsessed,
+        TrophyTapper
     }
 }
