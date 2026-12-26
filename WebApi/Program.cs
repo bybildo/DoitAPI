@@ -129,6 +129,7 @@ builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, FirstLessonCrea
 builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, NumberOfLessonRule>();
 builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, DuplicateLessonTitleRule>();
 builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, PolyglotRule>();
+builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, LessonGeneratedRule>();
 builder.Services.AddScoped<IAchievementRule<LessonErrorEvent>, LessonCreationErrorRule>();
 builder.Services.AddScoped<IAchievementRule<LessonEditedEvent>, OnlyTitleEditRule>();
 builder.Services.AddScoped<IAchievementRule<LessonCompletedEvent>, EarlyBirdDeadlineRule>();

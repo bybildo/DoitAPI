@@ -12,6 +12,7 @@ using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
+using DocumentFormat.OpenXml.Office2016.Excel;
 using Domain.Constants;
 using Domain.Entities;
 using Domain.Enums;
@@ -19,6 +20,7 @@ using Domain.Events;
 using Domain.Exceptions;
 using Domain.ValueObjects;
 using Infrastructure.Persistence.Repositories;
+using System.Reflection.Emit;
 
 namespace Application.Services
 {
@@ -39,11 +41,12 @@ namespace Application.Services
         ICollocationAudioQueue _audioQueue;
         IDomainEventPublisher _eventPublisher;
         IUserTimezoneContext _timezoneContext;
+        IJwtService _jwtService;
 
         public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userAuthRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
             IFileStorageService fileStorageService, ICardRepository cardRepository, IUserRepository userRepository, ILessonPrivacyService privacyService,
-            ICollocationAudioQueue collocationAudioQueue, IDomainEventPublisher eventPublisher, IUserTimezoneContext timezoneContext    )
+            ICollocationAudioQueue collocationAudioQueue, IDomainEventPublisher eventPublisher, IUserTimezoneContext timezoneContext, IJwtService jwtService)
         {
             _lessonRepository = lessonRepository;
             _collocationService = collocationService;
@@ -60,6 +63,7 @@ namespace Application.Services
             _audioQueue = collocationAudioQueue;
             _eventPublisher = eventPublisher;
             _timezoneContext = timezoneContext;
+            _jwtService = jwtService;
         }
 
         #region Lessons
@@ -152,8 +156,13 @@ namespace Application.Services
                 cards.ForEach(c => c.Lesson = lesson);
                 lessonTags.ForEach(t => t.Lesson = lesson);
 
+                var isGenerateTokenValide = false;
+                if (lessonRequest.GenerationToken != null)
+                    isGenerateTokenValide = _jwtService.TryValidateLessonGenerationToken(lessonRequest.GenerationToken, userId, "ai_generator");
+
                 await _lessonRepository.AddAsync(lesson, ct);
-                await _eventPublisher.PublishAsync(new LessonCreatedEvent(userId, lesson.Title, lesson.LanguageDirection), ct);
+
+                await _eventPublisher.PublishAsync(new LessonCreatedEvent(userId, lesson.Title, lesson.LanguageDirection, isGenerateTokenValide), ct);
 
                 await _unitOfWork.SaveChangesAsync(ct);
 
@@ -459,7 +468,7 @@ namespace Application.Services
 
             var isOnlyTitleChanged = changeDetector.IsOnlyTitleChanged(lesson, updatedAccessUserIds);
             await _eventPublisher.PublishAsync(new LessonEditedEvent(userId, isOnlyTitleChanged), ct);
-                 
+
             await _unitOfWork.SaveChangesAsync(ct);
 
             if (topic.Id == SystemTopicIds.Language)

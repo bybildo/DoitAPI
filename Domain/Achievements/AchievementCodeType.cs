@@ -18,7 +18,6 @@
         FirstQuizletImport,
         AudioObsessed,
         TrophyTapper,
-
         NightOwl,
         NumberOfLesson,
         WelcomeBack,
@@ -31,6 +30,8 @@
         OnlyTitleEdit,
         EarlyBirdDeadline,
         Polyglot,
-        AccuracyStreak
+        AccuracyStreak,
+
+        LessonGenerated
     }
 }

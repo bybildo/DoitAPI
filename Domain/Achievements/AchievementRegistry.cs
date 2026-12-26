@@ -11,41 +11,41 @@
         public static readonly IReadOnlyDictionary<AchievementCodeType, AchievementDefinition> All = new Dictionary<AchievementCodeType, AchievementDefinition>
         {
             [AchievementCodeType.FirstLessonCreated] = new(
-                    Code: AchievementCodeType.FirstLessonCreated,
-                    Category: AchievementCategoryType.Creation,
-                    Thresholds: [1]
+                Code: AchievementCodeType.FirstLessonCreated,
+                Category: AchievementCategoryType.Creation,
+                Thresholds: [1]
             ),
             [AchievementCodeType.ReviewCardsCount] = new(
-                    Code: AchievementCodeType.ReviewCardsCount,
-                    Category: AchievementCategoryType.Fsrs,
-                    Thresholds: [100, 500, 5000]
+                Code: AchievementCodeType.ReviewCardsCount,
+                Category: AchievementCategoryType.Fsrs,
+                Thresholds: [100, 500, 5000]
             ),
             [AchievementCodeType.NetworkExplorer] = new(
-                    Code: AchievementCodeType.NetworkExplorer,
-                    Category: AchievementCategoryType.Secret,
-                    Thresholds: [1],
-                    IsSecret: true
+                Code: AchievementCodeType.NetworkExplorer,
+                Category: AchievementCategoryType.Secret,
+                Thresholds: [1],
+                IsSecret: true
             ),
             [AchievementCodeType.FirstQuizletImport] = new(
-                    Code: AchievementCodeType.FirstQuizletImport,
-                    Category: AchievementCategoryType.Secret,
-                    Thresholds: [1],
-                    IsSecret: true,
-                    AllowClientUnlocking: true
+                Code: AchievementCodeType.FirstQuizletImport,
+                Category: AchievementCategoryType.Secret,
+                Thresholds: [1],
+                IsSecret: true,
+                AllowClientUnlocking: true
             ),
             [AchievementCodeType.AudioObsessed] = new(
-                    Code: AchievementCodeType.AudioObsessed,
-                    Category: AchievementCategoryType.Secret,
-                    Thresholds: [1],
-                    IsSecret: true,
-                    AllowClientUnlocking: true
+                Code: AchievementCodeType.AudioObsessed,
+                Category: AchievementCategoryType.Secret,
+                Thresholds: [1],
+                IsSecret: true,
+                AllowClientUnlocking: true
             ),
             [AchievementCodeType.TrophyTapper] = new(
-                    Code: AchievementCodeType.TrophyTapper,
-                    Category: AchievementCategoryType.Secret,
-                    Thresholds: [1],
-                    IsSecret: true,
-                    AllowClientUnlocking: true
+                Code: AchievementCodeType.TrophyTapper,
+                Category: AchievementCategoryType.Secret,
+                Thresholds: [1],
+                IsSecret: true,
+                AllowClientUnlocking: true
             ),
             [AchievementCodeType.NightOwl] = new(
                 Code: AchievementCodeType.NightOwl,
@@ -118,6 +118,11 @@
                 Code: AchievementCodeType.AccuracyStreak,
                 Category: AchievementCategoryType.Fsrs,
                 Thresholds: [10, 25, 50]
+            ),
+            [AchievementCodeType.LessonGenerated] = new(
+                Code: AchievementCodeType.LessonGenerated,
+                Category: AchievementCategoryType.Creation,
+                Thresholds: [1]
             ),
         };
     }

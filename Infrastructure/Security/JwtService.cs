@@ -50,5 +50,57 @@ namespace Infrastructure.Security
 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
+
+        public string GenerateLessonGenerationToken(long userId, string source, int expiryMinutes = 15)
+        {
+            var claims = new List<Claim>
+            {
+                new Claim("uid", userId.ToString()),
+                new Claim("source", source),
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            };
+
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secret));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var token = new JwtSecurityToken(
+                claims: claims,
+                expires: DateTime.UtcNow.AddMinutes(expiryMinutes),
+                signingCredentials: creds
+            );
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        public bool TryValidateLessonGenerationToken(string? token, long expectedUserId, string expectedSource)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+                return false;
+
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.UTF8.GetBytes(_secret);
+
+            try
+            {
+                var principal = tokenHandler.ValidateToken(token, new TokenValidationParameters
+                {
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(key),
+                    ValidateIssuer = false,
+                    ValidateAudience = false,
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.FromMinutes(1)
+                }, out _);
+
+                var uid = principal.FindFirst("uid")?.Value;
+                var source = principal.FindFirst("source")?.Value;
+
+                return uid == expectedUserId.ToString() && source == expectedSource;
+            }
+            catch
+            {
+                return false;
+            }
+        }
     }
 }

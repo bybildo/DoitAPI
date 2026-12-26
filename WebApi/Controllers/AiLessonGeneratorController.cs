@@ -1,7 +1,9 @@
 ﻿using Application.DTOs.AI;
 using Application.DTOs.Cards.Responses;
+using Application.Interfaces.External;
 using Application.Interfaces.Services;
 using Domain.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using WebApi.DTOs;
@@ -13,24 +15,38 @@ namespace WebApi.Controllers
     {
         private readonly IAiLessonGeneratorService aiLessonGeneratorService;
         private readonly IDocumentExtractorService documentExtractorService;
+        private readonly IJwtService jwtService;
 
-        public AiLessonGeneratorController(IAiLessonGeneratorService aiLessonGeneratorService, IDocumentExtractorService documentExtractorService)
+        public AiLessonGeneratorController(IAiLessonGeneratorService aiLessonGeneratorService, IDocumentExtractorService documentExtractorService, IJwtService jwtService)
         {
             this.aiLessonGeneratorService = aiLessonGeneratorService;
             this.documentExtractorService = documentExtractorService;
+            this.jwtService = jwtService;
         }
 
         [HttpPost]
-        public async Task<List<CardResponse>> Generate([FromBody] AiLessonGeneratorRequest request, CancellationToken ct)
+        [Authorize]
+        public async Task<ActionResult<AiGeneratedLessonResponse>> Generate([FromBody] AiLessonGeneratorRequest request, CancellationToken ct)
         {
-            if (request.CardsCount < 1) return [];
-            return await aiLessonGeneratorService.GenerateCardsAsync(request, ct);
+            var userId = await GetUserIdAsync();
+
+            if (request.CardsCount < 1)
+                return Ok(new AiGeneratedLessonResponse([], null));
+
+            var cards = await aiLessonGeneratorService.GenerateCardsAsync(request, ct);
+
+            var token = cards.Count > 0 ? jwtService.GenerateLessonGenerationToken(userId, "ai_generator") : null;
+
+            return Ok(new AiGeneratedLessonResponse(cards, token));
         }
 
         [HttpPost("file")]
+        [Authorize]
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> GenerateCardsFromFile([FromForm] AiLessonGeneratorWithFileRequest request, CancellationToken ct)
         {
+            var userId = await GetUserIdAsync();
+
             if (request.CardsCount < 1) return BadRequest("The number of cards must be at least 1.");
 
             if (request.File == null || request.File.Length == 0)
@@ -66,7 +82,9 @@ namespace WebApi.Controllers
 
                 var cards = await aiLessonGeneratorService.GenerateCardsAsync(requestWithText, ct);
 
-                return Ok(cards);
+                var token = cards.Count > 0 ? jwtService.GenerateLessonGenerationToken(userId, "ai_generator") : null;
+
+                return Ok(new AiGeneratedLessonResponse(cards, token));
             }
             catch (NotSupportedException ex)
             {
