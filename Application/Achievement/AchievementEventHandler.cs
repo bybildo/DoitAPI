@@ -42,7 +42,7 @@ namespace Application.Achievement
                 {
                     achievement.UnlockedLevel = nextLevel;
                     achievement.LastUnlockedAt = DateTime.UtcNow;
-                    notificationContext.Add(rule.Code, nextLevel);
+                    notificationContext.Add(rule.Code, nextLevel, definition.IsSecret);
                 }
             }
         }

@@ -1,4 +1,6 @@
-﻿namespace Domain.Events
+﻿using Domain.ValueObjects;
+
+namespace Domain.Events
 {
-    public record LessonCreatedEvent(long UserId) : IDomainEvent;
+    public record LessonCreatedEvent(long UserId, string LessonTitle, LanguageDirection? LanguageDirection) : IDomainEvent;
 }

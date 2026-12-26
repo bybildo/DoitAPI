@@ -66,6 +66,7 @@ builder.Services.AddSingleton<ICollocationAudioQueue, CollocationAudioQueue>();
 #endregion
 
 #region Services
+builder.Services.AddScoped<IUserTimezoneContext, UserTimezoneContext>();
 builder.Services.AddScoped<IGoogleAuthService, GoogleAuthService>();
 builder.Services.AddScoped<IUserAuthService, UserAuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
@@ -125,7 +126,19 @@ builder.Services.AddScoped<AchievementNotificationContext>();
 builder.Services.AddScoped<IDomainEventPublisher, DomainEventPublisher>();
 builder.Services.AddScoped(typeof(IDomainEventHandler<>), typeof(AchievementEventHandler<>));
 builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, FirstLessonCreatedRule>();
+builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, NumberOfLessonRule>();
+builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, DuplicateLessonTitleRule>();
+builder.Services.AddScoped<IAchievementRule<LessonCreatedEvent>, PolyglotRule>();
+builder.Services.AddScoped<IAchievementRule<LessonErrorEvent>, LessonCreationErrorRule>();
+builder.Services.AddScoped<IAchievementRule<LessonEditedEvent>, OnlyTitleEditRule>();
+builder.Services.AddScoped<IAchievementRule<LessonCompletedEvent>, EarlyBirdDeadlineRule>();
 builder.Services.AddScoped<IAchievementRule<CardProcessedEvent>, ReviewCardsCountRule>();
+builder.Services.AddScoped<IAchievementRule<CardProcessedEvent>, NightOwlRule>();
+builder.Services.AddScoped<IAchievementRule<CardProcessedEvent>, WelcomeBackRule>();
+builder.Services.AddScoped<IAchievementRule<CardProcessedEvent>, OverdueReviewtRule>();
+builder.Services.AddScoped<IAchievementRule<CardProcessedEvent>, AccuracyStreakRule>();
+builder.Services.AddScoped<IAchievementRule<EnergyUpdateEvent>, OverchargedEnergyRule>();
+builder.Services.AddScoped<IAchievementRule<StreakUpdatedEvent>, MaxFlameStreakRule>();
 builder.Services.AddScoped<IAchievementRule<NetworkManipulationEvent>, NetworkExplorerRule>();
 #endregion
 
@@ -146,6 +159,8 @@ app.UseCors("AllowLocalhost3000");
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseMiddleware<UserTimezoneMiddleware>();
 
 app.UseHttpsRedirection();
 

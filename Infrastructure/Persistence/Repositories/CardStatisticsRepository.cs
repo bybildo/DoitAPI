@@ -115,6 +115,22 @@ namespace Infrastructure.Persistence.Repositories
             return progressSum;
         }
 
+        public async Task<bool> AreAllCardsInReviewAsync(long userId, long lessonId, long? excludeCardId = null, CancellationToken ct = default)
+        {
+            bool hasUnreviewedCards = await _dbContext.Cards
+                .Where(c => c.LessonId == lessonId && (!excludeCardId.HasValue || c.Id != excludeCardId.Value))
+                .AnyAsync(c => !_dbContext.CardStatistics.Any(cs =>
+                    cs.UserId == userId &&
+                    cs.Status == CardProgressStatusType.Review &&
+                    (
+                        (c.TermId != null && c.DefinitionId != null && cs.TermId == c.TermId && cs.DefinitionId == c.DefinitionId) ||
+                        (c.TermId == null || c.DefinitionId == null) && cs.CardId == c.Id
+                    )
+                ), ct);
+
+            return !hasUnreviewedCards;
+        }
+
         #region Search
         public async Task<List<CardStatistics>> GetBySearchRequestAsync(long userId, SearchRequest searchRequest, CancellationToken ct)
         {

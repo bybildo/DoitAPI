@@ -32,5 +32,7 @@ namespace Application.Interfaces.Repositories
         Task<List<ShortLessonRawData>> GetWeekPopularListAsync(long userId, int? limit, CancellationToken ct);
         Task<Dictionary<long, LessonFsrsStatsDto>> GetFsrsStatsForLessonsAsync(long userId, List<ShortLessonRawData> lessons, CancellationToken ct);
         Task UpdateAllScoresAsync(CancellationToken ct);
+        Task<bool> IsLessonAlreadyInUserExistAsync(long userId, string title, CancellationToken ct);
+        Task<HashSet<string>> GetDistinctLanguagesAsync(long userId, CancellationToken ct);
     }
 }

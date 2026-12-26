@@ -107,7 +107,7 @@ namespace Application.Services
             await _userAchievementRepository.AddAsync(newAchievement, ct);
             await _unitOfWork.SaveChangesAsync();
 
-            _achievementNotificationContext.Add(code, level: 1);
+            _achievementNotificationContext.Add(code, level: 1, def.IsSecret);
         }
     }
 }

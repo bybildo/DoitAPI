@@ -18,13 +18,15 @@ namespace Application.Services
     {
         private readonly IUserRepository _userRepository;
         private readonly IUserAuthRepository _userAuthRepository;
+        private IUserTimezoneContext _timezoneContext;
         private readonly IUnitOfWork _unitOfWork;
 
-        public UserService(IUserRepository userService, IUnitOfWork unitOfWork, IUserAuthRepository userAuthRepository)
+        public UserService(IUserRepository userService, IUnitOfWork unitOfWork, IUserAuthRepository userAuthRepository, IUserTimezoneContext timezoneContext    )
         {
             _userRepository = userService;
             _unitOfWork = unitOfWork;
             _userAuthRepository = userAuthRepository;
+            _timezoneContext = timezoneContext;
         }
 
         #region User
@@ -43,7 +45,7 @@ namespace Application.Services
 
         public async Task<EntryUserInfoResponse> GetUserEntryInfoAsync(long userId, CancellationToken cancellationToken)
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = TimezoneUtils.GetUserLocalDate(DateTime.UtcNow, _timezoneContext.TimezoneId);
             var user = await _userRepository.GetByIdWithSettingsAndActivityAsync(userId, today, cancellationToken);
 
             if (user == null)
@@ -259,7 +261,7 @@ namespace Application.Services
         #region Streak
         public async Task<FlameToolbarResponse> GetToolbarStreakResponse(long userId, CancellationToken ct)
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = TimezoneUtils.GetUserLocalDate(DateTime.UtcNow, _timezoneContext.TimezoneId);
             int daysSinceMonday = ((int)today.DayOfWeek + 6) % 7;
             var monday = today.AddDays(-daysSinceMonday);
 
@@ -283,7 +285,7 @@ namespace Application.Services
 
             bool includeCalendar = targetId == userId;
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = TimezoneUtils.GetUserLocalDate(DateTime.UtcNow, _timezoneContext.TimezoneId);
             var firstDay = new DateOnly(today.Year, today.Month, 1);
             var lastDay = firstDay.AddMonths(1).AddDays(-1);
 

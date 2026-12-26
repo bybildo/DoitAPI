@@ -8,6 +8,7 @@ namespace Domain.Events
         CardProgressStatusType CurrentState,
         Rating Rating,
         int ScheduledDays,
-        double DurationMs
+        double DurationMs,
+        int OverdueDays
         ) : IDomainEvent;
 }

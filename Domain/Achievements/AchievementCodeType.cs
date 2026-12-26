@@ -17,6 +17,20 @@
         NetworkExplorer,
         FirstQuizletImport,
         AudioObsessed,
-        TrophyTapper
+        TrophyTapper,
+
+        NightOwl,
+        NumberOfLesson,
+        WelcomeBack,
+        LessonExporter,
+        LessonCreationError,
+        OverchargedEnergy,
+        MaxFlameStreak,
+        OverdueReview,
+        DuplicateLessonTitle,
+        OnlyTitleEdit,
+        EarlyBirdDeadline,
+        Polyglot,
+        AccuracyStreak
     }
 }

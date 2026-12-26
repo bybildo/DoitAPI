@@ -120,6 +120,7 @@ namespace Application.Services
                 scheduledDays
             );
 
+            int overdueDays = !isNewCard ? Math.Max(0, (DateTime.UtcNow - cardStatistic!.Due).Days) : 0;
             cardStatistic.UpdateStatistics(updatedCard);
 
             if (isNewCard)
@@ -129,7 +130,14 @@ namespace Application.Services
 
             await _reviewLogRepository.AddAsync(reviewLog, ct);
 
-            await _eventPublisher.PublishAsync(new CardProcessedEvent(userId, prevStatus, cardStatistic.Status, rating.Value, scheduledDays, request.DurationMs), ct);
+            await _eventPublisher.PublishAsync(new CardProcessedEvent(userId, prevStatus, cardStatistic.Status, rating.Value, scheduledDays, request.DurationMs, overdueDays), ct);
+
+            if (prevStatus != CardProgressStatusType.Review && cardStatistic.Status == CardProgressStatusType.Review)
+            {
+                bool isLessonCompleted = await _cardStatisticsRepository.AreAllCardsInReviewAsync(userId, card.LessonId, excludeCardId: card.Id, ct);
+
+                if (isLessonCompleted) await _eventPublisher.PublishAsync(new LessonCompletedEvent(userId, card.LessonId, userSettings.Deadline), ct);
+            }
 
             await _unitOfWork.SaveChangesAsync(ct);
 

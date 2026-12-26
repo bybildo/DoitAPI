@@ -24,5 +24,6 @@ namespace Application.Interfaces.Repositories
         Task<(UserSettings? Settings, List<UserActivity> Activities)> GetSettingsAndActivitiesRangeAsync(long userId, DateOnly from, DateOnly to, CancellationToken ct);
         Task<Dictionary<FlameStatus, int>> GetFlameCountsInRangeAsync(long userId, DateOnly from, DateOnly to, CancellationToken ct);
         Task<Dictionary<DateOnly, FlameStatus>> GetFlameStatusesByDateRangeAsync(long userId, DateOnly from, DateOnly to, CancellationToken ct);
+        Task<int> GetConsecutiveMaxFlameDaysBeforeTodayAsync(long userId, DateOnly today, CancellationToken ct);
     }
 }

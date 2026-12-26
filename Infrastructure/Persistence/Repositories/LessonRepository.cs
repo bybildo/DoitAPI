@@ -484,6 +484,35 @@ namespace Infrastructure.Persistence.Repositories
 
             return await query.ToListAsync(ct);
         }
+
+        public async Task<bool> IsLessonAlreadyInUserExistAsync(long userId, string title, CancellationToken ct)
+        {
+            var normalizedTitle = title.Trim().ToLower();
+
+            return await _dbContext.Lessons.AnyAsync(l => l.UserId == userId && l.Title.Trim().ToLower() == normalizedTitle, ct);
+        }
+
+        public async Task<HashSet<string>> GetDistinctLanguagesAsync(long userId, CancellationToken ct)
+        {
+            var userLessons = _dbContext.Lessons
+                .Where(l => l.UserId == userId
+                            && l.DeletedAt == null
+                            && l.LanguageDirection != null);
+
+            var fromLanguages = userLessons
+                .Select(l => l.LanguageDirection!.FromLanguage.ToLower())
+                .Where(lang => !string.IsNullOrEmpty(lang));
+
+            var toLanguages = userLessons
+                .Select(l => l.LanguageDirection!.ToLanguage.ToLower())
+                .Where(lang => !string.IsNullOrEmpty(lang));
+
+            var result = await fromLanguages
+                .Union(toLanguages)
+                .ToListAsync(ct);
+
+            return result.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
     }
 
     public static class LessonQueryExtensions

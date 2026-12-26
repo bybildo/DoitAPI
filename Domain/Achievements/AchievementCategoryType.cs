@@ -4,6 +4,7 @@
     {
         Creation,
         Fsrs,
+        Discipline,
         Secret
     }
 }

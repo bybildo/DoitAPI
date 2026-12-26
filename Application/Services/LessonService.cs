@@ -38,11 +38,12 @@ namespace Application.Services
         ILessonPrivacyService _privacyService;
         ICollocationAudioQueue _audioQueue;
         IDomainEventPublisher _eventPublisher;
+        IUserTimezoneContext _timezoneContext;
 
         public LessonService(ILessonRepository lessonRepository, ICollocationService collocationService, ITopicService topicService, IUserAuthRepository userAuthRepository,
             ICardStatisticsRepository cardStatisticsRepository, IUnitOfWork unitOfWork, ITagRepository tagRepository, ILessonDraftRepository lessonDraftRepository,
             IFileStorageService fileStorageService, ICardRepository cardRepository, IUserRepository userRepository, ILessonPrivacyService privacyService,
-            ICollocationAudioQueue collocationAudioQueue, IDomainEventPublisher eventPublisher)
+            ICollocationAudioQueue collocationAudioQueue, IDomainEventPublisher eventPublisher, IUserTimezoneContext timezoneContext    )
         {
             _lessonRepository = lessonRepository;
             _collocationService = collocationService;
@@ -58,122 +59,132 @@ namespace Application.Services
             _privacyService = privacyService;
             _audioQueue = collocationAudioQueue;
             _eventPublisher = eventPublisher;
+            _timezoneContext = timezoneContext;
         }
 
         #region Lessons
         public async Task<Guid> AddAsync(long userId, AddLessonRequest lessonRequest, CancellationToken ct)
         {
-            if (lessonRequest.FromDraftId != null)
-                await DeleteDraftAsync(userId, lessonRequest.FromDraftId.Value, ct);
-
-            var lastLesson = (await _lessonRepository.GetListByUserIdAsync(userId, 1, ct)).FirstOrDefault();
-            if (lastLesson != null &&
-                lastLesson.Title == lessonRequest.Title &&
-                DateTime.UtcNow - lastLesson.UpdatedAt < TimeSpan.FromMinutes(1))
+            try
             {
-                throw new EntityAlreadyExistsException(DomainErrors.DuplicatedLesson);
-            }
+                if (lessonRequest.FromDraftId != null)
+                    await DeleteDraftAsync(userId, lessonRequest.FromDraftId.Value, ct);
 
-            var topic = await _topicService.GetTopicByNameAsync(lessonRequest.Topic, ct);
-            if (topic == null)
-                throw new EntityCreationException(DomainErrors.TopicDoesNotExist);
-
-            var allUniqueTexts = lessonRequest.Cards
-                .SelectMany(x => new[] { x.Term, x.Definition })
-                .Where(x => !string.IsNullOrWhiteSpace(x))
-                .Distinct()
-                .ToList();
-
-            Dictionary<string, Collocation> collocationMap;
-            if (topic.Id == SystemTopicIds.Language)
-                collocationMap = await _collocationService.GetOrCreateMapWithAudioAsync(allUniqueTexts, AzureSpeechUtils.GetVoiceDetails(lessonRequest.FromLanguage).LanguageCode,
-                    AzureSpeechUtils.GetVoiceDetails(lessonRequest.ToLanguage).LanguageCode, ct);
-            else
-                collocationMap = await _collocationService.GetOrCreateMapAsync(allUniqueTexts, ct);
-
-            if (collocationMap.Values.Any(c => c.Id == 0))
-            {
-                await _unitOfWork.SaveChangesAsync(ct);
-            }
-
-            var normalizedTags = lessonRequest.Tags.Select(x => StringUtils.GetNormilizedTag(x)).Where(x => x.Length >= LessonConstants.MinTagTextLength && x.Length <= LessonConstants.MaxTagTextLength).ToList();
-            var tags = await _tagRepository.GetOrCreateIdsAsync(normalizedTags, ct);
-
-            topic.AddUses();
-            collocationMap.Values.ToList().ForEach(x => x.AddUses());
-            tags.ToList().ForEach(x => x.AddUses());
-
-            Guid lessonId = Guid.NewGuid();
-
-            var cards = lessonRequest.Cards.Select((c, i) =>
-            {
-                var term = !string.IsNullOrWhiteSpace(c.Term) ? collocationMap[c.Term] : null;
-                var def = !string.IsNullOrWhiteSpace(c.Definition) ? collocationMap[c.Definition] : null;
-
-                var card = new Card(term?.Id, def?.Id, c.TermImageUrl, c.DefinitionImageUrl)
+                var lastLesson = (await _lessonRepository.GetListByUserIdAsync(userId, 1, ct)).FirstOrDefault();
+                if (lastLesson != null &&
+                    lastLesson.Title == lessonRequest.Title &&
+                    DateTime.UtcNow - lastLesson.UpdatedAt < TimeSpan.FromMinutes(1))
                 {
-                    Term = term,
-                    Definition = def,
-                    Index = i
+                    throw new EntityAlreadyExistsException(DomainErrors.DuplicatedLesson);
+                }
+
+                var topic = await _topicService.GetTopicByNameAsync(lessonRequest.Topic, ct);
+                if (topic == null)
+                    throw new EntityCreationException(DomainErrors.TopicDoesNotExist);
+
+                var allUniqueTexts = lessonRequest.Cards
+                    .SelectMany(x => new[] { x.Term, x.Definition })
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Distinct()
+                    .ToList();
+
+                Dictionary<string, Collocation> collocationMap;
+                if (topic.Id == SystemTopicIds.Language)
+                    collocationMap = await _collocationService.GetOrCreateMapWithAudioAsync(allUniqueTexts, AzureSpeechUtils.GetVoiceDetails(lessonRequest.FromLanguage).LanguageCode,
+                        AzureSpeechUtils.GetVoiceDetails(lessonRequest.ToLanguage).LanguageCode, ct);
+                else
+                    collocationMap = await _collocationService.GetOrCreateMapAsync(allUniqueTexts, ct);
+
+                if (collocationMap.Values.Any(c => c.Id == 0))
+                {
+                    await _unitOfWork.SaveChangesAsync(ct);
+                }
+
+                var normalizedTags = lessonRequest.Tags.Select(x => StringUtils.GetNormilizedTag(x)).Where(x => x.Length >= LessonConstants.MinTagTextLength && x.Length <= LessonConstants.MaxTagTextLength).ToList();
+                var tags = await _tagRepository.GetOrCreateIdsAsync(normalizedTags, ct);
+
+                topic.AddUses();
+                collocationMap.Values.ToList().ForEach(x => x.AddUses());
+                tags.ToList().ForEach(x => x.AddUses());
+
+                Guid lessonId = Guid.NewGuid();
+
+                var cards = lessonRequest.Cards.Select((c, i) =>
+                {
+                    var term = !string.IsNullOrWhiteSpace(c.Term) ? collocationMap[c.Term] : null;
+                    var def = !string.IsNullOrWhiteSpace(c.Definition) ? collocationMap[c.Definition] : null;
+
+                    var card = new Card(term?.Id, def?.Id, c.TermImageUrl, c.DefinitionImageUrl)
+                    {
+                        Term = term,
+                        Definition = def,
+                        Index = i
+                    };
+
+                    return card;
+                }).ToList();
+
+                bool isLessonHasSentences = CheckIfLessonHasSentences(cards);
+                bool isHasImage = cards.Any(c => !string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl));
+
+                var lessonTags = tags.Select(t => new LessonTag(t)).ToList();
+
+                var lesson = new Lesson(
+                    lessonId,
+                    userId,
+                    lessonRequest.Title,
+                    lessonRequest.Description,
+                    topic.Id,
+                    cards,
+                    lessonRequest.Privacy,
+                    lessonRequest.Password,
+                    lessonRequest.FromLanguage,
+                    lessonRequest.ToLanguage,
+                    lessonTags
+                )
+                {
+                    ImageUrl = lessonRequest.ImageUrl ?? string.Empty,
+                    IsHavePictures = isHasImage,
+                    HasSentences = isLessonHasSentences,
+                    CardsCount = cards.Count,
                 };
 
-                return card;
-            }).ToList();
+                cards.ForEach(c => c.Lesson = lesson);
+                lessonTags.ForEach(t => t.Lesson = lesson);
 
-            bool isLessonHasSentences = CheckIfLessonHasSentences(cards);
-            bool isHasImage = cards.Any(c => !string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl));
+                await _lessonRepository.AddAsync(lesson, ct);
+                await _eventPublisher.PublishAsync(new LessonCreatedEvent(userId, lesson.Title, lesson.LanguageDirection), ct);
 
-            var lessonTags = tags.Select(t => new LessonTag(t)).ToList();
+                await _unitOfWork.SaveChangesAsync(ct);
 
-            var lesson = new Lesson(
-                lessonId,
-                userId,
-                lessonRequest.Title,
-                lessonRequest.Description,
-                topic.Id,
-                cards,
-                lessonRequest.Privacy,
-                lessonRequest.Password,
-                lessonRequest.FromLanguage,
-                lessonRequest.ToLanguage,
-                lessonTags
-            )
-            {
-                ImageUrl = lessonRequest.ImageUrl ?? string.Empty,
-                IsHavePictures = isHasImage,
-                HasSentences = isLessonHasSentences,
-                CardsCount = cards.Count,
-            };
-
-            cards.ForEach(c => c.Lesson = lesson);
-            lessonTags.ForEach(t => t.Lesson = lesson);
-
-            await _lessonRepository.AddAsync(lesson, ct);
-            await _eventPublisher.PublishAsync(new LessonCreatedEvent(userId), ct);
-
-            await _unitOfWork.SaveChangesAsync(ct);
-
-            if (topic.Id == SystemTopicIds.Language)
-            {
-                var termIds = lessonRequest.Cards.Where(c => !c.SkipTermAudio && !string.IsNullOrWhiteSpace(c.Term))
-                    .Select(c => collocationMap[c.Term!].Id).Distinct().ToList();
-                var defIds = lessonRequest.Cards.Where(c => !c.SkipDefinitionAudio && !string.IsNullOrWhiteSpace(c.Definition))
-                    .Select(c => collocationMap[c.Definition!].Id).Distinct().ToList();
-
-                if (termIds.Any() || defIds.Any())
+                if (topic.Id == SystemTopicIds.Language)
                 {
-                    await _audioQueue.EnqueueAsync(new CollocationAudioJob(termIds, defIds, lessonRequest.FromLanguage, lessonRequest.ToLanguage), ct);
+                    var termIds = lessonRequest.Cards.Where(c => !c.SkipTermAudio && !string.IsNullOrWhiteSpace(c.Term))
+                        .Select(c => collocationMap[c.Term!].Id).Distinct().ToList();
+                    var defIds = lessonRequest.Cards.Where(c => !c.SkipDefinitionAudio && !string.IsNullOrWhiteSpace(c.Definition))
+                        .Select(c => collocationMap[c.Definition!].Id).Distinct().ToList();
+
+                    if (termIds.Any() || defIds.Any())
+                    {
+                        await _audioQueue.EnqueueAsync(new CollocationAudioJob(termIds, defIds, lessonRequest.FromLanguage, lessonRequest.ToLanguage), ct);
+                    }
                 }
-            }
 
-            if (lessonRequest.Privacy == PrivacyType.ByUsername && lessonRequest.AccessUsers.Any())
+                if (lessonRequest.Privacy == PrivacyType.ByUsername && lessonRequest.AccessUsers.Any())
+                {
+                    var userIds = await _userRepository.GetIdsByPublicIdsAsync(lessonRequest.AccessUsers, ct);
+                    var userLessonAccesses = userIds.Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
+                    await _privacyService.AddUsersAccessAsync(userLessonAccesses, ct);
+                }
+
+                return lesson.PublicId;
+            }
+            catch (Exception ex) when (ex is EntityCreationException or EntityAlreadyExistsException)
             {
-                var userIds = await _userRepository.GetIdsByPublicIdsAsync(lessonRequest.AccessUsers, ct);
-                var userLessonAccesses = userIds.Select(x => new UserLessonAccess(x, lesson.Id)).ToList();
-                await _privacyService.AddUsersAccessAsync(userLessonAccesses, ct);
+                await _eventPublisher.PublishAsync(new LessonErrorEvent(userId), ct);
+                await _unitOfWork.SaveChangesAsync(ct);
+                throw;
             }
-
-            return lesson.PublicId;
         }
 
         public async Task<LessonResponse> GetLessonByIdAsync(long userId, Guid lessonId, CancellationToken ct)
@@ -337,6 +348,7 @@ namespace Application.Services
             if (lesson == null || lesson.User.Id != userId)
                 throw new EntityNotFoundException(DomainErrors.LessonDoesNotExist);
 
+            var changeDetector = LessonChangeDetector.Capture(lesson);
             var beforePrivacy = lesson.Privacy;
 
             var topic = await _topicService.GetTopicByNameAsync(lessonRequest.Topic, ct);
@@ -443,6 +455,11 @@ namespace Application.Services
             lesson.IsHavePictures = lesson.Cards.Any(c => !string.IsNullOrWhiteSpace(c.TermImageUrl) || !string.IsNullOrWhiteSpace(c.DefinitionImageUrl));
             lesson.HasSentences = CheckIfLessonHasSentences(lesson.Cards);
 
+            List<long>? updatedAccessUserIds = lessonRequest.Privacy == PrivacyType.ByUsername ? await _userRepository.GetIdsByPublicIdsAsync(lessonRequest.AccessUsers, ct) : null;
+
+            var isOnlyTitleChanged = changeDetector.IsOnlyTitleChanged(lesson, updatedAccessUserIds);
+            await _eventPublisher.PublishAsync(new LessonEditedEvent(userId, isOnlyTitleChanged), ct);
+                 
             await _unitOfWork.SaveChangesAsync(ct);
 
             if (topic.Id == SystemTopicIds.Language)
@@ -1214,7 +1231,7 @@ namespace Application.Services
         public async Task AddCurrentEnergyAsync(long userId, long lessonId, double quote, bool isNewCard, bool isFsrs, CancellationToken ct)
         {
             var now = DateTime.UtcNow;
-            var today = DateOnly.FromDateTime(now);
+            var today = TimezoneUtils.GetUserLocalDate(DateTime.UtcNow, _timezoneContext.TimezoneId);
 
             var lesson = await _lessonRepository.GetByIdAsyncWithUserSettings(lessonId, userId, today, ct);
             if (lesson == null)
@@ -1240,6 +1257,7 @@ namespace Application.Services
             }
 
             userSettings.CurrentEnergy += quote;
+            await _eventPublisher.PublishAsync(new EnergyUpdateEvent(userId, userSettings.CurrentEnergy), ct);
 
             var lessonSettings = lesson.UserLessonSettings.FirstOrDefault();
             if (lessonSettings == null)
@@ -1285,6 +1303,7 @@ namespace Application.Services
                 await _userRepository.AddUserActivitiesAsync(frozenActivities, ct);
             }
 
+            await _eventPublisher.PublishAsync(new StreakUpdatedEvent(userId, userSettings.CurrentStreak, dailyActivity.FlameStatus), ct);
             await _unitOfWork.SaveChangesAsync(ct);
         }
 

@@ -1,4 +1,4 @@
-﻿using Domain.Enums;
+﻿using Application.Utils;
 
 namespace Domain.Entities
 {
@@ -44,17 +44,17 @@ namespace Domain.Entities
 
         public bool IsNewFsrsSession(DateTime now, TimeSpan sessionTimeout) => LastFsrsStudiedAt == null || (now - LastFsrsStudiedAt.Value) >= sessionTimeout;
 
-        public DateTime? GetRecommendedNextSessionTime(DateTime utcNow)
+        public DateTime? GetRecommendedNextSessionTime(DateTime utcNow, string? timezoneId = null)
         {
             if (!IsShowTimeNextSession || LastFsrsStudiedAt == null)
                 return null;
 
-            var today = DateOnly.FromDateTime(utcNow);
+            var today = TimezoneUtils.GetUserLocalDate(utcNow, timezoneId);
             double effectiveCurrentEnergy = EnergyUpdatedAt == today ? CurrentEnergy : 0;
 
             if (!IsEnergyIgnored && effectiveCurrentEnergy >= DailyEnergy)
             {
-                return utcNow.Date.AddDays(1);
+                return TimezoneUtils.GetNextMidnightUtc(utcNow, timezoneId);
             }
 
             TimeSpan restInterval = DailyEnergy switch

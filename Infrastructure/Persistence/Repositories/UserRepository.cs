@@ -178,5 +178,38 @@ namespace Infrastructure.Persistence.Repositories
                 .Where(x => x.UserId == userId && x.Date >= from && x.Date <= to)
                 .ToDictionaryAsync(x => x.Date, x => x.FlameStatus, ct);
         }
+
+        public async Task<int> GetConsecutiveMaxFlameDaysBeforeTodayAsync(long userId, DateOnly today, CancellationToken ct)
+        {
+            var yesterday = today.AddDays(-1);
+            var minDate = today.AddDays(-366);
+
+            var recentActivities = await _dbContext.UserActivities
+                .Where(a => a.UserId == userId && a.Date >= minDate && a.Date <= yesterday)
+                .OrderByDescending(a => a.Date)
+                .Select(a => new { a.Date, a.FlameStatus })
+                .ToListAsync(ct);
+
+            int streak = 0;
+            var expectedDate = yesterday;
+
+            foreach (var activity in recentActivities)
+            {
+                if (activity.Date != expectedDate)
+                    break; 
+
+                if (activity.FlameStatus == FlameStatus.MaxFlame)
+                {
+                    streak++;
+                    expectedDate = expectedDate.AddDays(-1);
+                }
+                else if (activity.FlameStatus == FlameStatus.Frozen)
+                    expectedDate = expectedDate.AddDays(-1);
+                else
+                    break;
+            }
+
+            return streak;
+        }
     }
 }
