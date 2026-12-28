@@ -5,7 +5,7 @@ using System.Reflection;
 namespace Infrastructure.Persistence
 {
     /*
-    dotnet ef migrations add InitialCreate --project Infrastructure --startup-project WebApi -o Migrations
+    dotnet ef migrations add AddNotification --project Infrastructure --startup-project WebApi -o Migrations
     dotnet ef database update --project Infrastructure --startup-project WebApi
     */
     public class AppDbContext : DbContext
@@ -35,6 +35,9 @@ namespace Infrastructure.Persistence
         public DbSet<UserLessonActivity> UserLessonActivities { get; set; }
         public DbSet<UserActivity> UserActivities { get; set; }
         public DbSet<UserAchievement> UserAchievements { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
+        public DbSet<NotificationRead> NotificationReads { get; set; }
+
             
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         { 

@@ -88,6 +88,7 @@ builder.Services.AddScoped<ICollectionService, CollectionService>();
 builder.Services.AddScoped<ILessonPrivacyService, LessonPrivacyService>();
 builder.Services.AddScoped<ICollectionPrivacyService, CollectionPrivacyService>();
 builder.Services.AddScoped<IAchievementService, AchievementService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 #endregion
 
 #region Repositories
@@ -109,6 +110,7 @@ builder.Services.AddScoped<IUserLessonAccessRepository, UserLessonAccessReposito
 builder.Services.AddScoped<IUserCollectionAccessRepository, UserCollectionAccessRepository>();
 builder.Services.AddScoped<IStatisticRepository, StatisticRepository>();
 builder.Services.AddScoped<IUserAchievementRepository, UserAchievementRepository>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 #endregion
 
 #region Text extractors

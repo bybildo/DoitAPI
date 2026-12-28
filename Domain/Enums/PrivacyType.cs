@@ -1,6 +1,6 @@
 ﻿namespace Domain.Enums
 {
-    public enum PrivacyType
+    public enum PrivacyType : byte
     {
         Public,
         Private,

@@ -8,7 +8,7 @@ namespace Application.Interfaces.Repositories
     {
         Task<User?> GetByIdAsync(long id, CancellationToken ct);
         Task<long?> GetIdByPublicIdAsync(Guid id, CancellationToken ct);
-        Task<User?> GetByIdWithSettingsAndActivityAsync(long id, DateOnly date, CancellationToken ct);
+        Task<(User? User, int UnreadCount)> GetByIdWithSettingsAndActivityAndMessageCountAsync(long id, DateOnly today, CancellationToken ct);
         Task<User?> GetByPublicIdAsync(Guid publicUserId, CancellationToken ct);
         Task<List<User>> GetByIdsAsync(List<long> ids, CancellationToken ct);
         Task<List<long>> GetIdsByPublicIdsAsync(List<Guid> publicIds, CancellationToken ct);

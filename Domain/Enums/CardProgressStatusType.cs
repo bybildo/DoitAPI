@@ -1,6 +1,6 @@
 ﻿namespace Domain.Enums
 {
-    public enum CardProgressStatusType
+    public enum CardProgressStatusType : byte
     {
         New,
         Learning,

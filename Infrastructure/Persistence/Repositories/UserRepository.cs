@@ -25,14 +25,24 @@ namespace Infrastructure.Persistence.Repositories
             return await _dbContext.Users.Where(x => x.PublicId == id).Select(x => (long?)x.Id).FirstOrDefaultAsync(ct);
         }
 
-        public async Task<User?> GetByIdWithSettingsAndActivityAsync(long id, DateOnly today, CancellationToken ct)
+        public async Task<(User? User, int UnreadCount)> GetByIdWithSettingsAndActivityAndMessageCountAsync(long id, DateOnly today, CancellationToken ct)
         {
             var yesterday = today.AddDays(-1);
 
-            return await _dbContext.Users
+            var result = await _dbContext.Users
                 .Include(x => x.UserSettings)
                 .Include(x => x.UserActivities.Where(a => a.Date == today || a.Date == yesterday))
-                .FirstOrDefaultAsync(x => x.Id == id, ct);
+                .Where(x => x.Id == id)
+                .Select(x => new
+                {
+                    User = x,
+                    UnreadCount = _dbContext.Notifications.Count(n =>
+                        (n.UserId == id && !n.IsRead) ||
+                        (n.UserId == null && !n.GlobalReads.Any(r => r.UserId == id && (r.IsRead || r.IsDeleted))))
+                })
+                .FirstOrDefaultAsync(ct);
+
+            return result is null ? (null, 0) : (result.User, result.UnreadCount);
         }
 
         public async Task<User?> GetByPublicIdAsync(Guid publicUserId, CancellationToken ct)

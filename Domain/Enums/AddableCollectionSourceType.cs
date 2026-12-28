@@ -1,6 +1,6 @@
 ﻿namespace Domain.Enums
 {
-    public enum AddableCollectionSourceType
+    public enum AddableCollectionSourceType : byte
     {
         MyCollectionsToMove = 0,
         InteractedCollections = 1 

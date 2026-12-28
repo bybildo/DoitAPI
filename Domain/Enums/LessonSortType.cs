@@ -1,6 +1,6 @@
 ﻿namespace Domain.Enums
 {
-    public enum LessonSortType
+    public enum LessonSortType : byte
     {
         Newest,
         Popular,

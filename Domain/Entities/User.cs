@@ -18,6 +18,8 @@
         public ICollection<UserCollectionSettings> UserCollectionSettings { get; private set; } = [];
         public ICollection<UserCollectionSubscriptions> UserCollectionSubscriptions { get; private set; } = [];
         public ICollection<UserAchievement> UserAchievements { get; private set; } = [];
+        public ICollection<Notification> UserNotification { get; private set; } = [];
+        public ICollection<NotificationRead> UserGlobalNotification { get; private set; } = [];
 
         public UserSettings UserSettings { get; private set; }
 

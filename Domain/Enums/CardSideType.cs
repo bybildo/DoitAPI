@@ -1,6 +1,6 @@
 ﻿namespace Domain.Enums
 {
-    public enum CardSideType
+    public enum CardSideType : byte
     {
         Term,
         Definition

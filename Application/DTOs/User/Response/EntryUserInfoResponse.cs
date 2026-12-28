@@ -17,5 +17,7 @@ namespace Application.DTOs.User.Response
         public int? Streak { get; init; }
         public FlameStatus? FlameStatus { get; init; }
         public bool WasYesterdayFrozen { get; init; }
+
+        public int MessageCount { get; init; }
     }
 }

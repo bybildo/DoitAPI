@@ -46,7 +46,7 @@ namespace Application.Services
         public async Task<EntryUserInfoResponse> GetUserEntryInfoAsync(long userId, CancellationToken cancellationToken)
         {
             var today = TimezoneUtils.GetUserLocalDate(DateTime.UtcNow, _timezoneContext.TimezoneId);
-            var user = await _userRepository.GetByIdWithSettingsAndActivityAsync(userId, today, cancellationToken);
+            var (user, unreadCount) = await _userRepository.GetByIdWithSettingsAndActivityAndMessageCountAsync(userId, today, cancellationToken);
 
             if (user == null)
                 throw new Exception(DomainErrors.UserDoesNotExist);
@@ -84,7 +84,8 @@ namespace Application.Services
                 MaxEnergy = maxEnergy,
                 Streak = streak.CurrentStreak,
                 FlameStatus = streak.TodayFlameStatus,
-                WasYesterdayFrozen = streak.WasYesterdayFrozen
+                WasYesterdayFrozen = streak.WasYesterdayFrozen,
+                MessageCount = unreadCount
             };
         }
 

@@ -1,6 +1,6 @@
 ﻿namespace Domain.Enums
 {
-    public enum Rating
+    public enum Rating : byte
     {
         Again = 1,
         Hard = 2,

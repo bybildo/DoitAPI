@@ -1,6 +1,6 @@
 ﻿namespace Domain.Enums
 {
-    public enum DifficultyLevel
+    public enum DifficultyLevel : byte
     {
         None = 0,
         Easy = 1,

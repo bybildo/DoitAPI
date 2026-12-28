@@ -1,6 +1,6 @@
 ﻿namespace Domain.Enums
 {
-    public enum TeachingMethodsType
+    public enum TeachingMethodsType : byte
     {
         FSRS,
         FlashCards,
