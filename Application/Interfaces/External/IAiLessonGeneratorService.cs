@@ -1,7 +1,7 @@
 ﻿using Application.DTOs.AI;
 using Application.DTOs.Cards.Responses;
 
-namespace Application.Interfaces.Services
+namespace Application.Interfaces.External
 {
     public interface IAiLessonGeneratorService
     {

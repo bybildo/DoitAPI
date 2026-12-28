@@ -89,6 +89,8 @@ builder.Services.AddScoped<ILessonPrivacyService, LessonPrivacyService>();
 builder.Services.AddScoped<ICollectionPrivacyService, CollectionPrivacyService>();
 builder.Services.AddScoped<IAchievementService, AchievementService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IWidgetService, WidgetService>();
+builder.Services.AddScoped<IAiDailyWordGenerator, OpenAiLessonGeneratorService>();
 #endregion
 
 #region Repositories
@@ -111,6 +113,7 @@ builder.Services.AddScoped<IUserCollectionAccessRepository, UserCollectionAccess
 builder.Services.AddScoped<IStatisticRepository, StatisticRepository>();
 builder.Services.AddScoped<IUserAchievementRepository, UserAchievementRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<IWidgetRepository, WidgetRepository>();
 #endregion
 
 #region Text extractors

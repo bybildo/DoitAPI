@@ -1,4 +1,4 @@
-﻿using Application.Interfaces.External;
+﻿using Application.Interfaces.Internal;
 
 namespace Infrastructure.Persistence
 {

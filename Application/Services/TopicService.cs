@@ -2,7 +2,7 @@
 using Application.DTOs.Topics.Reqests;
 using Application.DTOs.Topics.Request;
 using Application.DTOs.Topics.Responses;
-using Application.Interfaces.External;
+using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;

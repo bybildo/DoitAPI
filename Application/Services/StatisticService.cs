@@ -1,7 +1,7 @@
 ﻿using Application.DTOs.Statistics.Requests;
 using Application.DTOs.Statistics.Response;
 using Application.Interfaces.Events;
-using Application.Interfaces.External;
+using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;

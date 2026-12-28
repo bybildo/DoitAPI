@@ -1,4 +1,4 @@
-﻿using Application.Interfaces.External;
+﻿using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Domain.Entities;

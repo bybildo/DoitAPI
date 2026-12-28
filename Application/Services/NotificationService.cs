@@ -1,6 +1,6 @@
 ﻿using Application.DTOs.Notification.Requests;
 using Application.DTOs.Notification.Responses;
-using Application.Interfaces.External;
+using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Notifications.Payloads;

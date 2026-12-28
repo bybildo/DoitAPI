@@ -3,7 +3,7 @@ using Application.DTOs.Search.Requests;
 using Application.DTOs.User.Request;
 using Application.DTOs.User.Response;
 using Application.DTOs.Users.Responses;
-using Application.Interfaces.External;
+using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;

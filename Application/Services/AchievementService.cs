@@ -1,7 +1,7 @@
 ﻿using Application.Achievement;
 using Application.DTOs.Achievements.Responses;
 using Application.Interfaces.Events;
-using Application.Interfaces.External;
+using Application.Interfaces.Internal;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Domain.Achievements;

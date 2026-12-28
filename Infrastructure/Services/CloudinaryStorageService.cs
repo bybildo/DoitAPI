@@ -115,6 +115,7 @@ namespace Infrastructure.Services
                 UploadType.UserImage => $"doit_users/{fileName}",
                 UploadType.CollectionImage => $"doit_collections/{fileName}",
                 UploadType.CardAudio => $"doit_card_audios/{fileName}",
+                UploadType.DailyWordAudio => $"doit_daily_card_audio/{fileName}",
                 _ => throw new ArgumentException($"Unsupported image type: {type}")
             };
         }

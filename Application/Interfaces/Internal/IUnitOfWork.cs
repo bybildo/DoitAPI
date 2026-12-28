@@ -1,4 +1,4 @@
-﻿namespace Application.Interfaces.External
+﻿namespace Application.Interfaces.Internal
 {
     public interface IUnitOfWork
     {

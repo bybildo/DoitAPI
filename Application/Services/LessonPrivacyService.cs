@@ -2,7 +2,7 @@
 using Domain.Enums;
 using Application.Interfaces.Services;
 using Application.Interfaces.Repositories;
-using Application.Interfaces.External;
+using Application.Interfaces.Internal;
 
 namespace Application.Services
 {
