@@ -7,7 +7,7 @@ using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
 using Application.Utils;
 using Domain.Constants;
-using Domain.Entities;
+using Domain.Entities.Witdgets;
 using Domain.Enums;
 
 namespace Application.Services
@@ -193,6 +193,197 @@ namespace Application.Services
                 AudioUrl = entity.AudioUrl,
                 Translation = localized?.Translation ?? string.Empty,
                 ExampleTranslation = string.IsNullOrWhiteSpace(localized?.ExampleTranslation) ? null : localized.ExampleTranslation
+            };
+        }
+        #endregion
+
+        #region DailyPolls
+        public async Task AddDailyPollAsync(CreateDailyPollRequest request, CancellationToken ct)
+        {
+            var entity = MapToEntity(request);
+            await _widgetRepository.AddDailyPollAsync(entity, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task AddDailyPollsRangeAsync(IEnumerable<CreateDailyPollRequest> requests, CancellationToken ct)
+        {
+            var entities = requests.Select(MapToEntity).ToList();
+            if (entities.Count == 0)
+                return;
+
+            await _widgetRepository.AddDailyPollsRangeAsync(entities, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task<DailyPollResponse?> GetDailyPollAsync(long? userId, string languageCode, DateOnly? date, CancellationToken ct)
+        {
+            var targetDate = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var poll = await ResolveDailyPollForDateAsync(targetDate, ct);
+
+            if (poll == null)
+                return null;
+
+            int? selectedOptionOrder = userId.HasValue ? await _widgetRepository.GetUserVoteOptionOrderAsync(poll.Id, userId.Value, ct) : null;
+
+            return MapToResponse(poll, languageCode, selectedOptionOrder);
+        }
+
+        public async Task<DailyPollResponse> VoteDailyPollAsync(long userId, int optionOrder, string languageCode, CancellationToken ct)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            var poll = await ResolveDailyPollForDateAsync(today, ct) ?? 
+                throw new KeyNotFoundException("Today's daily poll was not found.");
+
+            if (poll.Date != today)
+            {
+                throw new InvalidOperationException("Voting is only allowed for today's poll.");
+            }
+
+            var targetOption = poll.Options.FirstOrDefault(o => o.Order == optionOrder)
+                ?? throw new ArgumentException($"Option with order {optionOrder} does not exist in today's poll.");
+
+            var existingOptionOrder = await _widgetRepository.GetUserVoteOptionOrderAsync(poll.Id, userId, ct);
+            if (existingOptionOrder.HasValue)
+            {
+                throw new InvalidOperationException("You have already voted in today's poll and cannot change your choice.");
+            }
+
+            var vote = new DailyPollVote
+            {
+                DailyPollId = poll.Id,
+                UserId = userId,
+                DailyPollOptionId = targetOption.Id,
+                VotedAt = DateTime.UtcNow
+            };
+
+            await _widgetRepository.AddDailyPollVoteAsync(vote, ct);
+
+            try
+            {
+                await _unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (Exception)
+            {
+                throw new InvalidOperationException("You have already voted in today's poll and cannot change your choice.");
+            }
+
+            await _widgetRepository.IncrementOptionVotesAsync(targetOption.Id, ct);
+            targetOption.VotesCount += 1;
+
+            return MapToResponse(poll, languageCode, selectedOptionOrder: optionOrder);
+        }
+
+        private async Task<DailyPoll?> ResolveDailyPollForDateAsync(DateOnly targetDate, CancellationToken ct)
+        {
+            var poll = await _widgetRepository.GetDailyPollByDateAsync(targetDate, ct);
+            if (poll != null)
+                return poll;
+
+            var unassignedPoll = await _widgetRepository.GetUnassignedDailyPollAsync(ct);
+            if (unassignedPoll != null)
+            {
+                unassignedPoll.Date = targetDate;
+
+                try
+                {
+                    await _unitOfWork.SaveChangesAsync(ct);
+                    return unassignedPoll;
+                }
+                catch (Exception)
+                {
+                    _widgetRepository.Detach(unassignedPoll);
+                    return await _widgetRepository.GetDailyPollByDateAsync(targetDate, ct);
+                }
+            }
+
+            var randomPoll = await _widgetRepository.GetRandomDailyPollAsync(ct);
+            if (randomPoll == null)
+                return null;
+
+            var clonedPoll = new DailyPoll
+            {
+                Date = targetDate,
+                Question = randomPoll.Question,
+                QuestionTranslations = new Dictionary<string, string>(randomPoll.QuestionTranslations),
+                Options = randomPoll.Options.Select(o => new DailyPollOption
+                {
+                    Order = o.Order,
+                    Text = o.Text,
+                    ImageUrl = o.ImageUrl,
+                    VotesCount = 0,
+                    TextTranslations = new Dictionary<string, string>(o.TextTranslations)
+                }).ToList()
+            };
+
+            await _widgetRepository.AddDailyPollAsync(clonedPoll, ct);
+
+            try
+            {
+                await _unitOfWork.SaveChangesAsync(ct);
+                return clonedPoll;
+            }
+            catch (Exception)
+            {
+                _widgetRepository.Detach(clonedPoll);
+                return await _widgetRepository.GetDailyPollByDateAsync(targetDate, ct);
+            }
+        }
+
+        private static DailyPoll MapToEntity(CreateDailyPollRequest request)
+        {
+            return new DailyPoll
+            {
+                Date = request.Date,
+                Question = request.Question.Trim(),
+                QuestionTranslations = request.QuestionTranslations ?? new(),
+                Options = request.Options
+                    .Select((opt, index) => new DailyPollOption
+                    {
+                        Order = (byte)(opt.Order > 0 ? opt.Order : index + 1),
+                        Text = opt.Text.Trim(),
+                        ImageUrl = string.IsNullOrWhiteSpace(opt.ImageUrl) ? null : opt.ImageUrl.Trim(),
+                        TextTranslations = opt.TextTranslations ?? new()
+                    })
+                    .ToList()
+            };
+        }
+
+        private static DailyPollResponse MapToResponse(DailyPoll poll, string languageCode, int? selectedOptionOrder)
+        {
+            var localizedQuestion = poll.QuestionTranslations.TryGetValue(languageCode, out var qTrans) && !string.IsNullOrWhiteSpace(qTrans)
+                    ? qTrans
+                    : poll.Question;
+
+            var hasVoted = selectedOptionOrder.HasValue;
+            var orderedOptions = poll.Options.OrderBy(o => o.Order).ToList();
+            var totalVotes = hasVoted ? orderedOptions.Sum(o => o.VotesCount) : 0;
+
+            var optionResponses = orderedOptions.Select(opt =>
+            {
+                var localizedText =
+                    opt.TextTranslations.TryGetValue(languageCode, out var oTrans) && !string.IsNullOrWhiteSpace(oTrans)
+                        ? oTrans
+                        : opt.Text;
+
+                double? percentage = hasVoted
+                    ? (totalVotes > 0 ? Math.Round((double)opt.VotesCount / totalVotes * 100, 1) : 0)
+                    : null;
+
+                return new DailyPollOptionResponse
+                {
+                    Order = opt.Order,
+                    Text = localizedText,
+                    ImageUrl = opt.ImageUrl,
+                    Percentage = percentage
+                };
+            }).ToList();
+
+            return new DailyPollResponse
+            {
+                Question = localizedQuestion,
+                SelectedOptionOrder = selectedOptionOrder,
+                Options = optionResponses
             };
         }
         #endregion

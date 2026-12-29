@@ -3,7 +3,7 @@ using Application.DTOs.Cards.Responses;
 using Application.DTOs.Widgets.Requests;
 using Application.Interfaces.External;
 using Azure.AI.OpenAI;
-using Domain.Entities;
+using Domain.Entities.Witdgets;
 using Domain.Enums;
 using Microsoft.Extensions.Configuration;
 using OpenAI.Chat;

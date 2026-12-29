@@ -1,4 +1,6 @@
-﻿namespace Domain.Entities
+﻿using Domain.Entities.Witdgets;
+
+namespace Domain.Entities
 {
     public class User
     {
@@ -20,6 +22,7 @@
         public ICollection<UserAchievement> UserAchievements { get; private set; } = [];
         public ICollection<Notification> UserNotification { get; private set; } = [];
         public ICollection<NotificationRead> UserGlobalNotification { get; private set; } = [];
+        public ICollection<DailyPollVote> DailyPollVotes { get; private set; } = [];
 
         public UserSettings UserSettings { get; private set; }
 

@@ -1,11 +1,13 @@
-﻿using Domain.Entities;
+﻿using DocumentFormat.OpenXml.Drawing;
+using Domain.Entities;
+using Domain.Entities.Witdgets;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
 namespace Infrastructure.Persistence
 {
     /*
-    dotnet ef migrations add AddDailyWord --project Infrastructure --startup-project WebApi -o Migrations
+    dotnet ef migrations add AddDailyPoll --project Infrastructure --startup-project WebApi -o Migrations
     dotnet ef database update --project Infrastructure --startup-project WebApi
     */
     public class AppDbContext : DbContext
@@ -38,6 +40,9 @@ namespace Infrastructure.Persistence
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<NotificationRead> NotificationReads { get; set; }
         public DbSet<DailyWord> DailyWords { get; set; }
+        public DbSet<DailyPoll> DailyPolls { get; set; }
+        public DbSet<DailyPollOption> DailyPollOptions { get; set; }
+        public DbSet<DailyPollVote> DailyPollVotes { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

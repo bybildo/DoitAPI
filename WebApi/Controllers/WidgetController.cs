@@ -1,7 +1,9 @@
-﻿using Application.DTOs.Widgets.Responses;
+﻿using Application.DTOs.Widgets.Requests;
+using Application.DTOs.Widgets.Responses;
 using Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace WebApi.Controllers
 {
@@ -16,6 +18,7 @@ namespace WebApi.Controllers
             _widgetService = widgetService;
         }
 
+        #region DailyWord
         // дозволити тільки для адміна в майбутньому
         [HttpPost("daily-words/generate")]
         [Authorize]
@@ -33,14 +36,50 @@ namespace WebApi.Controllers
         }
 
         [HttpGet("daily-word")]
-        public async Task<ActionResult<DailyWordResponse>> GetTodayDailyWord([FromQuery] string lang = "en", CancellationToken ct = default)
+        public async Task<IActionResult> GetTodayDailyWord([FromQuery] string lang = "en", CancellationToken ct = default)
         {
-            var word = await _widgetService.GetDailyWordAsync(lang, ct: ct);
-
-            if (word == null)
-                return NotFound("No daily words available.");
-
-            return Ok(word);
+            await _widgetService.GetDailyWordAsync(lang, ct: ct);
+            return Ok();
         }
+        #endregion
+
+        #region DailyPoll
+        // дозволити тільки для адміна в майбутньому
+        [HttpPost("daily-polls")]
+        [Authorize]
+        public async Task<IActionResult> CreateDailyPoll([FromBody] CreateDailyPollRequest request, CancellationToken ct)
+        {
+            await _widgetService.AddDailyPollAsync(request, ct);
+            return Ok();
+        }
+
+        // дозволити тільки для адміна в майбутньому
+        [HttpPost("daily-polls/list")]
+        [Authorize]
+        public async Task<IActionResult> CreateDailyPollsBatch([FromBody] List<CreateDailyPollRequest> requests, CancellationToken ct)
+        {
+            if (requests == null || requests.Count == 0)
+                return BadRequest("Polls list cannot be empty.");
+
+            await _widgetService.AddDailyPollsRangeAsync(requests, ct);
+            return Ok();
+        }
+
+        [HttpGet("daily-poll")]
+        public async Task<DailyPollResponse?> GetTodayDailyPoll([FromQuery] string lang = "en", CancellationToken ct = default)
+        {
+            var userId = await GetUserIdAsync(true, ct);
+            return await _widgetService.GetDailyPollAsync(userId, lang, date: null, ct);
+        }
+
+        [HttpPost("daily-poll/vote")]
+        [Authorize]
+        public async Task<DailyPollResponse> VoteDailyPoll([FromBody] VoteDailyPollRequest request, [FromQuery] string lang = "en", CancellationToken ct = default)
+        {
+            var userId = await GetUserIdAsync();
+            return await _widgetService.VoteDailyPollAsync(userId, request.OptionOrder, lang, ct);
+        }
+
+        #endregion
     }
 }

@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+﻿using Domain.Entities.Witdgets;
 using Domain.Enums;
 
 namespace Application.DTOs.Widgets.Requests
